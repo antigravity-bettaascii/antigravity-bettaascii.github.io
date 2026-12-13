@@ -2,10 +2,16 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Betta ASCII" />
   <title>Betta ASCII — Luminescent Generative Betta Fish</title>
   <meta name="description" content="Vertical split-screen dark-mode generative Betta fish ASCII art studio: top two-thirds glowing 3D profile Betta with minimal glowing timer and metadata counters, bottom third softly scrolling Python source in a sleek dark code editor." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23000000'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='18' fill='%23ffb838'%3E%40%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%23000000'/%3E%3Ctext x='90' y='118' text-anchor='middle' font-family='monospace' font-weight='700' font-size='96' fill='%23ffb838'%3E%40%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
       --split-top: 66.6667%;
@@ -23,6 +29,7 @@
 
     *, *::before, *::after {
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
@@ -31,6 +38,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
       background: #000000;
       color: var(--text-main);
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace;
@@ -85,6 +93,31 @@
       width: 100%;
       height: 100%;
       cursor: crosshair;
+    }
+
+    /* Ephemeral touch/click guide ripple in the dark void */
+    .tap-ripple {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      margin-left: -17px;
+      margin-top: -17px;
+      border-radius: 50%;
+      border: 1px solid rgba(42, 232, 255, 0.72);
+      box-shadow: 0 0 12px rgba(42, 232, 255, 0.45), inset 0 0 8px rgba(255, 190, 70, 0.25);
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.35);
+      z-index: 5;
+    }
+
+    .tap-ripple.active {
+      animation: ripple-burst 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes ripple-burst {
+      0%   { opacity: 0.85; transform: scale(0.32); }
+      100% { opacity: 0;    transform: scale(1.65); }
     }
 
     /* =====================================================================
@@ -265,14 +298,15 @@
     }
 
     /* =====================================================================
-       Interactive Split Divider Seam
+       Interactive Split Divider Seam (Extended Touch Hit Area for Mobile)
        ===================================================================== */
     .split-divider {
       position: relative;
-      flex: 0 0 5px;
+      flex: 0 0 6px;
       width: 100%;
       background: #04060a;
       cursor: row-resize;
+      touch-action: none;
       z-index: 12;
       display: flex;
       align-items: center;
@@ -282,7 +316,7 @@
     .split-divider::before {
       content: "";
       position: absolute;
-      inset: 2px 0 auto 0;
+      inset: 2.5px 0 auto 0;
       height: 1px;
       background: linear-gradient(
         90deg,
@@ -294,19 +328,25 @@
       );
     }
 
+    .split-divider::after {
+      content: "";
+      position: absolute;
+      inset: -10px 0;
+    }
+
     .split-grip {
       position: relative;
       width: 34px;
       height: 2px;
       border-radius: 99px;
-      background: rgba(180, 206, 238, 0.26);
+      background: rgba(180, 206, 238, 0.28);
       transition: background 0.18s ease, width 0.18s ease;
     }
 
     .split-divider:hover .split-grip,
     .split-divider.dragging .split-grip {
       width: 56px;
-      background: rgba(42, 232, 255, 0.72);
+      background: rgba(42, 232, 255, 0.78);
     }
 
     /* =====================================================================
@@ -314,10 +354,11 @@
        ===================================================================== */
     .editor-pane {
       flex: 1 1 0;
-      min-height: 120px;
+      min-height: 104px;
       display: flex;
       flex-direction: column;
       background: var(--editor-bg);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
       overflow: hidden;
     }
 
@@ -423,6 +464,7 @@
       overflow: hidden;
       background: var(--editor-bg);
       cursor: ns-resize;
+      touch-action: none;
     }
 
     /* Subtle active focus band inside the code editor */
@@ -451,13 +493,13 @@
 
     .code-viewport::before {
       top: 0;
-      height: 26px;
+      height: 24px;
       background: linear-gradient(180deg, var(--editor-bg) 0%, rgba(6, 8, 13, 0) 100%);
     }
 
     .code-viewport::after {
       bottom: 0;
-      height: 36px;
+      height: 32px;
       background: linear-gradient(0deg, var(--editor-bg) 0%, rgba(6, 8, 13, 0) 100%);
     }
 
@@ -510,40 +552,150 @@
     .tok-op   { color: #8fa6c4; }
     .tok-self { color: #ebae66; }
 
+    /* =====================================================================
+       Smartphone & Tablet Portrait Responsive Polish
+       ===================================================================== */
     @media (max-width: 760px) {
       .telemetry-top {
-        left: 12px;
-        right: 12px;
+        left: max(12px, env(safe-area-inset-left, 12px));
+        right: max(12px, env(safe-area-inset-right, 12px));
         top: max(10px, env(safe-area-inset-top, 10px));
+        gap: 10px;
       }
       .glow-timer {
-        font-size: 13.5px;
+        font-size: 14px;
+        letter-spacing: 0.06em;
+      }
+      .timer-sub {
+        font-size: 8.5px;
+        letter-spacing: 0.10em;
       }
       .meta-counters {
-        gap: 9px;
+        display: grid;
+        grid-template-columns: repeat(2, auto);
+        column-gap: 10px;
+        row-gap: 3px;
+        justify-items: end;
         font-size: 9.5px;
       }
-      .meta-hide-sm,
-      .editor-meta-hide-sm,
-      .btn-hide-sm {
+      .meta-key {
+        font-size: 8.5px;
+      }
+      .meta-hide-mobile,
+      .editor-meta-hide-sm {
         display: none;
       }
       .stage-footer {
-        left: 12px;
-        right: 12px;
+        left: max(10px, env(safe-area-inset-left, 10px));
+        right: max(10px, env(safe-area-inset-right, 10px));
+        bottom: 9px;
+        gap: 6px;
+      }
+      .stage-footer.dimmed {
+        opacity: 0.70;
+      }
+      .palette-label-text {
+        display: none;
+      }
+      .stage-actions {
+        gap: 4px;
+        flex: 1 1 auto;
+        justify-content: flex-end;
+      }
+      .micro-btn {
+        min-height: 27px;
+        padding: 4px 7.5px;
+        font-size: 9.5px;
+        letter-spacing: 0.04em;
+      }
+      .split-grip {
+        width: 44px;
+        height: 2.5px;
+        background: rgba(180, 206, 238, 0.36);
+      }
+      .editor-header {
+        flex: 0 0 26px;
+        padding: 0 10px;
+        font-size: 10px;
+      }
+      .active-tab {
+        height: 26px;
+        padding: 0 8px;
+      }
+      .win-dots {
+        gap: 4px;
+      }
+      .win-dots span {
+        width: 6px;
+        height: 6px;
+      }
+      .editor-meta {
+        gap: 8px;
+        font-size: 9.5px;
+      }
+      .scroll-toggle {
+        min-height: 20px;
+        padding: 2px 7px;
       }
       .code-line {
-        font-size: 10.5px;
-        height: 17px;
-        line-height: 17px;
+        font-size: 10px;
+        height: 16px;
+        line-height: 16px;
+        padding-right: 10px;
       }
       .code-focus-band {
-        height: 17px;
+        height: 16px;
       }
       .ln {
-        flex: 0 0 38px;
-        padding-right: 10px;
-        margin-right: 10px;
+        flex: 0 0 36px;
+        padding-right: 8px;
+        margin-right: 8px;
+      }
+    }
+
+    @media (max-width: 390px) {
+      .micro-btn {
+        padding: 4px 6px;
+        font-size: 9px;
+      }
+      .glow-timer {
+        font-size: 13px;
+      }
+      .timer-sub {
+        display: none;
+      }
+    }
+
+    /* Compact Mobile Landscape Support */
+    @media (max-height: 460px) and (orientation: landscape) {
+      .telemetry-top {
+        top: 6px;
+      }
+      .timer-sub {
+        display: none;
+      }
+      .glow-timer {
+        font-size: 12.5px;
+      }
+      .stage-footer {
+        bottom: 6px;
+      }
+      .editor-pane {
+        min-height: 82px;
+      }
+      .editor-header {
+        flex: 0 0 22px;
+      }
+      .active-tab {
+        height: 22px;
+      }
+      .code-line {
+        font-size: 9.5px;
+        height: 14px;
+        line-height: 14px;
+      }
+      .code-focus-band {
+        height: 14px;
       }
     }
   </style>
@@ -555,6 +707,7 @@
     <!-- Top Two-Thirds: Glowing ASCII Betta Canvas + Minimal Glowing Timer & Metadata -->
     <section id="stagePane" class="stage-pane" aria-label="Animated ASCII Betta Fish Stage">
       <canvas id="bettaCanvas" aria-label="Glowing ASCII art illustration of a graceful betta fish swimming in profile"></canvas>
+      <div id="tapRipple" class="tap-ripple" aria-hidden="true"></div>
 
       <header class="telemetry-top" aria-label="Live Telemetry">
         <div class="timer-block">
@@ -562,7 +715,7 @@
             <span class="live-dot" aria-hidden="true"></span>
             <time id="glowTimer" class="glow-timer">00:00:00.00</time>
           </div>
-          <div class="timer-sub">BETTA.ASCII // 3D PROFILE SHADER</div>
+          <div class="timer-sub">BETTA.ASCII // 3D PROFILE</div>
         </div>
 
         <div class="meta-counters" aria-label="Metadata Counters">
@@ -578,11 +731,11 @@
             <span class="meta-key">GLYPHS</span>
             <span id="metaGlyphs" class="meta-val warm">0</span>
           </div>
-          <div class="meta-item meta-hide-sm">
+          <div class="meta-item">
             <span class="meta-key">YAW</span>
             <span id="metaYaw" class="meta-val">+000°</span>
           </div>
-          <div class="meta-item meta-hide-sm">
+          <div class="meta-item meta-hide-mobile">
             <span class="meta-key">FRAME</span>
             <span id="metaFrame" class="meta-val warm">000001</span>
           </div>
@@ -592,14 +745,14 @@
       <div id="stageFooter" class="stage-footer" role="toolbar" aria-label="Animation Controls">
         <div class="palette-chip">
           <span id="colorSwatch" class="swatch" aria-hidden="true"></span>
-          <span id="paletteLabel">Amber × Cobalt</span>
+          <span id="paletteLabel" class="palette-label-text">Amber × Cobalt</span>
         </div>
         <div class="stage-actions">
-          <button id="btnTurn" class="micro-btn" type="button" title="Graceful 3D turn & shimmer (Space)">TURN</button>
-          <button id="btnPalette" class="micro-btn" type="button" title="Cycle luminescent palettes (C)">PALETTE</button>
+          <button id="btnTurn" class="micro-btn" type="button" title="Graceful 3D turn & shimmer (Space / Double-tap)">TURN</button>
+          <button id="btnPalette" class="micro-btn" type="button" title="Cycle luminescent palettes (C)">COLOR</button>
           <button id="btnGlow" class="micro-btn" type="button" title="Toggle bloom intensity / CRT (G)">GLOW: HIGH</button>
           <button id="btnPause" class="micro-btn" type="button" title="Pause / Resume simulation (P)">PAUSE</button>
-          <button id="btnSplit" class="micro-btn btn-hide-sm" type="button" title="Toggle Split / Full Art View (E)">SPLIT 2:1</button>
+          <button id="btnSplit" class="micro-btn" type="button" title="Toggle Split / Full Art View (E)">2:1</button>
         </div>
       </div>
     </section>
@@ -2610,10 +2763,11 @@ if __name__ == "__main__":
       }
 
       _computeBodyLength(worldW, worldH) {
-        // Proportioned cleanly inside the top 2/3 stage with crisp margin for telemetry & divider
-        const byW = worldW * 0.31;
-        const byH = worldH * 0.43;
-        return clamp(Math.min(byW, byH), 9.5, 50.0);
+        // Portrait smartphones: emphasize horizontal presence so the glowing Halfmoon Betta commands the screen
+        const isPortrait = worldH > worldW * 1.12;
+        const byW = worldW * (isPortrait ? 0.375 : 0.31);
+        const byH = worldH * (isPortrait ? 0.34 : 0.43);
+        return clamp(Math.min(byW, byH), 9.0, 50.0);
       }
 
       resize(newW, newH) {
@@ -2675,9 +2829,14 @@ if __name__ == "__main__":
         const t = this.simTime;
         const hx = this.nx[0];
         const hy = this.ny[0];
+        const isPortrait = this.worldH > this.worldW * 1.12;
 
-        const rightTurnX = Math.min(this.worldW * 0.72, this.worldW - this.bodyLen * 0.55);
-        const leftTurnX  = Math.max(this.worldW * 0.28, this.bodyLen * 0.55);
+        const rightTurnX = isPortrait
+          ? Math.min(this.worldW * 0.80, this.worldW - this.bodyLen * 0.30)
+          : Math.min(this.worldW * 0.72, this.worldW - this.bodyLen * 0.55);
+        const leftTurnX = isPortrait
+          ? Math.max(this.worldW * 0.20, this.bodyLen * 0.30)
+          : Math.max(this.worldW * 0.28, this.bodyLen * 0.55);
 
         this.turnCooldown -= dt;
         if (!this.turning) {
@@ -2735,7 +2894,8 @@ if __name__ == "__main__":
 
         const glidePulse = 1.0 + 0.13 * Math.sin(this.swimPhase);
         const turnFactor = this.turning ? 0.72 : 1.0;
-        const baseSpeed = this.bodyLen * (this.lure ? 0.26 : 0.15);
+        const portraitPace = isPortrait ? 0.68 : 1.0;
+        const baseSpeed = this.bodyLen * (this.lure ? 0.26 : 0.15 * portraitPace);
         const targetSpeed = baseSpeed * glidePulse * turnFactor;
         this.speed = lerp(this.speed, targetSpeed, Math.min(1.0, dt * 2.4));
 
@@ -3801,7 +3961,12 @@ if __name__ == "__main__":
         rowHtml[idx] = `<div class="code-line"><span class="ln">${lnStr}</span><span class="src">${res.html || " "}</span></div>`;
       }
 
-      let lineH = window.innerWidth <= 760 ? 17 : 19;
+      function getResponsiveLineHeight() {
+        if (window.innerHeight <= 460 && window.innerWidth > window.innerHeight) return 14;
+        return window.innerWidth <= 760 ? 16 : 19;
+      }
+
+      let lineH = getResponsiveLineHeight();
       let visibleCount = 16;
       let blockHeight = totalLines * lineH;
       // Start right at betta_body_profile() math so iconic 3D geometry scrolls from frame 1
@@ -3809,10 +3974,18 @@ if __name__ == "__main__":
       let lastStartLine = -1;
       let autoScroll = true;
       let hoverSlowdown = 1.0;
+      let touchDragging = false;
+      let touchLastY = 0;
+      let touchVelocity = 0;
+      let lastTouchTs = 0;
       const baseScrollSpeed = 16.5; // px/sec — gentle, meditative drift
 
       function refreshMetrics() {
-        lineH = window.innerWidth <= 760 ? 17 : 19;
+        const prevH = lineH;
+        lineH = getResponsiveLineHeight();
+        if (prevH > 0 && prevH !== lineH) {
+          scrollY = (scrollY / prevH) * lineH;
+        }
         const viewH = viewportEl.clientHeight || 200;
         visibleCount = Math.max(10, Math.ceil(viewH / lineH) + 3);
         blockHeight = totalLines * lineH;
@@ -3862,12 +4035,43 @@ if __name__ == "__main__":
         applyScrollTransform();
       }, { passive: false });
 
+      // Smooth touch swipe + inertial scrubbing for smartphones
+      viewportEl.addEventListener("pointerdown", (e) => {
+        touchDragging = true;
+        touchLastY = e.clientY;
+        touchVelocity = 0;
+        lastTouchTs = performance.now();
+        viewportEl.setPointerCapture?.(e.pointerId);
+      });
+      viewportEl.addEventListener("pointermove", (e) => {
+        if (!touchDragging) return;
+        const now = performance.now();
+        const dy = touchLastY - e.clientY;
+        const dtMs = Math.max(4, now - lastTouchTs);
+        touchLastY = e.clientY;
+        lastTouchTs = now;
+        scrollY += dy;
+        touchVelocity = clamp((dy / dtMs) * 1000, -1400, 1400);
+        applyScrollTransform();
+      });
+      const endTouchScroll = () => { touchDragging = false; };
+      viewportEl.addEventListener("pointerup", endTouchScroll);
+      viewportEl.addEventListener("pointercancel", endTouchScroll);
+
       refreshMetrics();
       applyScrollTransform();
 
       return {
         step(dt) {
-          if (!autoScroll || blockHeight <= 0) return;
+          if (blockHeight <= 0 || touchDragging) return;
+          if (Math.abs(touchVelocity) > 2.5) {
+            scrollY += touchVelocity * dt;
+            touchVelocity *= Math.exp(-4.8 * dt);
+            applyScrollTransform();
+            return;
+          }
+          touchVelocity = 0;
+          if (!autoScroll) return;
           scrollY += baseScrollSpeed * hoverSlowdown * dt;
           applyScrollTransform();
         },
@@ -3882,6 +4086,7 @@ if __name__ == "__main__":
     const studio = document.getElementById("studio");
     const stagePane = document.getElementById("stagePane");
     const canvas = document.getElementById("bettaCanvas");
+    const tapRipple = document.getElementById("tapRipple");
     const ctx = canvas.getContext("2d", { alpha: false });
 
     const glowTimerEl = document.getElementById("glowTimer");
@@ -3927,18 +4132,30 @@ if __name__ == "__main__":
 
     function syncViewport() {
       const rect = stagePane.getBoundingClientRect();
-      vw = Math.max(300, Math.floor(rect.width));
-      vh = Math.max(180, Math.floor(rect.height));
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      vw = Math.max(280, Math.floor(rect.width));
+      vh = Math.max(160, Math.floor(rect.height));
+      const isCompact = vw < 600;
+      dpr = Math.min(window.devicePixelRatio || 1, isCompact ? 2.5 : 2);
 
-      // High-density crisp monospace grid calibrated for top 2/3 split stage
-      fontSize = vw < 560 ? 7.2 : (vh < 400 ? 8.2 : (vw > 1600 ? 10.0 : 9.0));
+      // Dense, Retina-crisp monospace grid calibrated for smartphones, tablets & desktops
+      if (vw < 420) {
+        fontSize = 6.0;
+      } else if (vw < 560) {
+        fontSize = 6.6;
+      } else if (vh < 380) {
+        fontSize = 7.8;
+      } else if (vw > 1600) {
+        fontSize = 10.0;
+      } else {
+        fontSize = 9.0;
+      }
+
       cellW = fontSize * 0.58;
       cellH = fontSize * 1.00;
       const cellAspect = cellH / cellW;
 
-      const newCols = clamp(Math.floor((vw - 12) / cellW), 64, 260);
-      const newRows = clamp(Math.floor((vh - 10) / cellH), 24, 108);
+      const newCols = clamp(Math.floor((vw - 10) / cellW), 68, 260);
+      const newRows = clamp(Math.floor((vh - 10) / cellH), 24, 118);
       padX = Math.max(4, Math.floor((vw - newCols * cellW) * 0.5));
       padY = Math.max(4, Math.floor((vh - newRows * cellH) * 0.5));
 
@@ -3954,6 +4171,14 @@ if __name__ == "__main__":
         renderer.resize(cols, rows);
       }
       metaGridEl.textContent = `${cols}×${rows}`;
+      updateCompactLabels();
+    }
+
+    function updateCompactLabels() {
+      const compact = window.innerWidth <= 520;
+      const glowName = GLOW_MODES[glowIdx].name;
+      btnGlow.textContent = compact ? glowName : `GLOW: ${glowName}`;
+      btnSplit.textContent = fullStage ? "FULL" : "2:1";
     }
 
     function formatTimer(sec) {
@@ -4000,6 +4225,15 @@ if __name__ == "__main__":
       updateTelemetry(nowMs, dt);
     }
 
+    function showTapRipple(clientX, clientY) {
+      const rect = stagePane.getBoundingClientRect();
+      tapRipple.style.left = `${(clientX - rect.left).toFixed(1)}px`;
+      tapRipple.style.top = `${(clientY - rect.top).toFixed(1)}px`;
+      tapRipple.classList.remove("active");
+      void tapRipple.offsetWidth;
+      tapRipple.classList.add("active");
+    }
+
     // Subtle footer auto-dim so the glowing artwork stays uncluttered
     let footerTimer = null;
     function wakeFooter() {
@@ -4009,9 +4243,20 @@ if __name__ == "__main__":
     }
     wakeFooter();
 
-    // Interactive vertical split divider drag (default 66.67% top / 33.33% bottom)
+    // Interactive vertical split divider drag (mouse & touch; double-tap/dblclick resets 2:1)
     let draggingSplit = false;
+    let lastDividerTapMs = 0;
     splitDivider.addEventListener("pointerdown", (e) => {
+      const now = performance.now();
+      if (now - lastDividerTapMs < 300) {
+        document.documentElement.style.setProperty("--split-top", "66.6667%");
+        syncViewport();
+        codeEditor.refresh();
+        drawCurrentFrame(now, 0.016);
+        lastDividerTapMs = 0;
+        return;
+      }
+      lastDividerTapMs = now;
       draggingSplit = true;
       splitDivider.classList.add("dragging");
       splitDivider.setPointerCapture?.(e.pointerId);
@@ -4025,17 +4270,13 @@ if __name__ == "__main__":
       codeEditor.refresh();
       drawCurrentFrame(performance.now(), 0.016);
     });
-    window.addEventListener("pointerup", () => {
+    const endSplitDrag = () => {
       if (!draggingSplit) return;
       draggingSplit = false;
       splitDivider.classList.remove("dragging");
-    });
-    splitDivider.addEventListener("dblclick", () => {
-      document.documentElement.style.setProperty("--split-top", "66.6667%");
-      syncViewport();
-      codeEditor.refresh();
-      drawCurrentFrame(performance.now(), 0.016);
-    });
+    };
+    window.addEventListener("pointerup", endSplitDrag);
+    window.addEventListener("pointercancel", endSplitDrag);
 
     btnTurn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -4054,7 +4295,7 @@ if __name__ == "__main__":
     btnGlow.addEventListener("click", (e) => {
       e.stopPropagation();
       glowIdx = (glowIdx + 1) % GLOW_MODES.length;
-      btnGlow.textContent = `GLOW: ${GLOW_MODES[glowIdx].name}`;
+      updateCompactLabels();
       wakeFooter();
       drawCurrentFrame(performance.now(), 0.016);
     });
@@ -4070,23 +4311,57 @@ if __name__ == "__main__":
       e.stopPropagation();
       fullStage = !fullStage;
       studio.classList.toggle("full-stage", fullStage);
-      btnSplit.textContent = fullStage ? "FULL ART" : "SPLIT 2:1";
+      updateCompactLabels();
       syncViewport();
       codeEditor.refresh();
       drawCurrentFrame(performance.now(), 0.016);
       wakeFooter();
     });
 
-    canvas.addEventListener("pointerdown", (e) => {
+    // Touch & pointer guide: tap or drag finger to lead Betta, double-tap to trigger 3D turn
+    let guidingFish = false;
+    let lastStageTapMs = 0;
+    let lastStageTapX = 0;
+    let lastStageTapY = 0;
+
+    function guideToClientPoint(clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left - padX;
-      const y = e.clientY - rect.top - padY;
+      const x = clientX - rect.left - padX;
+      const y = clientY - rect.top - padY;
       const cellAspect = cellH / cellW;
       const wx = clamp((x / cellW) / cellAspect, 3.0, sim.worldW - 3.0);
       const wy = clamp(y / cellH, 3.0, sim.worldH - 3.0);
       sim.setLure(wx, wy);
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      const now = performance.now();
+      const tapDist = Math.hypot(e.clientX - lastStageTapX, e.clientY - lastStageTapY);
+      showTapRipple(e.clientX, e.clientY);
+      if (now - lastStageTapMs < 310 && tapDist < 42) {
+        sim.triggerManualTurn();
+        lastStageTapMs = 0;
+        guidingFish = false;
+      } else {
+        lastStageTapMs = now;
+        lastStageTapX = e.clientX;
+        lastStageTapY = e.clientY;
+        guidingFish = true;
+        guideToClientPoint(e.clientX, e.clientY);
+      }
       wakeFooter();
+      if (paused) drawCurrentFrame(now, 0.016);
     });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (guidingFish && e.buttons !== 0) {
+        guideToClientPoint(e.clientX, e.clientY);
+      }
+    });
+
+    const endFishGuide = () => { guidingFish = false; };
+    window.addEventListener("pointerup", endFishGuide);
+    window.addEventListener("pointercancel", endFishGuide);
 
     stagePane.addEventListener("pointermove", wakeFooter, { passive: true });
 
@@ -4102,7 +4377,7 @@ if __name__ == "__main__":
         if (paused) drawCurrentFrame(performance.now(), 0.016);
       } else if (e.key === "g" || e.key === "G") {
         glowIdx = (glowIdx + 1) % GLOW_MODES.length;
-        btnGlow.textContent = `GLOW: ${GLOW_MODES[glowIdx].name}`;
+        updateCompactLabels();
         wakeFooter();
         drawCurrentFrame(performance.now(), 0.016);
       } else if (e.key === "p" || e.key === "P") {
@@ -4114,7 +4389,7 @@ if __name__ == "__main__":
       } else if (e.key === "e" || e.key === "E") {
         fullStage = !fullStage;
         studio.classList.toggle("full-stage", fullStage);
-        btnSplit.textContent = fullStage ? "FULL ART" : "SPLIT 2:1";
+        updateCompactLabels();
         syncViewport();
         codeEditor.refresh();
         drawCurrentFrame(performance.now(), 0.016);
