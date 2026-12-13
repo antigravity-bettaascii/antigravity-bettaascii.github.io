@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
 """
-Generative Betta Fish (闘魚) Terminal ASCII Art Animation.
+Luminescent Generative Betta Fish (闘魚) Terminal ASCII Art Animation.
 
-数式と物理シミュレーションにより、多関節スパイン・流体的にたなびくヒレ・
-振り返り時の構造色（イリデッセンス）変色ウェーブを毎フレームリアルタイム計算し、
-24bit True Color ANSIエスケープシーケンスでダブルバッファ描画します。
+横向きプロファイル構図のハーフムーン・ベタを、多関節 3D スパイン物理と
+流体追従シルクヒレ格子、3D 陰影＋指向性モノスペース文字（/, \\, :, ;, #, $, @, 8）で
+リアルタイム描画します。
 
-標準ライブラリのみ（math, time, sys, shutil, colorsys, random, signal, argparse）で動作します。
+ウォームアンバーゴールドとメタリックブロンズの立体ボディから、
+ディープコバルトブルーと発光エレクトリックシアンの透けるヒレ先へ遷移する
+マルチストップ 24bit True Color シェーダーを漆黒背景（#000000）上に描画します。
+
+標準ライブラリのみ（math, time, sys, shutil, random, signal, argparse）で動作します。
 """
 
 from __future__ import annotations
 
 import argparse
-import colorsys
 import math
 import random
 import shutil
@@ -20,49 +23,80 @@ import signal
 import sys
 import time
 from collections import deque
-from dataclasses import dataclass
 
-# 濃淡マッピング用ASCIIランプ（薄い透け感 -> 密度の高い胴体・頭）
-# モナスペースフォントのインク面積順に調整: 空白 -> 淡い縁 -> ヒレの重なり -> 胴体・頭
-DENSITY_RAMP = " .,:;-~=+*%#@"
-RAMP_LAST = len(DENSITY_RAMP) - 1
+TAU = math.tau
 
-# ベタ特有のイリデッセンス（構造色）カラーパレット
-# (name, base_hue, tip_hue, saturation, value)
-# HSV色相環上で滑らかに遷移するよう設計
-BETTA_PALETTE = [
-    ("Deep Sapphire", 0.60, 0.51, 0.86, 0.98),   # ルミナスサファイア -> エレクトリックシアン縁
-    ("Turquoise",     0.49, 0.41, 0.84, 0.98),   # ターコイズ -> アクアマリン縁
-    ("Amber Gold",    0.095, 0.145, 0.90, 1.00), # 琥珀／ゴールド -> シャンパン縁
-    ("Crimson Red",   0.985, 0.055, 0.86, 1.00), # ルビークリムゾン -> コーラルスカーレット縁
-    ("Royal Violet",  0.77, 0.88, 0.82, 0.98),   # ロイヤルバイオレット -> オーキッドローズ縁
+# マルチストップ発光パレット（デフォルト: Amber Gold & Metallic Bronze -> Deep Cobalt -> Electric Cyan）
+PALETTES: list[dict[str, object]] = [
+    {
+        "key": "amber-cobalt",
+        "name": "Amber × Cobalt",
+        "shadow":   (72.0, 26.0, 6.0),
+        "bronze":   (206.0, 98.0, 18.0),
+        "amber":    (255.0, 178.0, 36.0),
+        "gold":     (255.0, 236.0, 146.0),
+        "deepBlue": (14.0, 52.0, 188.0),
+        "cobalt":   (22.0, 98.0, 255.0),
+        "electric": (0.0, 224.0, 255.0),
+        "ice":      (148.0, 252.0, 255.0),
+    },
+    {
+        "key": "solar-copper",
+        "name": "Solar Copper × Cyan",
+        "shadow":   (64.0, 20.0, 6.0),
+        "bronze":   (196.0, 74.0, 16.0),
+        "amber":    (255.0, 150.0, 32.0),
+        "gold":     (255.0, 226.0, 134.0),
+        "deepBlue": (12.0, 44.0, 174.0),
+        "cobalt":   (20.0, 86.0, 245.0),
+        "electric": (22.0, 236.0, 255.0),
+        "ice":      (176.0, 254.0, 255.0),
+    },
+    {
+        "key": "antique-gold",
+        "name": "Antique Gold × Sapphire",
+        "shadow":   (58.0, 28.0, 6.0),
+        "bronze":   (208.0, 126.0, 22.0),
+        "amber":    (255.0, 204.0, 58.0),
+        "gold":     (255.0, 246.0, 182.0),
+        "deepBlue": (12.0, 40.0, 164.0),
+        "cobalt":   (18.0, 84.0, 236.0),
+        "electric": (0.0, 212.0, 255.0),
+        "ice":      (134.0, 248.0, 255.0),
+    },
+    {
+        "key": "cobalt-gold",
+        "name": "Cobalt × Molten Gold",
+        "shadow":   (12.0, 28.0, 82.0),
+        "bronze":   (24.0, 96.0, 235.0),
+        "amber":    (18.0, 210.0, 255.0),
+        "gold":     (168.0, 250.0, 255.0),
+        "deepBlue": (128.0, 46.0, 12.0),
+        "cobalt":   (210.0, 102.0, 22.0),
+        "electric": (255.0, 186.0, 42.0),
+        "ice":      (255.0, 240.0, 168.0),
+    },
 ]
 
-BG_PRESETS = {
-    "navy": (3, 6, 15),   # 極暗い紺色（水槽の深み＋発光感）
-    "black": (0, 0, 0),   # 漆黒
+BG_PRESETS: dict[str, tuple[int, int, int]] = {
+    "void":  (0, 0, 0),   # 漆黒（デフォルト）
+    "black": (0, 0, 0),   # 互換エイリアス
+    "abyss": (2, 5, 12),  # 極暗い深海紺
+    "navy":  (3, 6, 15),  # 互換エイリアス
 }
+
+BODY_PEAK_GLYPHS = ("@", "8", "$", "@", "#")
+BODY_LIT_GLYPHS = ("8", "$", "#", "@", "8", "$")
+BODY_MID_GLYPHS = ("#", "$", "8", "#", "%", "&")
+BODY_SHADE_GLYPHS = ("#", "=", "+", ";", ":", "*")
 
 
 def clamp(v: float, lo: float, hi: float) -> float:
     return lo if v < lo else (hi if v > hi else v)
 
 
-def wrap_angle(a: float) -> float:
-    """角度を (-pi, pi] に正規化する。"""
-    two_pi = math.tau
-    a = (a + math.pi) % two_pi - math.pi
-    return a
-
-
 def lerp(a: float, b: float, t: float) -> float:
     return a + (b - a) * t
-
-
-def lerp_hue(h0: float, h1: float, t: float) -> float:
-    """HSV色相環の最短経路で滑らかに補間する。"""
-    diff = (h1 - h0 + 0.5) % 1.0 - 0.5
-    return (h0 + diff * t) % 1.0
 
 
 def smoothstep(edge0: float, edge1: float, x: float) -> float:
@@ -72,53 +106,60 @@ def smoothstep(edge0: float, edge1: float, x: float) -> float:
     return t * t * (3.0 - 2.0 * t)
 
 
-def body_half_width(t: float, length: float) -> float:
+def wrap_angle(a: float) -> float:
+    return (a + math.pi) % TAU - math.pi
+
+
+def mix_rgb(
+    a: tuple[float, float, float],
+    b: tuple[float, float, float],
+    t: float,
+) -> tuple[float, float, float]:
+    return (
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t,
+        a[2] + (b[2] - a[2]) * t,
+    )
+
+
+def betta_body_profile(t: float, length: float) -> tuple[float, float, float, float]:
     """
-    ベタの流線型ボディの半幅プロファイル（t=0: 吻端, t=1: 尾柄）。
-    頭〜鰓蓋（t≈0.25）でふっくらし、尾柄へ向けてしなやかに細くなる。
+    横向きプロファイル（ハーフムーン・ベタ）の胴体断面プロファイル。
+    Returns: (dorsal_height, ventral_depth, lateral_half_width, snout_lift)
     """
     if t <= 0.0:
-        return 0.0
-    if t < 0.25:
-        u = t / 0.25
-        profile = math.sin(u * math.pi * 0.5) ** 0.78
-        return length * 0.108 * profile
-    u = (t - 0.25) / 0.75
-    taper = (1.0 - u) ** 1.45
-    peduncle = 0.20 * (u ** 0.85)
-    return length * 0.108 * (0.83 * taper + peduncle)
+        return (0.0, 0.0, 0.0, -0.028 * length)
+    if t < 0.30:
+        u = t / 0.30
+        h_up = length * 0.132 * (math.sin(u * math.pi * 0.5) ** 0.86)
+        h_dn = length * 0.168 * (math.sin(u * math.pi * 0.5) ** 0.68)
+    else:
+        u = (t - 0.30) / 0.70
+        back_arch = max(0.0, 1.0 - u) ** 1.24
+        belly_taper = max(0.0, 1.0 - u) ** 1.48
+        ped = 0.044 * (u ** 0.72)
+        h_up = length * (0.132 * back_arch + ped)
+        h_dn = length * (0.168 * belly_taper + ped)
+    snout_lift = -0.030 * length * (max(0.0, 1.0 - t / 0.32) ** 1.55)
+    h_lat = (h_up + h_dn) * 0.28
+    return (h_up, h_dn, h_lat, snout_lift)
 
 
-@dataclass
-class Bubble:
-    x: float
-    y: float
-    vx: float
-    vy: float
-    age: float
-    max_age: float
-    phase: float
-    hue: float
-    kind: int  # 0: '.', 1: '°', 2: 'o'
+def pick_directional_glyph(dx: float, dy: float, dense: bool) -> str:
+    """スクリーン座標系の流れ方向ベクトル (dx, dy) に一致するモノスペース文字を選択する。"""
+    adx = abs(dx)
+    ady = abs(dy)
+    if adx + ady < 1e-5:
+        return "#" if dense else ":"
+    if ady < adx * 0.26:
+        return "=" if dense else "-"
+    if adx < ady * 0.26:
+        return "|" if dense else ":"
+    return "/" if (dx * dy < 0.0) else "\\"
 
 
-@dataclass
-class WaterMote:
-    x: float
-    y: float
-    vx: float
-    vy: float
-    phase: float
-    brightness: float
-
-
-class FinRibbonMesh:
-    """
-    ベタ特有の長く揺らぐヒレを、物理的な流体追従フィラメント格子（M本の条 × K個の制御点）
-    としてシミュレーションするクラス。
-    先端ほど復元力を弱め、位相シフトしたサイン波うねりを与えることで
-    進行方向に対して遅れて「ふわっ」とたなびくシルク状の動きを実現する。
-    """
+class FinRibbonMesh3D:
+    """曲線状のたなびきと 3D 波打ちを持つ流体追従ヒレメッシュ。"""
 
     def __init__(
         self,
@@ -128,11 +169,16 @@ class FinRibbonMesh:
         ray_density: float,
         wave_freq: float,
         wave_speed: float,
-        wave_amp: float,
+        wave_amp_z: float,
+        wave_amp_y: float,
         stiffness: float,
         ray_count_visual: float,
         translucency: float,
         tip_glow: float,
+        scallop_freq: float = 22.0,
+        scallop_amp: float = 0.024,
+        cyan_start: float = 0.28,
+        is_pectoral: bool = False,
     ) -> None:
         self.fin_id = fin_id
         self.num_rays = num_rays
@@ -140,414 +186,380 @@ class FinRibbonMesh:
         self.ray_density = ray_density
         self.wave_freq = wave_freq
         self.wave_speed = wave_speed
-        self.wave_amp = wave_amp
+        self.wave_amp_z = wave_amp_z
+        self.wave_amp_y = wave_amp_y
         self.stiffness = stiffness
         self.ray_count_visual = ray_count_visual
         self.translucency = translucency
         self.tip_glow = tip_glow
+        self.scallop_freq = scallop_freq
+        self.scallop_amp = scallop_amp
+        self.cyan_start = cyan_start
+        self.is_pectoral = is_pectoral
 
-        # 各頂点のワールド座標 [ray][seg]
-        self.px: list[list[float]] = [[0.0] * num_segs for _ in range(num_rays)]
-        self.py: list[list[float]] = [[0.0] * num_segs for _ in range(num_rays)]
-        # 各頂点の色伝播座標 s ∈ [0, 1]（頭=0 -> 尾びれ先端=1）
-        self.ps: list[list[float]] = [[0.0] * num_segs for _ in range(num_rays)]
+        self.px = [[0.0] * num_segs for _ in range(num_rays)]
+        self.py = [[0.0] * num_segs for _ in range(num_rays)]
+        self.pz = [[0.0] * num_segs for _ in range(num_rays)]
+        self.ps = [[0.0] * num_segs for _ in range(num_rays)]
         self.initialized = False
 
-    def reset_to_pose(
-        self,
-        anchors: list[tuple[float, float, float, float, float]],
-    ) -> None:
-        """初期配置（ジャンプなしで自然開始するため）。"""
+    def reset_to_pose(self, anchors: list[dict[str, float]]) -> None:
         k_max = self.num_segs - 1
-        for m, (ax, ay, rest_ang, total_len, base_s) in enumerate(anchors):
-            seg_len = total_len / k_max
-            ca = math.cos(rest_ang)
-            sa = math.sin(rest_ang)
-            s_reach = min(1.0 - base_s, 0.44)
-            for k in range(self.num_segs):
+        for m, a in enumerate(anchors):
+            seg_len = a["len"] / k_max
+            s_reach = min(1.0 - a["baseS"], 0.48)
+            cx, cy, cz = a["x"], a["y"], a["z"]
+            self.px[m][0] = cx
+            self.py[m][0] = cy
+            self.pz[m][0] = cz
+            self.ps[m][0] = a["baseS"]
+            for k in range(1, self.num_segs):
                 frac = k / k_max
-                self.px[m][k] = ax + ca * (seg_len * k)
-                self.py[m][k] = ay + sa * (seg_len * k)
-                self.ps[m][k] = clamp(base_s + frac * s_reach, 0.0, 1.0)
+                bend = a["bend"] * frac
+                dx = a["dx"] + a["bx"] * bend
+                dy = a["dy"] + a["by"] * bend
+                dz = a["dz"] + a["bz"] * bend
+                inv = 1.0 / max(1e-6, math.sqrt(dx * dx + dy * dy + dz * dz))
+                cx += dx * inv * seg_len
+                cy += dy * inv * seg_len
+                cz += dz * inv * seg_len
+                self.px[m][k] = cx
+                self.py[m][k] = cy
+                self.pz[m][k] = cz
+                self.ps[m][k] = clamp(a["baseS"] + frac * s_reach, 0.0, 1.0)
         self.initialized = True
 
     def update(
         self,
-        anchors: list[tuple[float, float, float, float, float]],
+        anchors: list[dict[str, float]],
         dt: float,
         sim_time: float,
         flow_boost: float = 1.0,
     ) -> None:
-        """
-        anchors: [(ax, ay, rest_angle, total_len, base_s), ...] (len == num_rays)
-        流体慣性＋距離制約＋先端増幅サイン波によりヒレの各条を更新する。
-        """
         if not self.initialized:
             self.reset_to_pose(anchors)
             return
 
         k_max = self.num_segs - 1
-        inv_kmax = 1.0 / k_max
-        inv_mmax = 1.0 / max(1, self.num_rays - 1)
-        w_speed = self.wave_speed
+        inv_k = 1.0 / k_max
+        inv_m = 1.0 / max(1, self.num_rays - 1)
         w_freq = self.wave_freq
-        w_amp = self.wave_amp * flow_boost
+        w_speed = self.wave_speed
+        w_az = self.wave_amp_z * flow_boost
+        w_ay = self.wave_amp_y * flow_boost
         base_stiff = self.stiffness
 
-        for m, (ax, ay, rest_ang, total_len, base_s) in enumerate(anchors):
+        for m, a in enumerate(anchors):
             rx = self.px[m]
             ry = self.py[m]
+            rz = self.pz[m]
             rs = self.ps[m]
-            rx[0] = ax
-            ry[0] = ay
-            rs[0] = base_s
+            rx[0] = a["x"]
+            ry[0] = a["y"]
+            rz[0] = a["z"]
+            rs[0] = a["baseS"]
 
-            seg_len = total_len * inv_kmax
-            u_ray = m * inv_mmax
-            ray_phase = u_ray * 5.2 + self.fin_id * 1.7
-            ca = math.cos(rest_ang)
-            sa = math.sin(rest_ang)
-            nx = -sa
-            ny = ca
-            s_reach = min(1.0 - base_s, 0.44)
+            seg_len = a["len"] * inv_k
+            ray_phase = (m * inv_m) * 6.4 + self.fin_id * 1.9
+            s_reach = min(1.0 - a["baseS"], 0.48)
+            adx, ady, adz = a["dx"], a["dy"], a["dz"]
+            abx, aby, abz = a["bx"], a["by"], a["bz"]
+            anx, any_, anz = a["nx"], a["ny"], a["nz"]
+            atx, aty, atz = a["tx"], a["ty"], a["tz"]
+            a_bend = a["bend"]
 
             for k in range(1, self.num_segs):
-                frac = k * inv_kmax
-                rs[k] = clamp(base_s + frac * s_reach, 0.0, 1.0)
+                frac = k * inv_k
+                rs[k] = clamp(a["baseS"] + frac * s_reach, 0.0, 1.0)
 
-                prev_x = rx[k - 1]
-                prev_y = ry[k - 1]
+                prev_x, prev_y, prev_z = rx[k - 1], ry[k - 1], rz[k - 1]
+                bend = a_bend * frac
+                rdx = adx + abx * bend
+                rdy = ady + aby * bend
+                rdz = adz + abz * bend
+                inv_r = 1.0 / max(1e-6, math.sqrt(rdx * rdx + rdy * rdy + rdz * rdz))
+                rdx *= inv_r
+                rdy *= inv_r
+                rdz *= inv_r
 
-                # 流体的なうねり（先端ほど振幅が大きく、進行方向へ位相シフト）
-                wave = (
+                wave_z = (
                     math.sin(frac * w_freq - sim_time * w_speed + ray_phase)
-                    + 0.35 * math.sin(frac * (w_freq * 1.8) - sim_time * (w_speed * 1.37) + ray_phase * 1.7)
+                    + 0.42 * math.sin(frac * (w_freq * 1.8) - sim_time * (w_speed * 1.35) + ray_phase * 1.65)
                 )
-                lat_offset = wave * w_amp * seg_len * (frac ** 1.35)
+                wave_y = (
+                    math.sin(frac * (w_freq * 0.92) - sim_time * (w_speed * 0.85) + ray_phase * 1.15)
+                    + 0.35 * math.cos(frac * (w_freq * 1.55) - sim_time * (w_speed * 1.15) + ray_phase * 2.1)
+                )
 
-                # 理想姿勢のターゲット位置
-                tx = prev_x + ca * seg_len + nx * lat_offset
-                ty = prev_y + sa * seg_len + ny * lat_offset
+                tip_pow = frac ** 1.28
+                off_n = wave_z * w_az * seg_len * tip_pow
+                off_t = wave_y * w_ay * seg_len * tip_pow
 
-                # 先端ほど柔らかく遅れて追従する（ふわっとした慣性残像）
-                stiff_k = base_stiff * (1.0 - 0.72 * (frac ** 0.85))
+                tx = prev_x + rdx * seg_len + anx * off_n + atx * off_t
+                ty = prev_y + rdy * seg_len + any_ * off_n + aty * off_t
+                tz = prev_z + rdz * seg_len + anz * off_n + atz * off_t
+
+                stiff_k = base_stiff * (1.0 - 0.72 * (frac ** 0.82))
                 blend = 1.0 - math.exp(-stiff_k * dt)
 
-                # 現在位置（流体慣性）からターゲットへ滑らかにブレンド
                 cx = rx[k] + (tx - rx[k]) * blend
                 cy = ry[k] + (ty - ry[k]) * blend
+                cz = rz[k] + (tz - rz[k]) * blend
 
-                # 距離制約でヒレの長さを厳密に保ち、破綻を防ぐ
                 dx = cx - prev_x
                 dy = cy - prev_y
-                dist = math.hypot(dx, dy)
+                dz = cz - prev_z
+                dist = math.sqrt(dx * dx + dy * dy + dz * dz)
                 if dist > 1e-6:
-                    scale = seg_len / dist
-                    rx[k] = prev_x + dx * scale
-                    ry[k] = prev_y + dy * scale
+                    sc = seg_len / dist
+                    rx[k] = prev_x + dx * sc
+                    ry[k] = prev_y + dy * sc
+                    rz[k] = prev_z + dz * sc
                 else:
                     rx[k] = tx
                     ry[k] = ty
+                    rz[k] = tz
 
-        # 隣接する条同士をわずかに平滑化し、シルクの膜としての連続性を保つ
         if self.num_rays >= 3:
             for k in range(2, self.num_segs):
-                frac = k * inv_kmax
-                smooth_k = 0.08 * frac
-                prev_xs = [self.px[m][k] for m in range(self.num_rays)]
-                prev_ys = [self.py[m][k] for m in range(self.num_rays)]
+                smooth_k = 0.08 * (k * inv_k)
+                txs = [self.px[m][k] for m in range(self.num_rays)]
+                tys = [self.py[m][k] for m in range(self.num_rays)]
+                tzs = [self.pz[m][k] for m in range(self.num_rays)]
                 for m in range(1, self.num_rays - 1):
-                    avg_x = 0.5 * (prev_xs[m - 1] + prev_xs[m + 1])
-                    avg_y = 0.5 * (prev_ys[m - 1] + prev_ys[m + 1])
-                    self.px[m][k] += (avg_x - prev_xs[m]) * smooth_k
-                    self.py[m][k] += (avg_y - prev_ys[m]) * smooth_k
+                    self.px[m][k] += (0.5 * (txs[m - 1] + txs[m + 1]) - txs[m]) * smooth_k
+                    self.py[m][k] += (0.5 * (tys[m - 1] + tys[m + 1]) - tys[m]) * smooth_k
+                    self.pz[m][k] += (0.5 * (tzs[m - 1] + tzs[m + 1]) - tzs[m]) * smooth_k
 
 
-class IridescentColorEngine:
-    """
-    振り返り（角速度・旋回）をトリガーに、頭から尾びれ先端へと
-    時間差で伝播する構造色（イリデッセンス）変色エンジン。
-    """
+class LuminescentColorEngine:
+    """ウォームアンバー／ブロンズ -> ディープコバルト -> エレクトリックシアン発光カラーエンジン。"""
 
-    def __init__(self, start_palette: int = 0) -> None:
-        self.palette_idx = start_palette % len(BETTA_PALETTE)
-        p = BETTA_PALETTE[self.palette_idx]
-
-        # 頭部の現在色（HSV）
-        self.cur_h_base = p[1]
-        self.cur_h_tip = p[2]
-        self.cur_sat = p[3]
-        self.cur_val = p[4]
-
-        # 遷移アニメーション状態
-        self.from_h_base = p[1]
-        self.from_h_tip = p[2]
-        self.from_sat = p[3]
-        self.from_val = p[4]
-        self.trans_t = 1.0
-        self.trans_duration = 0.80  # 頭部の色切り替え時間（秒）
-
-        # 振り返り検知用状態
-        self.turn_accum = 0.0
-        self.last_turn_dir = 0
-        self.cooldown = 0.0
-
-        # 構造色のきらめき強度（体のカーブ最大時に上昇）
+    def __init__(self, palette_idx: int = 0) -> None:
+        self.palette_idx = palette_idx % len(PALETTES)
+        self.cur = PALETTES[self.palette_idx]
         self.shimmer_energy = 0.0
-
-        # 時間差伝播用リングバッファ: (time, h_base, h_tip, sat, val, shimmer)
-        self.wave_duration = 1.85  # 頭から尾びれ先端まで色が伝わる時間（秒）
-        self.history: deque[tuple[float, float, float, float, float, float]] = deque(maxlen=300)
-        self.history.append((0.0, self.cur_h_base, self.cur_h_tip, self.cur_sat, self.cur_val, 0.0))
-
-        # フレームごとの高速ルックアップテーブル（65段階）
+        self.wave_duration = 1.65
+        self.history: deque[tuple[float, float]] = deque(maxlen=260)
+        self.history.append((0.0, 0.0))
         self.lut_size = 64
-        self.lut: list[tuple[float, float, float, float, float]] = [
-            (self.cur_h_base, self.cur_h_tip, self.cur_sat, self.cur_val, 0.0)
-        ] * (self.lut_size + 1)
+        self.shimmer_lut = [0.0] * (self.lut_size + 1)
 
-    def trigger_shift(self) -> None:
-        """次のベタカラーパレットへの滑らかな遷移を頭部から開始する。"""
-        self.from_h_base = self.cur_h_base
-        self.from_h_tip = self.cur_h_tip
-        self.from_sat = self.cur_sat
-        self.from_val = self.cur_val
-        self.palette_idx = (self.palette_idx + 1) % len(BETTA_PALETTE)
-        self.trans_t = 0.0
-        self.cooldown = 3.5
+    def pulse_shimmer(self, amount: float = 0.95) -> None:
+        self.shimmer_energy = max(self.shimmer_energy, amount)
 
-    def update(self, dt: float, sim_time: float, omega: float, max_curvature: float) -> None:
-        """角速度と体の最大カーブから変色トリガーときらめきを更新する。"""
-        if self.cooldown > 0.0:
-            self.cooldown = max(0.0, self.cooldown - dt)
+    def update(self, dt: float, sim_time: float, yaw_rate: float, max_curv: float) -> None:
+        bend_int = clamp((max_curv - 0.04) * 4.2, 0.0, 1.0)
+        turn_int = clamp((abs(yaw_rate) - 0.35) * 0.85, 0.0, 1.0)
+        target = max(bend_int, turn_int)
+        rate = 7.0 if target > self.shimmer_energy else 1.9
+        self.shimmer_energy = lerp(self.shimmer_energy, target, min(1.0, dt * rate))
 
-        # 旋回方向の一貫性を保ちながら旋回角度を蓄積
-        if abs(omega) > 0.25:
-            sign = 1 if omega > 0.0 else -1
-            if sign == self.last_turn_dir:
-                self.turn_accum += abs(omega) * dt
-            else:
-                self.turn_accum = abs(omega) * dt
-                self.last_turn_dir = sign
-        else:
-            self.turn_accum *= math.exp(-1.5 * dt)
-
-        # 振り返りトリガー：まとまった方向転換または明確な旋回ピークで変色開始
-        if self.cooldown <= 0.0 and (self.turn_accum > 1.25 or abs(omega) > 1.02):
-            self.trigger_shift()
-            self.turn_accum = 0.0
-
-        # 頭部カラーの滑らかな補間
-        target = BETTA_PALETTE[self.palette_idx]
-        if self.trans_t < 1.0:
-            self.trans_t = min(1.0, self.trans_t + dt / self.trans_duration)
-            eased = self.trans_t * self.trans_t * (3.0 - 2.0 * self.trans_t)
-            self.cur_h_base = lerp_hue(self.from_h_base, target[1], eased)
-            self.cur_h_tip = lerp_hue(self.from_h_tip, target[2], eased)
-            self.cur_sat = lerp(self.from_sat, target[3], eased)
-            self.cur_val = lerp(self.from_val, target[4], eased)
-        else:
-            self.cur_h_base = target[1]
-            self.cur_h_tip = target[2]
-            self.cur_sat = target[3]
-            self.cur_val = target[4]
-
-        # 体のカーブ最大時に光が反射するように明度を上げる構造色きらめき
-        bend_intensity = clamp((max_curvature - 0.045) * 4.8, 0.0, 1.0)
-        omega_intensity = clamp((abs(omega) - 0.32) * 0.90, 0.0, 1.0)
-        target_shimmer = max(bend_intensity, omega_intensity * 0.92)
-        if target_shimmer > self.shimmer_energy:
-            self.shimmer_energy = lerp(self.shimmer_energy, target_shimmer, min(1.0, dt * 8.0))
-        else:
-            self.shimmer_energy = lerp(self.shimmer_energy, target_shimmer, min(1.0, dt * 2.2))
-
-        # 履歴へ記録
-        self.history.append((
-            sim_time,
-            self.cur_h_base,
-            self.cur_h_tip,
-            self.cur_sat,
-            self.cur_val,
-            self.shimmer_energy,
-        ))
-        # 古い履歴を間引きつつ保持
-        cutoff = sim_time - (self.wave_duration + 0.6)
+        self.history.append((sim_time, self.shimmer_energy))
+        cutoff = sim_time - (self.wave_duration + 0.5)
         while len(self.history) > 2 and self.history[1][0] < cutoff:
             self.history.popleft()
 
-        self._rebuild_lut(sim_time)
+        for i in range(self.lut_size + 1):
+            qt = sim_time - (i / self.lut_size) * self.wave_duration
+            self.shimmer_lut[i] = self._sample_history(qt)
 
-    def _sample_history(self, query_t: float) -> tuple[float, float, float, float, float]:
+    def _sample_history(self, qt: float) -> float:
         hist = self.history
-        if not hist or query_t <= hist[0][0]:
-            h = hist[0]
-            return (h[1], h[2], h[3], h[4], h[5])
-        if query_t >= hist[-1][0]:
-            h = hist[-1]
-            return (h[1], h[2], h[3], h[4], h[5])
-
-        # 二分探索で時刻を特定し線形補間
-        lo = 0
-        hi = len(hist) - 1
+        if not hist or qt <= hist[0][0]:
+            return hist[0][1]
+        if qt >= hist[-1][0]:
+            return hist[-1][1]
+        lo, hi = 0, len(hist) - 1
         while lo + 1 < hi:
             mid = (lo + hi) >> 1
-            if hist[mid][0] <= query_t:
+            if hist[mid][0] <= qt:
                 lo = mid
             else:
                 hi = mid
-
-        a = hist[lo]
-        b = hist[hi]
+        a, b = hist[lo], hist[hi]
         span = b[0] - a[0]
-        frac = (query_t - a[0]) / span if span > 1e-6 else 0.0
-        return (
-            lerp_hue(a[1], b[1], frac),
-            lerp_hue(a[2], b[2], frac),
-            lerp(a[3], b[3], frac),
-            lerp(a[4], b[4], frac),
-            lerp(a[5], b[5], frac),
-        )
+        frac = (qt - a[0]) / span if span > 1e-6 else 0.0
+        return lerp(a[1], b[1], frac)
 
-    def _rebuild_lut(self, sim_time: float) -> None:
-        n = self.lut_size
-        dur = self.wave_duration
-        lut = self.lut
-        for i in range(n + 1):
-            s = i / n
-            lut[i] = self._sample_history(sim_time - s * dur)
+    def sample_shimmer(self, s: float) -> float:
+        return self.shimmer_lut[int(clamp(s, 0.0, 1.0) * self.lut_size)]
 
-    def sample_rgb(
+    def sample_body_rgb(
         self,
-        s: float,
-        tip_mix: float,
-        shimmer_local: float,
-        hue_shift: float = 0.0,
-        val_scale: float = 1.0,
+        t_body: float,
+        d_vert: float,
+        light: float,
+        rim: float,
+        scale_glint: float,
+        s_prop: float,
     ) -> tuple[float, float, float]:
-        """
-        伝播位置 s (0:頭 -> 1:尾びれ先端) に応じた24bit RGB(0..255)を返す。
-        colorsys.hsv_to_rgb() による豊かなグラデーション＋構造色きらめき。
-        """
-        idx = int(clamp(s, 0.0, 1.0) * self.lut_size)
-        h_base, h_tip, sat, val, wave_shimmer = self.lut[idx]
+        p = self.cur
+        wave_shim = self.sample_shimmer(s_prop)
+        lv = clamp(light + scale_glint * 0.14 + wave_shim * 0.12, 0.0, 1.0)
 
-        # 胴体色 -> ヒレ先端色への優雅なグラデーション
-        h = (lerp_hue(h_base, h_tip, clamp(tip_mix, 0.0, 1.0)) + hue_shift) % 1.0
+        if lv < 0.30:
+            col = mix_rgb(p["shadow"], p["bronze"], lv / 0.30)  # type: ignore[arg-type]
+        elif lv < 0.68:
+            col = mix_rgb(p["bronze"], p["amber"], (lv - 0.30) / 0.38)  # type: ignore[arg-type]
+        else:
+            col = mix_rgb(p["amber"], p["gold"], (lv - 0.68) / 0.32)  # type: ignore[arg-type]
 
-        # 構造色のきらめき（明度を上げ、わずかにパール系の光沢へ寄せる）
-        shine = clamp(max(wave_shimmer * 0.72, shimmer_local), 0.0, 1.0)
-        s_final = clamp(sat * (1.0 - 0.30 * shine), 0.15, 1.0)
-        v_final = clamp((val * val_scale) + 0.34 * shine, 0.0, 1.0)
+        ventral_rim = smoothstep(0.45, 0.98, d_vert) * rim * smoothstep(0.32, 0.72, t_body)
+        blue_mix = clamp(ventral_rim * 0.42 + wave_shim * rim * 0.22, 0.0, 0.52)
+        if blue_mix > 0.01:
+            rim_col = mix_rgb(p["cobalt"], p["electric"], clamp(rim * 0.70 + wave_shim * 0.30, 0.0, 1.0))  # type: ignore[arg-type]
+            col = mix_rgb(col, rim_col, blue_mix)
+        return col
 
-        r, g, b = colorsys.hsv_to_rgb(h, s_final, v_final)
-        return (r * 255.0, g * 255.0, b * 255.0)
+    def sample_fin_rgb(
+        self,
+        v: float,
+        ray_rib: float,
+        pleat: float,
+        rim_band: float,
+        s_prop: float,
+        cyan_start: float,
+    ) -> tuple[float, float, float]:
+        p = self.cur
+        wave_shim = self.sample_shimmer(s_prop)
+        v_adj = v - ray_rib * 0.13
+        warm_end = cyan_start + 0.16
+
+        if v_adj < cyan_start:
+            wl = clamp(0.30 + 0.48 * ray_rib + 0.24 * pleat + 0.14 * wave_shim, 0.0, 1.0)
+            if wl < 0.44:
+                r, g, b = mix_rgb(p["bronze"], p["amber"], wl / 0.44)  # type: ignore[arg-type]
+            else:
+                r, g, b = mix_rgb(p["amber"], p["gold"], (wl - 0.44) / 0.56)  # type: ignore[arg-type]
+        elif v_adj < warm_end:
+            t = smoothstep(cyan_start, warm_end, v_adj)
+            warm_col = mix_rgb(p["bronze"], p["amber"], clamp(0.35 + 0.55 * ray_rib, 0.0, 1.0))  # type: ignore[arg-type]
+            cool_col = mix_rgb(p["deepBlue"], p["cobalt"], clamp(0.40 + 0.45 * ray_rib + 0.22 * pleat, 0.0, 1.0))  # type: ignore[arg-type]
+            r, g, b = mix_rgb(warm_col, cool_col, t)
+            g *= 1.0 - 0.26 * math.sin(t * math.pi)
+        else:
+            edge_prog = smoothstep(warm_end, 0.86, v_adj)
+            cyan_f = clamp(
+                edge_prog * 0.72 + rim_band * 1.08 + ray_rib * edge_prog * 0.36 + wave_shim * 0.24,
+                0.0,
+                1.0,
+            )
+            if cyan_f < 0.30:
+                r, g, b = mix_rgb(p["deepBlue"], p["cobalt"], cyan_f / 0.30)  # type: ignore[arg-type]
+            elif cyan_f < 0.74:
+                r, g, b = mix_rgb(p["cobalt"], p["electric"], (cyan_f - 0.30) / 0.44)  # type: ignore[arg-type]
+            else:
+                r, g, b = mix_rgb(p["electric"], p["ice"], (cyan_f - 0.74) / 0.26)  # type: ignore[arg-type]
+
+        lum = clamp(0.56 + 0.36 * ray_rib + 0.20 * pleat + 0.42 * rim_band + 0.16 * wave_shim, 0.36, 1.26)
+        return (clamp(r * lum, 0.0, 255.0), clamp(g * lum, 0.0, 255.0), clamp(b * lum, 0.0, 255.0))
 
 
-class BettaSimulation:
-    """
-    ベタ（闘魚）の多関節スパイン物理・ヒレ流体シミュレーション・
-    ステアリングAI・環境パーティクルを統括するクラス。
-    """
+class BettaSimulation3D:
+    """横向きプロファイルで優雅に泳ぎ、3D 旋回するベタの物理シミュレーション。"""
 
-    NUM_NODES = 14
+    NUM_NODES = 18
 
-    def __init__(self, world_w: float, world_h: float, seed: int | None = None) -> None:
+    def __init__(
+        self,
+        world_w: float,
+        world_h: float,
+        palette_idx: int = 0,
+        seed: int | None = None,
+    ) -> None:
         self.rng = random.Random(seed)
         self.world_w = world_w
         self.world_h = world_h
         self.sim_time = 0.0
 
-        # 魚のサイズを画面寸法からレスポンシブ算出
         self.body_len = self._compute_body_length(world_w, world_h)
         self.seg_len = self.body_len / (self.NUM_NODES - 1)
 
-        # 頭部の運動状態
-        cx = world_w * 0.52
-        cy = world_h * 0.50
-        self.heading = -0.22
-        self.omega = 0.0
-        self.speed = self.body_len * 0.50
+        self.yaw = 0.03
+        self.yaw_rate = 0.0
+        self.pitch = -0.04
+        self.facing_dir = 1.0
+
+        self.speed = self.body_len * 0.17
         self.swim_phase = 0.0
+        self.wander_a = self.rng.uniform(0.0, TAU)
+        self.wander_b = self.rng.uniform(0.0, TAU)
+        self.turn_cooldown = 10.5
+        self.turning = False
+        self.turn_side = 1.0
 
-        # 有機的ステアリング＆定期的な振り返り（Uターン）演出
-        self.wander_phase_a = self.rng.uniform(0.0, math.tau)
-        self.wander_phase_b = self.rng.uniform(0.0, math.tau)
-        self.flourish_timer = 3.2
-        self.flourish_dir = 1.0
-        self.flourish_remaining = 0.0
-
-        # 多関節スパイン（ノード 0=頭 .. 13=尾柄）
-        self.nx: list[float] = [cx - i * self.seg_len * math.cos(self.heading) for i in range(self.NUM_NODES)]
-        self.ny: list[float] = [cy - i * self.seg_len * math.sin(self.heading) for i in range(self.NUM_NODES)]
-        self.ntheta: list[float] = [self.heading] * self.NUM_NODES
-        self.ncurv: list[float] = [0.0] * self.NUM_NODES
+        head_x = world_w * 0.50 + self.body_len * 0.52
+        head_y = world_h * 0.49
+        self.nx = [head_x - i * self.seg_len * math.cos(self.yaw) for i in range(self.NUM_NODES)]
+        self.ny = [head_y - i * self.seg_len * math.sin(self.pitch) for i in range(self.NUM_NODES)]
+        self.nz = [-i * self.seg_len * math.sin(self.yaw) for i in range(self.NUM_NODES)]
+        self.nyaw = [self.yaw] * self.NUM_NODES
+        self.npitch = [self.pitch] * self.NUM_NODES
+        self.ncurv = [0.0] * self.NUM_NODES
         self.max_curvature = 0.0
 
-        # 変色（構造色イリデッセンス）エンジン
-        self.colors = IridescentColorEngine(start_palette=0)
+        self.colors = LuminescentColorEngine(palette_idx=palette_idx)
 
-        # ベタ特有のヒレ群（物理追従リボンメッシュ）
-        # 0,1: 胸びれ（左右の繊細に羽ばたく透け翼）
-        self.fin_pec_l = FinRibbonMesh(
-            fin_id=0, num_rays=8, num_segs=5,
-            ray_density=0.56, wave_freq=4.2, wave_speed=5.8, wave_amp=0.38,
-            stiffness=10.0, ray_count_visual=5.0, translucency=0.76, tip_glow=0.30,
+        self.fin_caudal = FinRibbonMesh3D(
+            fin_id=0, num_rays=26, num_segs=9,
+            ray_density=0.84, wave_freq=4.8, wave_speed=3.1, wave_amp_z=0.88, wave_amp_y=0.36,
+            stiffness=3.5, ray_count_visual=16.0, translucency=0.88, tip_glow=0.78,
+            scallop_freq=26.0, scallop_amp=0.026, cyan_start=0.28,
         )
-        self.fin_pec_r = FinRibbonMesh(
-            fin_id=1, num_rays=8, num_segs=5,
-            ray_density=0.56, wave_freq=4.2, wave_speed=5.8, wave_amp=0.38,
-            stiffness=10.0, ray_count_visual=5.0, translucency=0.76, tip_glow=0.30,
+        self.fin_dorsal = FinRibbonMesh3D(
+            fin_id=1, num_rays=20, num_segs=8,
+            ray_density=0.82, wave_freq=4.6, wave_speed=3.3, wave_amp_z=0.76, wave_amp_y=0.32,
+            stiffness=4.2, ray_count_visual=12.0, translucency=0.86, tip_glow=0.74,
+            scallop_freq=20.0, scallop_amp=0.024, cyan_start=0.28,
         )
-        # 2: 腹びれ・尻びれ（広く優雅な下部シルクカーテン）
-        self.fin_anal = FinRibbonMesh(
-            fin_id=2, num_rays=15, num_segs=6,
-            ray_density=0.64, wave_freq=5.2, wave_speed=4.6, wave_amp=0.56,
-            stiffness=5.4, ray_count_visual=8.5, translucency=0.86, tip_glow=0.38,
+        self.fin_anal = FinRibbonMesh3D(
+            fin_id=2, num_rays=20, num_segs=8,
+            ray_density=0.82, wave_freq=4.6, wave_speed=3.0, wave_amp_z=0.78, wave_amp_y=0.32,
+            stiffness=4.1, ray_count_visual=13.0, translucency=0.86, tip_glow=0.74,
+            scallop_freq=22.0, scallop_amp=0.024, cyan_start=0.28,
         )
-        # 3: 尾びれ（大きく広がるハーフムーン／ベールテール）
-        self.fin_caudal = FinRibbonMesh(
-            fin_id=3, num_rays=22, num_segs=7,
-            ray_density=0.70, wave_freq=5.8, wave_speed=4.9, wave_amp=0.68,
-            stiffness=4.1, ray_count_visual=11.0, translucency=0.90, tip_glow=0.45,
+        self.fin_pelvic_l = FinRibbonMesh3D(
+            fin_id=3, num_rays=6, num_segs=7,
+            ray_density=0.78, wave_freq=4.2, wave_speed=3.6, wave_amp_z=0.52, wave_amp_y=0.30,
+            stiffness=4.8, ray_count_visual=3.5, translucency=0.82, tip_glow=0.70,
+            scallop_freq=8.0, scallop_amp=0.018, cyan_start=0.34,
         )
-        # 4: 背びれ（優雅にたなびく上部セイルベール）
-        self.fin_dorsal = FinRibbonMesh(
-            fin_id=4, num_rays=15, num_segs=6,
-            ray_density=0.62, wave_freq=5.6, wave_speed=5.0, wave_amp=0.58,
-            stiffness=5.2, ray_count_visual=8.0, translucency=0.84, tip_glow=0.38,
+        self.fin_pelvic_r = FinRibbonMesh3D(
+            fin_id=4, num_rays=6, num_segs=7,
+            ray_density=0.78, wave_freq=4.2, wave_speed=3.6, wave_amp_z=0.52, wave_amp_y=0.30,
+            stiffness=4.8, ray_count_visual=3.5, translucency=0.82, tip_glow=0.70,
+            scallop_freq=8.0, scallop_amp=0.018, cyan_start=0.34,
         )
-
-        # 環境演出（泡・水流の微粒子）
-        self.bubbles: list[Bubble] = []
-        self.motes: list[WaterMote] = []
-        self.bubble_spawn_acc = 0.0
-        self._init_motes()
-
-        # ヒレの初期配置を即座に計算
+        self.fin_pec_l = FinRibbonMesh3D(
+            fin_id=5, num_rays=8, num_segs=5,
+            ray_density=0.58, wave_freq=4.0, wave_speed=4.8, wave_amp_z=0.42, wave_amp_y=0.22,
+            stiffness=8.2, ray_count_visual=6.5, translucency=0.68, tip_glow=0.62,
+            scallop_freq=12.0, scallop_amp=0.022, cyan_start=0.40, is_pectoral=True,
+        )
+        self.fin_pec_r = FinRibbonMesh3D(
+            fin_id=6, num_rays=8, num_segs=5,
+            ray_density=0.58, wave_freq=4.0, wave_speed=4.8, wave_amp_z=0.42, wave_amp_y=0.22,
+            stiffness=8.2, ray_count_visual=6.5, translucency=0.68, tip_glow=0.62,
+            scallop_freq=12.0, scallop_amp=0.022, cyan_start=0.40, is_pectoral=True,
+        )
+        self.all_fins = (
+            self.fin_caudal,
+            self.fin_dorsal,
+            self.fin_anal,
+            self.fin_pelvic_l,
+            self.fin_pelvic_r,
+            self.fin_pec_l,
+            self.fin_pec_r,
+        )
         self._update_fins(0.016)
 
     @staticmethod
     def _compute_body_length(world_w: float, world_h: float) -> float:
-        ref = min(world_w * 0.66, world_h * 0.96)
-        return clamp(ref * 0.45, 6.0, 22.0)
-
-    def _init_motes(self) -> None:
-        count = int(clamp((self.world_w * self.world_h) / 110.0, 14, 34))
-        self.motes = [
-            WaterMote(
-                x=self.rng.uniform(0.0, self.world_w),
-                y=self.rng.uniform(0.0, self.world_h),
-                vx=self.rng.uniform(-0.35, 0.35),
-                vy=self.rng.uniform(-0.22, 0.18),
-                phase=self.rng.uniform(0.0, math.tau),
-                brightness=self.rng.uniform(0.35, 0.85),
-            )
-            for _ in range(count)
-        ]
+        return clamp(min(world_w * 0.31, world_h * 0.42), 7.5, 42.0)
 
     def resize(self, new_w: float, new_h: float) -> None:
-        """ターミナルリサイズ時に魚とパーティクルを破綻なく再スケーリングする。"""
-        if abs(new_w - self.world_w) < 0.1 and abs(new_h - self.world_h) < 0.1:
+        if abs(new_w - self.world_w) < 0.2 and abs(new_h - self.world_h) < 0.2:
             return
         sx = new_w / max(1.0, self.world_w)
         sy = new_h / max(1.0, self.world_h)
@@ -555,924 +567,765 @@ class BettaSimulation:
         self.world_h = new_h
         self.body_len = self._compute_body_length(new_w, new_h)
         self.seg_len = self.body_len / (self.NUM_NODES - 1)
-
-        # スパインを新領域へ比例移動＆再制約
-        self.nx[0] = clamp(self.nx[0] * sx, new_w * 0.15, new_w * 0.85)
-        self.ny[0] = clamp(self.ny[0] * sy, new_h * 0.15, new_h * 0.85)
-        for i in range(1, self.NUM_NODES):
+        for i in range(self.NUM_NODES):
             self.nx[i] *= sx
             self.ny[i] *= sy
+        self.nx[0] = clamp(self.nx[0], new_w * 0.28, new_w * 0.72)
+        self.ny[0] = clamp(self.ny[0], new_h * 0.28, new_h * 0.72)
         self._enforce_spine_constraints(0.0)
-
-        for fin in (self.fin_pec_l, self.fin_pec_r, self.fin_anal, self.fin_caudal, self.fin_dorsal):
+        for fin in self.all_fins:
             fin.initialized = False
         self._update_fins(0.016)
-        self._init_motes()
-        self.bubbles.clear()
 
-    def _sample_spine(self, t: float) -> tuple[float, float, float, float]:
-        """t ∈ [0, 1] の位置・進行方向角・局所カーブを補間取得する。"""
+    def sample_spine(self, t: float) -> tuple[float, float, float, float, float, float]:
         f = clamp(t, 0.0, 1.0) * (self.NUM_NODES - 1)
         i0 = int(f)
         i1 = min(self.NUM_NODES - 1, i0 + 1)
         u = f - i0
         x = lerp(self.nx[i0], self.nx[i1], u)
         y = lerp(self.ny[i0], self.ny[i1], u)
-        ang = self.ntheta[i0] + wrap_angle(self.ntheta[i1] - self.ntheta[i0]) * u
+        z = lerp(self.nz[i0], self.nz[i1], u)
+        yaw = self.nyaw[i0] + wrap_angle(self.nyaw[i1] - self.nyaw[i0]) * u
+        pitch = lerp(self.npitch[i0], self.npitch[i1], u)
         curv = lerp(self.ncurv[i0], self.ncurv[i1], u)
-        return (x, y, ang, curv)
+        return (x, y, z, yaw, pitch, curv)
+
+    @staticmethod
+    def _spine_frame(yaw: float, pitch: float) -> tuple[float, float, float, float, float, float, float, float, float]:
+        cp, sp = math.cos(pitch), math.sin(pitch)
+        cy, sy = math.cos(yaw), math.sin(yaw)
+        fx, fy, fz = cy * cp, sp, sy * cp
+        ux, uy, uz = -cy * sp, -cp, -sy * sp
+        lx, ly, lz = -sy, 0.0, cy
+        return (fx, fy, fz, ux, uy, uz, lx, ly, lz)
 
     def _update_steering(self, dt: float) -> None:
-        """
-        滑らかな曲線軌道（複合サイン波ワンドリング＋画面端での優雅な旋回＋
-        定期的な振り返りUターン）で頭の進行方向と速度を更新する。
-        """
         t = self.sim_time
         hx, hy = self.nx[0], self.ny[0]
+        right_turn_x = min(self.world_w * 0.72, self.world_w - self.body_len * 0.55)
+        left_turn_x = max(self.world_w * 0.28, self.body_len * 0.55)
 
-        # 1. 多重サイン波による有機的なゆらぎ（パーリンノイズ風の自然な軌道）
-        wander = (
-            0.44 * math.sin(t * 0.48 + self.wander_phase_a)
-            + 0.28 * math.sin(t * 1.08 + self.wander_phase_b)
-            + 0.18 * math.cos(t * 0.26 - self.wander_phase_a * 0.7)
+        self.turn_cooldown -= dt
+        if not self.turning:
+            if self.facing_dir > 0 and hx > right_turn_x:
+                self.facing_dir = -1.0
+                self.turn_side = 1.0 if self.rng.random() < 0.65 else -1.0
+                self.turning = True
+                self.turn_cooldown = 9.0
+                self.colors.pulse_shimmer(0.95)
+            elif self.facing_dir < 0 and hx < left_turn_x:
+                self.facing_dir = 1.0
+                self.turn_side = 1.0 if self.rng.random() < 0.65 else -1.0
+                self.turning = True
+                self.turn_cooldown = 9.0
+                self.colors.pulse_shimmer(0.95)
+            elif self.turn_cooldown <= 0.0 and self.world_w * 0.38 < hx < self.world_w * 0.62:
+                self.facing_dir = -self.facing_dir
+                self.turn_side = -self.turn_side
+                self.turning = True
+                self.turn_cooldown = 11.0 + self.rng.uniform(0.0, 5.0)
+                self.colors.pulse_shimmer(0.90)
+
+        micro_yaw = 0.05 * math.sin(t * 0.48 + self.wander_a)
+        desired_yaw = (0.0 if self.facing_dir > 0 else math.pi) + micro_yaw
+        yaw_diff = wrap_angle(desired_yaw - self.yaw)
+        if self.turning and abs(yaw_diff) > 1.7:
+            yaw_diff = self.turn_side * abs(yaw_diff)
+        if self.turning and abs(yaw_diff) < 0.14:
+            self.turning = False
+
+        max_rate = 1.45 if self.turning else 0.62
+        target_rate = clamp(yaw_diff * 1.42, -max_rate, max_rate)
+        self.yaw_rate = lerp(self.yaw_rate, target_rate, min(1.0, dt * 3.4))
+        self.yaw = wrap_angle(self.yaw + self.yaw_rate * dt)
+
+        desired_y = self.world_h * (
+            0.49 + 0.07 * math.sin(t * 0.34 + self.wander_b) + 0.025 * math.cos(t * 0.72 + self.wander_a)
         )
+        target_pitch = clamp((desired_y - hy) * 0.05, -0.26, 0.26)
+        self.pitch = lerp(self.pitch, target_pitch, min(1.0, dt * 2.2))
 
-        # 2. 画面中央での優雅な振り返り（Uターン）の周期的誘発
-        self.flourish_timer -= dt
-        flourish_torque = 0.0
-        if self.flourish_remaining > 0.0:
-            self.flourish_remaining -= dt
-            flourish_torque = self.flourish_dir * 1.18
-        elif self.flourish_timer <= 0.0:
-            in_center = (
-                self.world_w * 0.25 < hx < self.world_w * 0.75
-                and self.world_h * 0.26 < hy < self.world_h * 0.74
-            )
-            if in_center:
-                self.flourish_remaining = self.rng.uniform(1.85, 2.55)
-                self.flourish_dir = -self.flourish_dir if self.rng.random() < 0.78 else self.flourish_dir
-                self.flourish_timer = self.rng.uniform(6.0, 9.2)
-            else:
-                self.flourish_timer = 1.4
-
-        # 3. 画面端でのソフトな旋回ステアリング（跳ね返らず長い尾びれも含め画面内で優雅に振り返る）
-        margin_x = clamp(self.body_len * 0.96, self.world_w * 0.19, self.world_w * 0.36)
-        margin_y = clamp(self.body_len * 0.96, self.world_h * 0.22, self.world_h * 0.38)
-
-        avoid_x = 0.0
-        avoid_y = 0.0
-        if hx < margin_x:
-            avoid_x = ((margin_x - hx) / margin_x) ** 1.50
-        elif hx > self.world_w - margin_x:
-            avoid_x = -((hx - (self.world_w - margin_x)) / margin_x) ** 1.50
-
-        if hy < margin_y:
-            avoid_y = ((margin_y - hy) / margin_y) ** 1.50
-        elif hy > self.world_h - margin_y:
-            avoid_y = -((hy - (self.world_h - margin_y)) / margin_y) ** 1.50
-
-        wall_torque = 0.0
-        wall_strength = math.hypot(avoid_x, avoid_y)
-        if wall_strength > 1e-4:
-            center_ang = math.atan2(self.world_h * 0.5 - hy, self.world_w * 0.5 - hx)
-            avoid_ang = math.atan2(avoid_y, avoid_x)
-            desired_ang = avoid_ang + wrap_angle(center_ang - avoid_ang) * 0.40
-            diff = wrap_angle(desired_ang - self.heading)
-            if abs(diff) > 2.55:
-                pref = 1.0 if self.omega >= 0.0 else -1.0
-                diff = pref * abs(diff)
-            wall_torque = clamp(diff * 1.72, -1.90, 1.90) * min(1.45, wall_strength * 1.42)
-            if wall_strength > 0.32:
-                self.flourish_remaining = 0.0
-
-        # 目標角速度を滑らかに統合（丸まりすぎず美しい弧を描く上限）
-        target_omega = clamp(wander * 0.62 + flourish_torque + wall_torque, -1.48, 1.48)
-        self.omega = lerp(self.omega, target_omega, min(1.0, dt * 3.2))
-        self.heading = wrap_angle(self.heading + self.omega * dt)
-
-        # 優雅な速度変調（旋回の頂点でわずかに減速してヒレを広げ、直線で滑らかに推進）
-        turn_slowdown = 1.0 - 0.18 * clamp(abs(self.omega) / 1.4, 0.0, 1.0)
         glide_pulse = 1.0 + 0.13 * math.sin(self.swim_phase)
-        target_speed = self.body_len * 0.44 * turn_slowdown * glide_pulse
-        self.speed = lerp(self.speed, target_speed, min(1.0, dt * 2.8))
+        turn_factor = 0.72 if self.turning else 1.0
+        target_speed = self.body_len * 0.15 * glide_pulse * turn_factor
+        self.speed = lerp(self.speed, target_speed, min(1.0, dt * 2.4))
+        self.swim_phase += dt * (2.2 + 0.65 * clamp(self.speed / max(1.0, self.body_len * 0.18), 0.6, 1.5))
 
-        self.swim_phase += dt * (2.6 + 1.4 * clamp(self.speed / max(1.0, self.body_len * 0.45), 0.5, 1.5))
+        cp = math.cos(self.pitch)
+        fx, fy, fz = math.cos(self.yaw) * cp, math.sin(self.pitch), math.sin(self.yaw) * cp
 
-        head_sway = 0.055 * math.sin(self.swim_phase)
-        move_ang = self.heading + head_sway
-        self.nx[0] += math.cos(move_ang) * self.speed * dt
-        self.ny[0] += math.sin(move_ang) * self.speed * dt
+        ideal_head_x = self.world_w * 0.50 + self.facing_dir * self.body_len * 0.42
+        center_pull_x = clamp((ideal_head_x - hx) * 0.12, -self.body_len * 0.10, self.body_len * 0.10)
 
-        self.nx[0] = clamp(self.nx[0], 1.8, self.world_w - 1.8)
-        self.ny[0] = clamp(self.ny[0], 1.8, self.world_h - 1.8)
-        self.ntheta[0] = self.heading
+        self.nx[0] = clamp(self.nx[0] + (fx * self.speed + center_pull_x) * dt, self.world_w * 0.20, self.world_w * 0.80)
+        self.ny[0] = clamp(self.ny[0] + fy * self.speed * dt, self.world_h * 0.26, self.world_h * 0.74)
+        self.nz[0] = lerp(self.nz[0] + fz * self.speed * dt, 0.0, min(1.0, dt * 0.55))
+        self.nyaw[0] = self.yaw
+        self.npitch[0] = self.pitch
 
     def _enforce_spine_constraints(self, dt: float) -> None:
-        """
-        後続ノードが距離と関節角度制約を保ちながら時間差で追従する。
-        これによりUターン時に自然なC字・S字のしなりが生まれる。
-        """
         seg_len = self.seg_len
         n = self.NUM_NODES
-        swim_wave_amp = 0.062 * clamp(self.speed / max(1.0, self.body_len * 0.42), 0.35, 1.4)
-
+        wave_amp = 0.064
         max_curv = 0.0
+
         for i in range(1, n):
-            px, py = self.nx[i - 1], self.ny[i - 1]
-            cx, cy = self.nx[i], self.ny[i]
-
+            px, py, pz = self.nx[i - 1], self.ny[i - 1], self.nz[i - 1]
+            cx, cy, cz = self.nx[i], self.ny[i], self.nz[i]
             frac = i / (n - 1)
+
             if dt > 0.0:
-                lat_ang = self.ntheta[i - 1] + math.pi * 0.5
-                wave_push = math.sin(self.swim_phase - i * 0.50) * swim_wave_amp * (frac ** 1.35) * seg_len * (dt * 28.0)
-                cx += math.cos(lat_ang) * wave_push
-                cy += math.sin(lat_ang) * wave_push
+                p_yaw = self.nyaw[i - 1]
+                lat_x, lat_z = -math.sin(p_yaw), math.cos(p_yaw)
+                wave_push = math.sin(self.swim_phase - i * 0.42) * wave_amp * (frac ** 1.32) * seg_len * (dt * 24.0)
+                vert_push = math.sin(self.swim_phase * 0.50 - i * 0.34) * 0.016 * (frac ** 1.25) * seg_len * (dt * 20.0)
+                cx += lat_x * wave_push
+                cz += lat_z * wave_push
+                cy += vert_push
 
-            back_ang = math.atan2(cy - py, cx - px)
-            parent_back = self.ntheta[i - 1] + math.pi
-            rel_bend = wrap_angle(back_ang - parent_back)
+            bx, by, bz = cx - px, cy - py, cz - pz
+            horiz = math.hypot(bx, bz)
+            parent_back_yaw = wrap_angle(self.nyaw[i - 1] + math.pi)
+            cur_back_yaw = math.atan2(bz, bx) if horiz > 1e-6 else parent_back_yaw
+            rel_yaw = wrap_angle(cur_back_yaw - parent_back_yaw)
 
-            # 頭〜胸は端正に保ち、尾に向けてしなやかにしなる（丸まりすぎない美しいC/S字）
-            max_bend = 0.095 + 0.145 * (frac ** 0.90)
-            clamped_bend = clamp(rel_bend, -max_bend, max_bend)
-            final_back = parent_back + clamped_bend
+            max_bend = 0.082 + 0.145 * (frac ** 0.88)
+            clamped_yaw = clamp(rel_yaw, -max_bend, max_bend)
+            final_back_yaw = wrap_angle(parent_back_yaw + clamped_yaw)
 
-            self.nx[i] = px + math.cos(final_back) * seg_len
-            self.ny[i] = py + math.sin(final_back) * seg_len
-            self.ntheta[i] = wrap_angle(final_back + math.pi)
-            self.ncurv[i] = clamped_bend
+            cur_back_pitch = math.atan2(by, max(1e-6, horiz))
+            parent_back_pitch = -self.npitch[i - 1]
+            rel_pitch = clamp(cur_back_pitch - parent_back_pitch, -0.09, 0.09)
+            final_back_pitch = clamp(parent_back_pitch + rel_pitch, -0.46, 0.46)
 
-            if abs(clamped_bend) > max_curv:
-                max_curv = abs(clamped_bend)
+            cp = math.cos(final_back_pitch)
+            self.nx[i] = px + math.cos(final_back_yaw) * cp * seg_len
+            self.ny[i] = py + math.sin(final_back_pitch) * seg_len
+            self.nz[i] = pz + math.sin(final_back_yaw) * cp * seg_len
+            self.nyaw[i] = wrap_angle(final_back_yaw + math.pi)
+            self.npitch[i] = -final_back_pitch
+            self.ncurv[i] = clamped_yaw
+            if abs(clamped_yaw) > max_curv:
+                max_curv = abs(clamped_yaw)
 
         self.ncurv[0] = self.ncurv[1] * 0.5
         self.max_curvature = max_curv
 
     def _update_fins(self, dt: float) -> None:
-        """背びれ・腹びれ・尾びれ・胸びれのアンカー姿勢を計算し流体シミュレーションを更新。"""
         L = self.body_len
         t = self.sim_time
-        # 旋回時はヒレをふわっと大きく広げる（ベタのフレアリング表現）
-        flare = 1.0 + 0.18 * clamp(self.max_curvature * 4.5, 0.0, 1.0)
-        flow_boost = 0.88 + 0.45 * clamp(self.speed / max(1.0, L * 0.44), 0.5, 1.4)
+        flare = 1.0 + 0.12 * clamp(self.max_curvature * 4.0, 0.0, 1.0)
+        flow_boost = 0.94 + 0.34 * clamp(self.speed / max(1.0, L * 0.18), 0.6, 1.5)
 
-        # --- 1. 尾びれ（大きく優雅に広がるハーフムーン／ベールテール） ---
-        tail_x, tail_y, tail_ang, tail_curv = self._sample_spine(0.99)
-        tail_back = tail_ang + math.pi
-        ped_r = body_half_width(0.97, L) * 0.70
-        fan_half = 1.24 * flare  # 約±71°〜±84°の端正なハーフムーン扇形
-        caudal_anchors = []
-        m_c = self.fin_caudal.num_rays
-        for m in range(m_c):
-            u = m / (m_c - 1)
-            centered = (u - 0.5) * 2.0  # [-1, +1]
-            phi = centered * fan_half
-            ray_ang = tail_back + phi + tail_curv * 0.42
-            anc_ang = tail_back + phi * 0.48
-            ax = tail_x + math.cos(anc_ang) * ped_r * 0.50
-            ay = tail_y + math.sin(anc_ang) * ped_r * 0.50
-            # ベールテール＋ハーフムーン特有の優雅な波打ちロング輪郭
-            scallop = 1.0 + 0.038 * math.sin(u * math.pi * 5.0)
-            ray_len = L * (1.16 - 0.22 * (abs(centered) ** 1.65)) * scallop * (0.95 + 0.08 * flare)
-            caudal_anchors.append((ax, ay, ray_ang, ray_len, 0.55))
-        self.fin_caudal.update(caudal_anchors, dt, t, flow_boost=flow_boost)
+        # 1. Halfmoon Caudal Veil
+        tx, ty, tz, t_yaw, t_pitch, t_curv = self.sample_spine(0.985)
+        fx, fy, fz, ux, uy, uz, lx, ly, lz = self._spine_frame(t_yaw, t_pitch)
+        h_up, h_dn, _, _ = betta_body_profile(0.97, L)
+        ped_h = (h_up + h_dn) * 0.54
+        fan_half = 1.30 * flare
+        mc = self.fin_caudal.num_rays
+        caudal_anchors: list[dict[str, float]] = []
+        for m in range(mc):
+            u = m / (mc - 1)
+            c = (u - 0.5) * 2.0
+            phi = c * fan_half
+            c_phi, s_phi = math.cos(phi), math.sin(phi)
+            dx = -fx * c_phi - ux * s_phi + lx * (t_curv * 0.55)
+            dy = -fy * c_phi - uy * s_phi
+            dz = -fz * c_phi - uz * s_phi + lz * (t_curv * 0.55)
+            inv = 1.0 / max(1e-6, math.sqrt(dx * dx + dy * dy + dz * dz))
+            dx *= inv; dy *= inv; dz *= inv
+            halfmoon_arc = 1.18 - 0.14 * (abs(c) ** 1.9) + 0.04 * math.sin((u - 0.15) * TAU)
+            fine_ripple = 1.0 + 0.022 * math.sin(u * math.pi * 11.0 + t * 0.45)
+            caudal_anchors.append({
+                "x": tx - ux * (s_phi * ped_h * 0.78),
+                "y": ty - uy * (s_phi * ped_h * 0.78),
+                "z": tz - uz * (s_phi * ped_h * 0.78),
+                "dx": dx, "dy": dy, "dz": dz,
+                "bx": -fx * 0.45 - ux * (c * 0.72 + 0.22),
+                "by": -fy * 0.45 - uy * (c * 0.72 + 0.22),
+                "bz": -fz * 0.45 - uz * (c * 0.72 + 0.22),
+                "bend": 0.22 + 0.14 * abs(c),
+                "nx": lx, "ny": ly, "nz": lz,
+                "tx": -ux, "ty": -uy, "tz": -uz,
+                "len": L * halfmoon_arc * fine_ripple * (0.96 + 0.05 * flare),
+                "baseS": 0.52,
+            })
+        self.fin_caudal.update(caudal_anchors, dt, t, flow_boost)
 
-        # --- 2. 背びれ（尾びれとの間に優雅な切れ込みを持つ上部セイルベール） ---
-        dorsal_anchors = []
-        m_d = self.fin_dorsal.num_rays
-        for m in range(m_d):
-            u = m / (m_d - 1)
-            spine_t = lerp(0.24, 0.86, u)
-            sx, sy, sang, scurv = self._sample_spine(spine_t)
-            hw = body_half_width(spine_t, L)
-            side = 1.0
-            normal_ang = sang + side * (math.pi * 0.5)
-            ax = sx + math.cos(normal_ang) * (hw * 0.35)
-            ay = sy + math.sin(normal_ang) * (hw * 0.35)
-            # 外側へ大きく張り出しつつ後方へ優美に流れるセイル角
-            sweep = lerp(1.74, 2.38, u ** 0.85)
-            ray_ang = sang + side * sweep - scurv * 0.55
-            arch = math.sin((0.10 + 0.84 * u) * math.pi) ** 0.65
-            ray_len = L * (0.14 + 0.44 * arch) * flare
-            base_s = spine_t * 0.55
-            dorsal_anchors.append((ax, ay, ray_ang, ray_len, base_s))
-        self.fin_dorsal.update(dorsal_anchors, dt, t + 0.7, flow_boost=flow_boost)
+        # 2. Tall Arching Dorsal Sail
+        md = self.fin_dorsal.num_rays
+        dorsal_anchors: list[dict[str, float]] = []
+        for m in range(md):
+            u = m / (md - 1)
+            spine_t = lerp(0.38, 0.80, u)
+            sx, sy, sz, s_yaw, s_pitch, s_curv = self.sample_spine(spine_t)
+            fx, fy, fz, ux, uy, uz, lx, ly, lz = self._spine_frame(s_yaw, s_pitch)
+            h_up, _, _, lift = betta_body_profile(spine_t, L)
+            sweep = lerp(-0.08, 0.78, u ** 0.85)
+            dx = ux * math.cos(sweep) - fx * math.sin(sweep) + lx * (-s_curv * 0.48)
+            dy = uy * math.cos(sweep) - fy * math.sin(sweep)
+            dz = uz * math.cos(sweep) - fz * math.sin(sweep) + lz * (-s_curv * 0.48)
+            inv = 1.0 / max(1e-6, math.sqrt(dx * dx + dy * dy + dz * dz))
+            dx *= inv; dy *= inv; dz *= inv
+            arch = (math.sin((0.12 + 0.82 * u) * math.pi) ** 0.52) * (0.84 + 0.34 * u)
+            dorsal_anchors.append({
+                "x": sx + ux * (h_up * 0.86 - lift),
+                "y": sy + uy * (h_up * 0.86 - lift),
+                "z": sz + uz * (h_up * 0.86 - lift),
+                "dx": dx, "dy": dy, "dz": dz,
+                "bx": -fx * 0.82 + ux * 0.48,
+                "by": -fy * 0.82 + uy * 0.48,
+                "bz": -fz * 0.82 + uz * 0.48,
+                "bend": lerp(0.34, 0.48, u),
+                "nx": lx, "ny": ly, "nz": lz,
+                "tx": -fx, "ty": -fy, "tz": -fz,
+                "len": L * (0.28 + 0.68 * arch) * flare,
+                "baseS": spine_t * 0.50,
+            })
+        self.fin_dorsal.update(dorsal_anchors, dt, t + 0.9, flow_boost)
 
-        # --- 3. 腹びれ・尻びれ（大きく豊かな下部シルクカーテン） ---
-        anal_anchors = []
-        m_a = self.fin_anal.num_rays
-        for m in range(m_a):
-            u = m / (m_a - 1)
-            spine_t = lerp(0.28, 0.88, u)
-            sx, sy, sang, scurv = self._sample_spine(spine_t)
-            hw = body_half_width(spine_t, L)
-            side = -1.0
-            normal_ang = sang + side * (math.pi * 0.5)
-            ax = sx + math.cos(normal_ang) * (hw * 0.35)
-            ay = sy + math.sin(normal_ang) * (hw * 0.35)
-            sweep = lerp(1.70, 2.34, u ** 0.82)
-            ray_ang = sang + side * sweep - scurv * 0.55
-            arch = math.sin((0.12 + 0.82 * u) * math.pi) ** 0.60
-            ray_len = L * (0.18 + 0.48 * arch) * flare
-            base_s = spine_t * 0.55
-            anal_anchors.append((ax, ay, ray_ang, ray_len, base_s))
-        self.fin_anal.update(anal_anchors, dt, t + 2.1, flow_boost=flow_boost)
+        # 3. Flowing Anal Fin Skirt
+        ma = self.fin_anal.num_rays
+        anal_anchors: list[dict[str, float]] = []
+        for m in range(ma):
+            u = m / (ma - 1)
+            spine_t = lerp(0.42, 0.84, u)
+            sx, sy, sz, s_yaw, s_pitch, s_curv = self.sample_spine(spine_t)
+            fx, fy, fz, ux, uy, uz, lx, ly, lz = self._spine_frame(s_yaw, s_pitch)
+            _, h_dn, _, lift = betta_body_profile(spine_t, L)
+            sweep = lerp(-0.04, 0.74, u ** 0.86)
+            dx = -ux * math.cos(sweep) - fx * math.sin(sweep) + lx * (s_curv * 0.46)
+            dy = -uy * math.cos(sweep) - fy * math.sin(sweep)
+            dz = -uz * math.cos(sweep) - fz * math.sin(sweep) + lz * (s_curv * 0.46)
+            inv = 1.0 / max(1e-6, math.sqrt(dx * dx + dy * dy + dz * dz))
+            dx *= inv; dy *= inv; dz *= inv
+            arch = (math.sin((0.12 + 0.80 * u) * math.pi) ** 0.50) * (0.78 + 0.42 * u)
+            anal_anchors.append({
+                "x": sx - ux * (h_dn * 0.86 + lift),
+                "y": sy - uy * (h_dn * 0.86 + lift),
+                "z": sz - uz * (h_dn * 0.86 + lift),
+                "dx": dx, "dy": dy, "dz": dz,
+                "bx": -fx * 0.82 - ux * 0.48,
+                "by": -fy * 0.82 - uy * 0.48,
+                "bz": -fz * 0.82 - uz * 0.48,
+                "bend": lerp(0.32, 0.46, u),
+                "nx": lx, "ny": ly, "nz": lz,
+                "tx": -fx, "ty": -fy, "tz": -fz,
+                "len": L * (0.30 + 0.66 * arch) * flare,
+                "baseS": spine_t * 0.50,
+            })
+        self.fin_anal.update(anal_anchors, dt, t + 2.1, flow_boost)
 
-        # --- 4. 左右の胸びれ（繊細に羽ばたく透け翼） ---
-        px, py, pang, _ = self._sample_spine(0.23)
-        phw = body_half_width(0.23, L)
-        paddle_l = 0.30 * math.sin(self.swim_phase * 0.85) + clamp(-self.omega * 0.16, -0.28, 0.28)
-        paddle_r = 0.30 * math.sin(self.swim_phase * 0.85 + 0.35) + clamp(self.omega * 0.16, -0.28, 0.28)
+        # 4. Twin Pelvic Throat Ribbons
+        for fin, side in ((self.fin_pelvic_l, 1.0), (self.fin_pelvic_r, -1.0)):
+            mv = fin.num_rays
+            p_anchors: list[dict[str, float]] = []
+            for m in range(mv):
+                u = m / (mv - 1)
+                spine_t = lerp(0.24, 0.32, u)
+                sx, sy, sz, s_yaw, s_pitch, _ = self.sample_spine(spine_t)
+                fx, fy, fz, ux, uy, uz, lx, ly, lz = self._spine_frame(s_yaw, s_pitch)
+                _, h_dn, h_lat, lift = betta_body_profile(spine_t, L)
+                sweep = lerp(0.22, 0.54, u) + 0.08 * math.sin(self.swim_phase * 0.85 + side)
+                dx = -ux * math.cos(sweep) - fx * math.sin(sweep) + lx * (side * 0.14)
+                dy = -uy * math.cos(sweep) - fy * math.sin(sweep)
+                dz = -uz * math.cos(sweep) - fz * math.sin(sweep) + lz * (side * 0.14)
+                inv = 1.0 / max(1e-6, math.sqrt(dx * dx + dy * dy + dz * dz))
+                dx *= inv; dy *= inv; dz *= inv
+                p_anchors.append({
+                    "x": sx - ux * (h_dn * 0.88 + lift) + lx * (side * h_lat * 0.34),
+                    "y": sy - uy * (h_dn * 0.88 + lift) + ly * (side * h_lat * 0.34),
+                    "z": sz - uz * (h_dn * 0.88 + lift) + lz * (side * h_lat * 0.34),
+                    "dx": dx, "dy": dy, "dz": dz,
+                    "bx": -fx * 0.88 - ux * 0.32,
+                    "by": -fy * 0.88 - uy * 0.32,
+                    "bz": -fz * 0.88 - uz * 0.32,
+                    "bend": 0.72,
+                    "nx": lx, "ny": ly, "nz": lz,
+                    "tx": -fx, "ty": -fy, "tz": -fz,
+                    "len": L * (0.58 - 0.28 * (u ** 1.15)),
+                    "baseS": 0.18,
+                })
+            fin.update(p_anchors, dt, t + (0.3 if side > 0 else 1.4), flow_boost)
 
-        for fin, side, paddle in ((self.fin_pec_l, 1.0, paddle_l), (self.fin_pec_r, -1.0, paddle_r)):
-            anchors = []
-            m_p = fin.num_rays
-            n_ang = pang + side * (math.pi * 0.5)
-            base_x = px + math.cos(n_ang) * (phw * 0.68)
-            base_y = py + math.sin(n_ang) * (phw * 0.68)
-            center_ang = pang + side * (1.76 + paddle)
-            for m in range(m_p):
-                u = m / (m_p - 1)
+        # 5. Translucent Pectoral Wings
+        px, py, pz, p_yaw, p_pitch, _ = self.sample_spine(0.29)
+        fx, fy, fz, ux, uy, uz, lx, ly, lz = self._spine_frame(p_yaw, p_pitch)
+        _, h_dn, h_lat, _ = betta_body_profile(0.29, L)
+        for fin, side in ((self.fin_pec_l, 1.0), (self.fin_pec_r, -1.0)):
+            mp = fin.num_rays
+            flutter = 0.26 * math.sin(self.swim_phase * 1.1 + (0.0 if side > 0 else 0.7))
+            bx0 = px - ux * (h_dn * 0.20) + lx * (side * h_lat * 0.94)
+            by0 = py - uy * (h_dn * 0.20) + ly * (side * h_lat * 0.94)
+            bz0 = pz - uz * (h_dn * 0.20) + lz * (side * h_lat * 0.94)
+            pec_anchors: list[dict[str, float]] = []
+            for m in range(mp):
+                u = m / (mp - 1)
                 c = (u - 0.5) * 2.0
-                ray_ang = center_ang + c * 0.50
-                ray_len = L * (0.43 - 0.12 * (c * c))
-                anchors.append((base_x, base_y, ray_ang, ray_len, 0.15))
-            fin.update(anchors, dt, t + (0.0 if side > 0 else 1.2), flow_boost=0.95)
-
-    def _update_environment(self, dt: float) -> None:
-        """ごくわずかな泡（., o, °）と水流の微粒子をミニマルに更新する。"""
-        t = self.sim_time
-
-        # 口元＆尾の軌跡から控えめに泡を発生
-        spawn_rate = 1.6 + 1.8 * clamp(abs(self.omega), 0.0, 1.5)
-        self.bubble_spawn_acc += dt * spawn_rate
-        while self.bubble_spawn_acc >= 1.0:
-            self.bubble_spawn_acc -= 1.0
-            if len(self.bubbles) < 22:
-                if self.rng.random() < 0.58:
-                    # 口元（頭部の少し前）から発生
-                    bx = self.nx[0] + math.cos(self.heading) * 0.45 + self.rng.uniform(-0.35, 0.35)
-                    by = self.ny[0] + math.sin(self.heading) * 0.45 + self.rng.uniform(-0.25, 0.25)
-                    kind = 2 if self.rng.random() < 0.38 else 1
-                else:
-                    # 尾びれ・泳いだ軌跡から微細な泡が発生
-                    node_i = self.rng.randint(self.NUM_NODES - 5, self.NUM_NODES - 1)
-                    bx = self.nx[node_i] + self.rng.uniform(-0.9, 0.9)
-                    by = self.ny[node_i] + self.rng.uniform(-0.8, 0.8)
-                    kind = 0 if self.rng.random() < 0.65 else 1
-
-                self.bubbles.append(
-                    Bubble(
-                        x=bx,
-                        y=by,
-                        vx=self.rng.uniform(-0.35, 0.35),
-                        vy=-self.rng.uniform(1.15, 2.35),  # ゆっくり上方へ浮かぶ
-                        age=0.0,
-                        max_age=self.rng.uniform(2.8, 5.6),
-                        phase=self.rng.uniform(0.0, math.tau),
-                        hue=self.colors.cur_h_tip,
-                        kind=kind,
-                    )
-                )
-
-        # 泡の物理更新
-        alive_bubbles: list[Bubble] = []
-        for b in self.bubbles:
-            b.age += dt
-            if b.age >= b.max_age or b.y < -1.0:
-                continue
-            wobble = math.sin(t * 3.2 + b.phase) * 0.55
-            b.x += (b.vx + wobble) * dt
-            b.y += b.vy * dt
-            b.vx *= math.exp(-1.2 * dt)
-            alive_bubbles.append(b)
-        self.bubbles = alive_bubbles
-
-        # 水流の微粒子（魚が近くを泳ぐとわずかに水流で揺らぐ）
-        hx, hy = self.nx[0], self.ny[0]
-        tx, ty = self.nx[-1], self.ny[-1]
-        h_vx = math.cos(self.heading) * self.speed
-        h_vy = math.sin(self.heading) * self.speed
-        influence_r2 = (self.body_len * 0.65) ** 2
-
-        for m in self.motes:
-            # 頭と尾の通過による微弱な水流渦
-            for fx, fy, mult in ((hx, hy, 0.14), (tx, ty, -0.18)):
-                dx = m.x - fx
-                dy = m.y - fy
-                d2 = dx * dx + dy * dy
-                if 0.25 < d2 < influence_r2:
-                    falloff = (1.0 - d2 / influence_r2) * dt * mult
-                    m.vx += h_vx * falloff + (dx / math.sqrt(d2)) * falloff * 1.4
-                    m.vy += h_vy * falloff + (dy / math.sqrt(d2)) * falloff * 1.4
-
-            # 自然減衰＋ごく緩やかな環境水流
-            m.vx = lerp(m.vx, 0.18 * math.sin(t * 0.4 + m.phase), dt * 0.8)
-            m.vy = lerp(m.vy, -0.14 + 0.10 * math.cos(t * 0.35 + m.phase), dt * 0.8)
-            m.x = (m.x + m.vx * dt) % self.world_w
-            m.y = (m.y + m.vy * dt) % self.world_h
+                v_fan = c * 0.54 - 0.14
+                lat_out = side * (0.40 + flutter)
+                dx = -fx * math.cos(v_fan) - ux * math.sin(v_fan) + lx * lat_out
+                dy = -fy * math.cos(v_fan) - uy * math.sin(v_fan) + ly * lat_out
+                dz = -fz * math.cos(v_fan) - uz * math.sin(v_fan) + lz * lat_out
+                inv = 1.0 / max(1e-6, math.sqrt(dx * dx + dy * dy + dz * dz))
+                dx *= inv; dy *= inv; dz *= inv
+                pec_anchors.append({
+                    "x": bx0, "y": by0, "z": bz0,
+                    "dx": dx, "dy": dy, "dz": dz,
+                    "bx": -fx, "by": -fy, "bz": -fz,
+                    "bend": 0.25,
+                    "nx": ux, "ny": uy, "nz": uz,
+                    "tx": lx * side, "ty": ly * side, "tz": lz * side,
+                    "len": L * (0.36 - 0.10 * c * c),
+                    "baseS": 0.18,
+                })
+            fin.update(pec_anchors, dt, t + (0.0 if side > 0 else 1.1), 0.92)
 
     def step(self, dt: float) -> None:
-        dt = min(dt, 0.05)  # フレーム落ち時の物理発散防止
+        dt = min(dt, 0.05)
         self.sim_time += dt
         self._update_steering(dt)
         self._enforce_spine_constraints(dt)
-        self.colors.update(dt, self.sim_time, self.omega, self.max_curvature)
+        self.colors.update(dt, self.sim_time, self.yaw_rate, self.max_curvature)
         self._update_fins(dt)
-        self._update_environment(dt)
 
 
 class AsciiRenderer:
-    """
-    2D浮動小数点濃度・RGBバッファに対して魚体・ヒレ・粒子をシェーダー風にラスタライズし、
-    24bit True Color ANSIエスケープシーケンス（ダブルバッファ＋RLE最適化）で出力するレンダラ。
-    """
+    """24bit True Color 指向性モノスペース文字レンダラー（ダブルバッファ＋RLE出力）。"""
 
-    def __init__(self, cols: int, rows: int, bg_rgb: tuple[int, int, int], ascii_only: bool = False) -> None:
-        self.cols = cols
-        self.rows = rows
+    CELL_ASPECT = 2.0
+
+    def __init__(self, cols: int, rows: int, bg_rgb: tuple[int, int, int]) -> None:
         self.bg_rgb = bg_rgb
-        self.ascii_only = ascii_only
-        self._alloc_buffers(cols, rows)
+        self.resize(cols, rows)
 
-    def _alloc_buffers(self, cols: int, rows: int) -> None:
+    def resize(self, cols: int, rows: int) -> None:
         self.cols = cols
         self.rows = rows
         self.size = cols * rows
         self.density = [0.0] * self.size
+        self.zbuf = [-1e9] * self.size
         self.cr = [0.0] * self.size
         self.cg = [0.0] * self.size
         self.cb = [0.0] * self.size
-        # 同一ヒレの隣接四角形エッジ二重加算を防ぎつつ、重なり・折り畳みを透過加算するためのタグ
+        self.dir_x = [0.0] * self.size
+        self.dir_y = [0.0] * self.size
+        self.light = [0.0] * self.size
+        self.kind = [0] * self.size
         self.fin_tag = [-1] * self.size
-        # 泡や目などの特殊文字上書き用（0=通常密度マップ、>0=ASCII文字コード）
         self.ch_override = [0] * self.size
-
-    def resize(self, cols: int, rows: int) -> None:
-        if cols != self.cols or rows != self.rows:
-            self._alloc_buffers(cols, rows)
 
     def _clear(self) -> None:
         n = self.size
-        self.density = [0.0] * n
-        self.cr = [0.0] * n
-        self.cg = [0.0] * n
-        self.cb = [0.0] * n
-        self.fin_tag = [-1] * n
-        self.ch_override = [0] * n
+        self.density[:] = [0.0] * n
+        self.zbuf[:] = [-1e9] * n
+        self.cr[:] = [0.0] * n
+        self.cg[:] = [0.0] * n
+        self.cb[:] = [0.0] * n
+        self.dir_x[:] = [0.0] * n
+        self.dir_y[:] = [0.0] * n
+        self.light[:] = [0.0] * n
+        self.kind[:] = [0] * n
+        self.fin_tag[:] = [-1] * n
+        self.ch_override[:] = [0] * n
 
     def _rasterize_fin_triangle(
         self,
-        x0: float, y0: float, u0: float, v0: float, s0: float,
-        x1: float, y1: float, u1: float, v1: float, s1: float,
-        x2: float, y2: float, u2: float, v2: float, s2: float,
-        fin: FinRibbonMesh,
+        x0: float, y0: float, z0: float, u0: float, v0: float, s0: float,
+        x1: float, y1: float, z1: float, u1: float, v1: float, s1: float,
+        x2: float, y2: float, z2: float, u2: float, v2: float, s2: float,
+        flow_dx: float, flow_dy: float,
+        fin: FinRibbonMesh3D,
         tag_id: int,
         strip_i: int,
         seg_j: int,
         sim_time: float,
-        colors: IridescentColorEngine,
-        over_body_soft: bool,
+        colors: LuminescentColorEngine,
     ) -> None:
-        """
-        ヒレの1三角形をスクリーンセル座標で厳密ラスタライズし、
-        (u, v) に基づくヒレの条・透け感・フリル縁・重なり透過加算を適用する。
-        """
-        cols = self.cols
-        rows = self.rows
-        min_x = int(min(x0, x1, x2))
-        max_x = int(max(x0, x1, x2))
-        min_y = int(min(y0, y1, y2))
-        max_y = int(max(y0, y1, y2))
-
-        if max_x < 0 or min_x >= cols or max_y < 0 or min_y >= rows:
+        cols, rows = self.cols, self.rows
+        min_x = max(0, int(min(x0, x1, x2)))
+        max_x = min(cols - 1, int(max(x0, x1, x2)))
+        min_y = max(0, int(min(y0, y1, y2)))
+        max_y = min(rows - 1, int(max(y0, y1, y2)))
+        if max_x < min_x or max_y < min_y:
             return
-        if min_x < 0:
-            min_x = 0
-        if max_x >= cols:
-            max_x = cols - 1
-        if min_y < 0:
-            min_y = 0
-        if max_y >= rows:
-            max_y = rows - 1
 
         denom = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2)
         if abs(denom) < 1e-5:
             return
         inv_denom = 1.0 / denom
-
         dw0_dx = (y1 - y2) * inv_denom
         dw0_dy = (x2 - x1) * inv_denom
         dw1_dx = (y2 - y0) * inv_denom
         dw1_dy = (x0 - x2) * inv_denom
 
-        px_start = min_x + 0.5
-        py_start = min_y + 0.5
-        w0_row = ((y1 - y2) * (px_start - x2) + (x2 - x1) * (py_start - y2)) * inv_denom
-        w1_row = ((y2 - y0) * (px_start - x2) + (x0 - x2) * (py_start - y2)) * inv_denom
+        px_s = min_x + 0.5
+        py_s = min_y + 0.5
+        w0_row = ((y1 - y2) * (px_s - x2) + (x2 - x1) * (py_s - y2)) * inv_denom
+        w1_row = ((y2 - y0) * (px_s - x2) + (x0 - x2) * (py_s - y2)) * inv_denom
 
-        density = self.density
-        cr = self.cr
-        cg = self.cg
-        cb = self.cb
-        fin_tag = self.fin_tag
+        density, zbuf = self.density, self.zbuf
+        cr, cg, cb = self.cr, self.cg, self.cb
+        dir_x, dir_y = self.dir_x, self.dir_y
+        light, kind = self.light, self.kind
+        fin_tag, ch_override = self.fin_tag, self.ch_override
 
         fin_id = fin.fin_id
-        ray_freq = fin.ray_count_visual * math.tau
+        ray_freq = fin.ray_count_visual * TAU
         base_dens = fin.ray_density
         translucency = fin.translucency
         tip_glow = fin.tip_glow
-        ch_override = self.ch_override
-        t_phase = sim_time * 3.4 + fin_id * 1.3
-        lut = colors.lut
-        lut_size = colors.lut_size
-        hsv_to_rgb = colorsys.hsv_to_rgb
+        scallop_freq = fin.scallop_freq
+        scallop_amp = fin.scallop_amp
+        cyan_start = fin.cyan_start
+        is_pec = fin.is_pectoral
+        t_phase = sim_time * 2.6 + fin_id * 1.4
+        cos_fn, sin_fn = math.cos, math.sin
 
         for y in range(min_y, max_y + 1):
-            w0 = w0_row
-            w1 = w1_row
+            w0, w1 = w0_row, w1_row
             row_off = y * cols
             for x in range(min_x, max_x + 1):
                 w2 = 1.0 - w0 - w1
                 if w0 >= -0.002 and w1 >= -0.002 and w2 >= -0.002:
-                    u = w0 * u0 + w1 * u1 + w2 * u2
-                    v = w0 * v0 + w1 * v1 + w2 * v2
-                    if u < 0.0:
-                        u = 0.0
-                    elif u > 1.0:
-                        u = 1.0
-                    if v < 0.0:
-                        v = 0.0
-
-                    # 外縁の繊細なフリル（スカラップ）カット＆淡いフェード
-                    edge_lim = 0.95 + 0.044 * math.sin(u * 16.0 + t_phase * 0.45)
+                    u = clamp(w0 * u0 + w1 * u1 + w2 * u2, 0.0, 1.0)
+                    v = max(0.0, w0 * v0 + w1 * v1 + w2 * v2)
+                    edge_lim = (
+                        0.945
+                        + scallop_amp * sin_fn(u * scallop_freq + t_phase * 0.42)
+                        + (scallop_amp * 0.45) * cos_fn(u * (scallop_freq * 2.15) - t_phase * 0.65)
+                    )
                     if v < edge_lim:
-                        # 付け根から先端への透けグラデーション
-                        if v > edge_lim - 0.30:
-                            edge_fade = (edge_lim - v) / 0.30
-                            edge_fade = edge_fade * edge_fade * (3.0 - 2.0 * edge_fade)
+                        if v > edge_lim - 0.22:
+                            ef = (edge_lim - v) / 0.22
+                            edge_fade = ef * ef * (3.0 - 2.0 * ef)
                         else:
                             edge_fade = 1.0
+                        ray_c = 0.5 + 0.5 * cos_fn(u * ray_freq)
+                        ray_rib = (ray_c * ray_c) * (0.30 + 0.70 * ray_c)
+                        pleat = 0.5 + 0.5 * sin_fn(u * 14.0 + v * 5.8 - t_phase)
+                        radial_body = 1.0 - 0.44 * (v ** 0.84)
+                        alpha = base_dens * edge_fade * (0.22 * radial_body + 0.56 * ray_rib + 0.22 * pleat * radial_body)
 
-                        # 放射状のくっきりしたヒレの条（veins）と繊細な透け膜のコントラスト
-                        ray_c = 0.5 + 0.5 * math.cos(u * ray_freq)
-                        ray_rib = (ray_c * ray_c) * (0.45 + 0.55 * ray_c)
-
-                        # 水中の優雅な波打ち（シルクドレープの陰影）
-                        pleat = 0.5 + 0.5 * math.sin(u * 10.5 + v * 4.8 - t_phase)
-
-                        # ヒレ部位の密度（膜は淡く '.' ':' '~'、条と付け根は '=' '+' '*'）
-                        radial_body = 1.0 - 0.55 * (v ** 0.88)
-                        alpha = base_dens * edge_fade * (0.28 * radial_body + 0.48 * ray_rib + 0.24 * pleat * radial_body)
-
-                        # ハーフムーン特有の繊細な外縁バタフライ発光リム
                         rim_band = 0.0
-                        if 0.66 < v < edge_lim:
+                        if v > 0.66:
                             rim_u = (v - 0.66) / max(0.05, edge_lim - 0.66)
-                            rim_band = math.sin(rim_u * math.pi) * tip_glow
-                            alpha += rim_band * 0.18 * edge_fade
+                            rim_band = sin_fn(rim_u * math.pi) * tip_glow
+                            alpha += rim_band * 0.30 * edge_fade
 
-                        if alpha > 0.042:
+                        if alpha > 0.052:
                             idx = row_off + x
+                            z = w0 * z0 + w1 * z1 + w2 * z2
                             prev_tag = fin_tag[idx]
+                            if not (prev_tag == -2 and z < zbuf[idx] - 0.14):
+                                same_local = False
+                                if prev_tag >= 0:
+                                    p_fin = prev_tag // 10000
+                                    if p_fin == fin_id:
+                                        rem = prev_tag - p_fin * 10000
+                                        if abs(rem // 100 - strip_i) <= 1 and abs(rem % 100 - seg_j) <= 1:
+                                            same_local = True
 
-                            # 同一ヒレの隣接四角形なら境界二重加算を避ける
-                            same_local = False
-                            if prev_tag >= 0:
-                                p_fin = prev_tag // 10000
-                                if p_fin == fin_id:
-                                    rem = prev_tag - p_fin * 10000
-                                    p_i = rem // 100
-                                    p_j = rem - p_i * 100
-                                    if abs(p_i - strip_i) <= 1 and abs(p_j - seg_j) <= 1:
-                                        same_local = True
+                                if not same_local or alpha > density[idx]:
+                                    s = w0 * s0 + w1 * s1 + w2 * s2
+                                    r, g, b = colors.sample_fin_rgb(v, ray_rib, pleat, rim_band, s, cyan_start)
+                                    cell_kind = 3 if rim_band > 0.24 else (2 if ray_rib > 0.45 else 1)
+                                    old_d = density[idx]
 
-                            if not same_local or alpha > density[idx]:
-                                s = w0 * s0 + w1 * s1 + w2 * s2
-                                l_idx = int(clamp(s, 0.0, 1.0) * lut_size)
-                                h_base, h_tip, sat, val, wave_shim = lut[l_idx]
-
-                                # 根本色 -> 先端色のグラデーション＋条とドレープの構造色シフト
-                                tip_mix = clamp(v * 0.94 + rim_band * 0.45, 0.0, 1.0)
-                                diff_h = (h_tip - h_base + 0.5) % 1.0 - 0.5
-                                h = (h_base + diff_h * tip_mix + (pleat - 0.5) * 0.045 + ray_rib * 0.025) % 1.0
-
-                                shine = clamp(wave_shim * (0.50 + 0.50 * pleat) + rim_band * 0.55 + ray_rib * 0.16, 0.0, 1.0)
-                                s_col = clamp(sat * (1.0 - 0.34 * shine), 0.14, 1.0)
-                                v_col = clamp(
-                                    val * (0.58 + 0.28 * edge_fade + 0.26 * ray_rib + 0.16 * pleat) + 0.28 * shine,
-                                    0.22,
-                                    1.0,
-                                )
-                                r, g, b = hsv_to_rgb(h, s_col, v_col)
-                                r *= 255.0
-                                g *= 255.0
-                                b *= 255.0
-
-                                old_d = density[idx]
-                                if old_d <= 0.0 or prev_tag == -1 or same_local:
-                                    density[idx] = alpha
-                                    cr[idx] = r
-                                    cg[idx] = g
-                                    cb[idx] = b
-                                    fin_tag[idx] = tag_id
-                                    ch_override[idx] = 0
-                                elif over_body_soft and prev_tag == -2:
-                                    # 背びれが胴体の上をふわっと横切る時は、胴体や目を消さずシルク光沢を透過重ね
-                                    veil_mix = clamp(alpha * 0.42, 0.0, 0.45)
-                                    cr[idx] = cr[idx] * (1.0 - veil_mix) + r * veil_mix
-                                    cg[idx] = cg[idx] * (1.0 - veil_mix) + g * veil_mix
-                                    cb[idx] = cb[idx] * (1.0 - veil_mix) + b * veil_mix
-                                    density[idx] = min(1.0, old_d + alpha * 0.10)
-                                else:
-                                    # ヒレ同士の重なり・折り畳み：透過加算で濃淡と輝きが増す！
-                                    added = alpha * translucency
-                                    new_d = min(0.92, old_d + added * (1.0 - old_d * 0.48))
-                                    w_new = added / max(1e-4, old_d + added)
-                                    w_old = 1.0 - w_new
-                                    density[idx] = new_d
-                                    cr[idx] = min(255.0, cr[idx] * w_old + r * w_new + r * 0.12 * added)
-                                    cg[idx] = min(255.0, cg[idx] * w_old + g * w_new + g * 0.12 * added)
-                                    cb[idx] = min(255.0, cb[idx] * w_old + b * w_new + b * 0.12 * added)
-                                    fin_tag[idx] = tag_id
-                                    ch_override[idx] = 0
-
+                                    if old_d <= 0.0 or prev_tag == -1 or same_local:
+                                        density[idx] = alpha
+                                        zbuf[idx] = z
+                                        cr[idx] = r; cg[idx] = g; cb[idx] = b
+                                        dir_x[idx] = flow_dx; dir_y[idx] = flow_dy
+                                        light[idx] = clamp(0.32 + 0.44 * ray_rib + 0.24 * pleat + 0.30 * rim_band, 0.0, 1.0)
+                                        kind[idx] = cell_kind
+                                        fin_tag[idx] = tag_id
+                                        ch_override[idx] = 0
+                                    elif prev_tag == -2:
+                                        vm = clamp(alpha * (0.58 if is_pec else 0.46), 0.0, 0.62)
+                                        cr[idx] = min(255.0, cr[idx] * (1.0 - vm * 0.50) + r * vm)
+                                        cg[idx] = min(255.0, cg[idx] * (1.0 - vm * 0.50) + g * vm)
+                                        cb[idx] = min(255.0, cb[idx] * (1.0 - vm * 0.50) + b * vm)
+                                        density[idx] = min(1.0, old_d + alpha * 0.14)
+                                        if is_pec and ray_rib > 0.58 and ch_override[idx] == 0:
+                                            dir_x[idx] = flow_dx; dir_y[idx] = flow_dy
+                                            kind[idx] = 2
+                                    else:
+                                        added = alpha * translucency
+                                        new_d = min(0.98, old_d + added * (1.0 - old_d * 0.40))
+                                        fb = 1.22 if z > zbuf[idx] else 0.84
+                                        w_new = (added * fb) / max(1e-4, old_d + added * fb)
+                                        w_old = 1.0 - w_new
+                                        density[idx] = new_d
+                                        if z > zbuf[idx]:
+                                            zbuf[idx] = z
+                                            dir_x[idx] = flow_dx; dir_y[idx] = flow_dy
+                                            kind[idx] = cell_kind
+                                        cr[idx] = min(255.0, cr[idx] * w_old + r * w_new + r * 0.20 * added)
+                                        cg[idx] = min(255.0, cg[idx] * w_old + g * w_new + g * 0.20 * added)
+                                        cb[idx] = min(255.0, cb[idx] * w_old + b * w_new + b * 0.20 * added)
+                                        light[idx] = min(1.0, max(light[idx], 0.36 + 0.46 * ray_rib + 0.28 * rim_band) + 0.12)
+                                        fin_tag[idx] = tag_id
                 w0 += dw0_dx
                 w1 += dw1_dx
             w0_row += dw0_dy
             w1_row += dw1_dy
 
-    def _draw_fin(
-        self,
-        fin: FinRibbonMesh,
-        sim_time: float,
-        colors: IridescentColorEngine,
-        over_body_soft: bool = False,
-    ) -> None:
-        """フィラメント格子（M × K）を四角形→2三角形へ分割してラスタライズする。"""
-        m_cnt = fin.num_rays
-        k_cnt = fin.num_segs
+    def _draw_fin(self, fin: FinRibbonMesh3D, sim_time: float, colors: LuminescentColorEngine) -> None:
+        m_cnt, k_cnt = fin.num_rays, fin.num_segs
         inv_m = 1.0 / max(1, m_cnt - 1)
         inv_k = 1.0 / max(1, k_cnt - 1)
-        px = fin.px
-        py = fin.py
-        ps = fin.ps
-        fin_base_tag = fin.fin_id * 10000
+        aspect = self.CELL_ASPECT
+        inv_aspect = 1.0 / aspect
+        base_tag = fin.fin_id * 10000
 
         for m in range(m_cnt - 1):
-            u0 = m * inv_m
-            u1 = (m + 1) * inv_m
-            rx0 = px[m]
-            ry0 = py[m]
-            rs0 = ps[m]
-            rx1 = px[m + 1]
-            ry1 = py[m + 1]
-            rs1 = ps[m + 1]
-
+            u0, u1 = m * inv_m, (m + 1) * inv_m
+            rx0, ry0, rz0, rs0 = fin.px[m], fin.py[m], fin.pz[m], fin.ps[m]
+            rx1, ry1, rz1, rs1 = fin.px[m + 1], fin.py[m + 1], fin.pz[m + 1], fin.ps[m + 1]
             for k in range(k_cnt - 1):
-                v0 = k * inv_k
-                v1 = (k + 1) * inv_k
-                # ワールド座標 -> スクリーンセル座標（横2:縦1のアスペクト補正）
-                ax = rx0[k] * 2.0
-                ay = ry0[k]
-                bx = rx1[k] * 2.0
-                by = ry1[k]
-                cx = rx1[k + 1] * 2.0
-                cy = ry1[k + 1]
-                dx = rx0[k + 1] * 2.0
-                dy = ry0[k + 1]
+                v0, v1 = k * inv_k, (k + 1) * inv_k
+                ax, ay, az = rx0[k] * aspect, ry0[k], rz0[k]
+                bx, by, bz = rx1[k] * aspect, ry1[k], rz1[k]
+                cx, cy, cz = rx1[k + 1] * aspect, ry1[k + 1], rz1[k + 1]
+                dx, dy, dz = rx0[k + 1] * aspect, ry0[k + 1], rz0[k + 1]
+                flow_dx = ((dx - ax) + (cx - bx)) * 0.5 * inv_aspect
+                flow_dy = ((dy - ay) + (cy - by)) * 0.5
+                tag = base_tag + m * 100 + k
 
-                sa = rs0[k]
-                sb = rs1[k]
-                sc = rs1[k + 1]
-                sd = rs0[k + 1]
-
-                tag = fin_base_tag + m * 100 + k
                 self._rasterize_fin_triangle(
-                    ax, ay, u0, v0, sa,
-                    bx, by, u1, v0, sb,
-                    cx, cy, u1, v1, sc,
-                    fin, tag, m, k, sim_time, colors, over_body_soft,
+                    ax, ay, az, u0, v0, rs0[k],
+                    bx, by, bz, u1, v0, rs1[k],
+                    cx, cy, cz, u1, v1, rs1[k + 1],
+                    flow_dx, flow_dy, fin, tag, m, k, sim_time, colors,
                 )
                 self._rasterize_fin_triangle(
-                    ax, ay, u0, v0, sa,
-                    cx, cy, u1, v1, sc,
-                    dx, dy, u0, v1, sd,
-                    fin, tag, m, k, sim_time, colors, over_body_soft,
+                    ax, ay, az, u0, v0, rs0[k],
+                    cx, cy, cz, u1, v1, rs1[k + 1],
+                    dx, dy, dz, u0, v1, rs0[k + 1],
+                    flow_dx, flow_dy, fin, tag, m, k, sim_time, colors,
                 )
 
-    def _draw_body(self, sim: BettaSimulation) -> None:
-        """
-        多関節スパインから滑らかな胴体・頭部を3Dライティング風シェーダーで描画する。
-        高密度文字（@, #, %）と鱗の微細な輝き、目（両側）を表現する。
-        """
-        cols = self.cols
-        rows = self.rows
+    def _draw_body(self, sim: BettaSimulation3D) -> None:
+        cols, rows = self.cols, self.rows
         L = sim.body_len
-        n_sub = 28  # スパインを細かく補間して急カーブでも滑らかな輪郭を維持
+        n_sub = 34
+        aspect = self.CELL_ASPECT
+        inv_aspect = 1.0 / aspect
 
-        # 補間スパイン列を作成
-        pts_x: list[float] = []
-        pts_y: list[float] = []
-        pts_t: list[float] = []
-        pts_r: list[float] = []
-        pts_c: list[float] = []
+        pts: list[tuple[float, float, float, float, float, float, float, float]] = []
         for i in range(n_sub):
             t = i / (n_sub - 1)
-            x, y, _, curv = sim._sample_spine(t)
-            pts_x.append(x)
-            pts_y.append(y)
-            pts_t.append(t)
-            pts_r.append(body_half_width(t, L))
-            pts_c.append(abs(curv))
+            x, y, z, yaw, pitch, _ = sim.sample_spine(t)
+            h_up, h_dn, h_lat, lift = betta_body_profile(t, L)
+            _, _, _, ux, uy, uz, _, _, _ = sim._spine_frame(yaw, pitch)
+            pts.append((x - ux * lift, y - uy * lift, z - uz * lift, t, h_up, h_dn, h_lat, yaw))
 
-        # 胴体カバーセルごとに最小正規化距離 d を収集（セグメント継ぎ目のアーティファクト防止）
-        covered: dict[int, tuple[float, float, float, float]] = {}
+        density, zbuf = self.density, self.zbuf
+        cr, cg, cb = self.cr, self.cg, self.cb
+        dir_x, dir_y = self.dir_x, self.dir_y
+        light, kind = self.light, self.kind
+        fin_tag, ch_override = self.fin_tag, self.ch_override
+        colors = sim.colors
+        t_now = sim.sim_time
+        lx_l, ly_l, lz_l = 0.16, -0.66, 0.73
 
         for i in range(n_sub - 1):
-            ax, ay = pts_x[i], pts_y[i]
-            bx, by = pts_x[i + 1], pts_y[i + 1]
-            ra, rb = pts_r[i], pts_r[i + 1]
-            ta, tb = pts_t[i], pts_t[i + 1]
-            ca, cb_c = pts_c[i], pts_c[i + 1]
+            ax, ay, az, ta, up_a, dn_a, lat_a, yaw_a = pts[i]
+            bx, by, bz, tb, up_b, dn_b, lat_b, _ = pts[i + 1]
+            max_r = max(up_a, up_b, dn_a, dn_b, lat_a, lat_b) + 0.55
+            min_x = max(0, int((min(ax, bx) - max_r) * aspect))
+            max_x = min(cols - 1, int((max(ax, bx) + max_r) * aspect))
+            min_y = max(0, int(min(ay, by) - max_r))
+            max_y = min(rows - 1, int(max(ay, by) + max_r))
 
-            pad = max(ra, rb) + 0.65
-            min_x = max(0, int((min(ax, bx) - pad) * 2.0))
-            max_x = min(cols - 1, int((max(ax, bx) + pad) * 2.0))
-            min_y = max(0, int(min(ay, by) - pad))
-            max_y = min(rows - 1, int(max(ay, by) + pad))
-
-            abx = bx - ax
-            aby = by - ay
-            ab_len2 = abx * abx + aby * aby
-            inv_ab2 = 1.0 / ab_len2 if ab_len2 > 1e-8 else 0.0
+            abx, aby, abz = bx - ax, by - ay, bz - az
+            ab2 = abx * abx + aby * aby
+            inv_ab2 = 1.0 / ab2 if ab2 > 1e-6 else 0.0
+            t_len = math.hypot(abx, aby)
+            tan_x = abx / t_len if t_len > 1e-5 else 1.0
+            tan_y = aby / t_len if t_len > 1e-5 else 0.0
 
             for y in range(min_y, max_y + 1):
                 wy = y + 0.5
                 row_off = y * cols
                 for x in range(min_x, max_x + 1):
-                    wx = (x + 0.5) * 0.5
-                    apx = wx - ax
-                    apy = wy - ay
-                    u = clamp((apx * abx + apy * aby) * inv_ab2, 0.0, 1.0)
-                    px = ax + abx * u
-                    py = ay + aby * u
-                    rad = ra + (rb - ra) * u
-                    if rad < 0.18:
-                        rad = 0.18
-                    dx = wx - px
-                    dy = wy - py
-                    dist = math.hypot(dx, dy)
-                    d_norm = dist / rad
-                    if d_norm < 1.18:
+                    wx = (x + 0.5) * inv_aspect
+                    u = clamp(((wx - ax) * abx + (wy - ay) * aby) * inv_ab2, 0.0, 1.0) if inv_ab2 > 0.0 else 0.5
+                    px, py, pz = ax + abx * u, ay + aby * u, az + abz * u
+                    t_body = ta + (tb - ta) * u
+                    h_up = max(0.24, up_a + (up_b - up_a) * u)
+                    h_dn = max(0.24, dn_a + (dn_b - dn_a) * u)
+                    h_lat = max(0.20, lat_a + (lat_b - lat_a) * u)
+
+                    dx, dy = wx - px, wy - py
+                    ry_rad = h_up if dy < 0.0 else h_dn
+                    rx_rad = max(h_lat, abs(math.sin(yaw_a)) * h_lat + 0.25 * (h_up + h_dn) * 0.5)
+                    d_vert = dy / ry_rad
+                    d_horiz = dx / max(rx_rad, ry_rad * 0.70)
+                    d_norm = math.hypot(d_vert, d_horiz * (1.0 if abs(abx) < 0.08 else 0.56))
+
+                    if d_norm < 1.12:
+                        edge_cov = clamp((1.12 - d_norm) / 0.12, 0.0, 1.0) if d_norm >= 1.0 else 1.0
+                        z_surf = math.sqrt(max(0.0, 1.0 - min(1.0, d_norm * d_norm)))
+                        world_z = pz + z_surf * h_lat
                         idx = row_off + x
-                        prev = covered.get(idx)
-                        if prev is None or d_norm < prev[0]:
-                            t_body = ta + (tb - ta) * u
-                            c_body = ca + (cb_c - ca) * u
-                            # 外積符号で左右どちらの側面かを保持（立体ライティング用）
-                            side_sign = 1.0 if (abx * dy - aby * dx) >= 0.0 else -1.0
-                            covered[idx] = (d_norm, t_body, c_body, side_sign)
+                        if world_z >= zbuf[idx] - 0.05:
+                            nx, ny, nz = d_horiz * 0.42, d_vert * 0.88, max(0.14, z_surf)
+                            inv_n = 1.0 / math.sqrt(nx * nx + ny * ny + nz * nz)
+                            nnx, nny, nnz = nx * inv_n, ny * inv_n, nz * inv_n
+                            ndotl = clamp(nnx * lx_l + nny * ly_l + nnz * lz_l, 0.0, 1.0)
+                            spec = clamp(nnx * 0.15 + nny * (-0.52) + nnz * 0.84, 0.0, 1.0) ** 5.0
+                            rim = (1.0 - clamp(nnz, 0.0, 1.0)) ** 1.65
+                            scale_g = clamp(
+                                0.5 + 0.5 * math.sin(t_body * 58.0 + d_vert * 7.2 - t_now * 0.7)
+                                * math.cos(t_body * 46.0 - d_vert * 8.0),
+                                0.0,
+                                1.0,
+                            )
+                            gill_arc = 0.265 - 0.052 * d_vert * d_vert
+                            is_gill = 0.20 < t_body < 0.285 and -0.52 < d_vert < 0.66 and abs(t_body - gill_arc) < 0.011
+                            is_gsh = 0.21 < t_body < 0.305 and -0.48 < d_vert < 0.62 and abs(t_body - (gill_arc + 0.018)) < 0.012
+                            shade = clamp(0.28 + 0.52 * ndotl + 0.36 * spec + 0.14 * scale_g, 0.10, 1.0)
+                            if is_gill:
+                                shade = clamp(shade + 0.26, 0.0, 1.0)
+                            if is_gsh:
+                                shade = clamp(shade * 0.52, 0.08, 1.0)
+                            body_d = clamp((0.54 + 0.46 * z_surf + 0.08 * scale_g) * edge_cov, 0.0, 1.0)
+                            r, g, b = colors.sample_body_rgb(t_body, d_vert, shade, rim, scale_g, t_body * 0.52)
 
-        density = self.density
-        cr = self.cr
-        cg = self.cg
-        cb = self.cb
-        fin_tag = self.fin_tag
-        colors = sim.colors
-        t_now = sim.sim_time
+                            if edge_cov >= 0.96 or density[idx] <= 0.0:
+                                density[idx] = body_d
+                                zbuf[idx] = world_z
+                                cr[idx] = r; cg[idx] = g; cb[idx] = b
+                                dir_x[idx] = tan_x; dir_y[idx] = tan_y
+                                light[idx] = shade
+                                kind[idx] = 4
+                                fin_tag[idx] = -2
+                                ch_override[idx] = 0
+                            else:
+                                density[idx] = max(density[idx], body_d)
+                                zbuf[idx] = max(zbuf[idx], world_z)
+                                cr[idx] = cr[idx] * (1.0 - edge_cov) + r * edge_cov
+                                cg[idx] = cg[idx] * (1.0 - edge_cov) + g * edge_cov
+                                cb[idx] = cb[idx] * (1.0 - edge_cov) + b * edge_cov
+                                dir_x[idx] = tan_x; dir_y[idx] = tan_y
+                                light[idx] = max(light[idx], shade * edge_cov)
+                                kind[idx] = 4
+                                fin_tag[idx] = -2
 
-        for idx, (d_norm, t_body, c_body, side_sign) in covered.items():
-            # 滑らかなアンチエイリアス輪郭
-            if d_norm >= 1.0:
-                edge_cov = clamp((1.18 - d_norm) / 0.18, 0.0, 1.0)
-                z = 0.12 * edge_cov
-            else:
-                edge_cov = 1.0
-                z = math.sqrt(max(0.0, 1.0 - d_norm * d_norm))
-
-            # 頭部〜背筋は最高密度（@, #, %）、体側へ向かい滑らかに丸み
-            head_mass = 0.10 if t_body < 0.35 else 0.0
-            scale_shimmer = 0.045 * math.sin(t_body * 44.0 - t_now * 1.2) * math.cos(d_norm * 7.5)
-            body_d = clamp((0.52 + 0.46 * z + head_mass + scale_shimmer) * edge_cov, 0.0, 1.0)
-
-            # 伝播位置 s (頭=0.0 -> 尾柄=0.56)
-            s_prop = t_body * 0.56
-            # 曲がりの大きい外側面ほど構造色が強くきらめく
-            local_shimmer = clamp(c_body * 3.1 * (0.45 + 0.55 * z), 0.0, 1.0)
-            # 背筋のメタリック光沢＋体側のわずかな構造色色相シフト
-            hue_shift = side_sign * d_norm * 0.032 + (z - 0.5) * 0.025
-            val_scale = 0.68 + 0.36 * z + scale_shimmer * 1.4
-
-            r, g, b = colors.sample_rgb(
-                s=s_prop,
-                tip_mix=t_body * 0.28 + d_norm * 0.18,
-                shimmer_local=local_shimmer,
-                hue_shift=hue_shift,
-                val_scale=val_scale,
-            )
-
-            if edge_cov >= 0.99 or density[idx] <= 0.0 or fin_tag[idx] == -1:
-                density[idx] = body_d
-                cr[idx] = r
-                cg[idx] = g
-                cb[idx] = b
-                fin_tag[idx] = -2  # 胴体タグ
-                self.ch_override[idx] = 0
-            else:
-                # 胴体のエッジをヒレと滑らかにアンチエイリアス合成
-                density[idx] = max(density[idx], body_d)
-                cr[idx] = cr[idx] * (1.0 - edge_cov) + r * edge_cov
-                cg[idx] = cg[idx] * (1.0 - edge_cov) + g * edge_cov
-                cb[idx] = cb[idx] * (1.0 - edge_cov) + b * edge_cov
-                fin_tag[idx] = -2
-                self.ch_override[idx] = 0
-
-        # --- 両目（頭の識別性を高め、生き物としての表情を出す） ---
-        hx, hy, hang, _ = sim._sample_spine(0.13)
-        hw = body_half_width(0.13, L)
-        if hw >= 0.65:
-            eye_off = hw * 0.58
+        # 横向きプロファイルの瞳（手前側のみ描画）
+        ex0, ey0, ez0, e_yaw, e_pitch, _ = sim.sample_spine(0.13)
+        _, _, _, ux, uy, uz, lx, ly, lz = sim._spine_frame(e_yaw, e_pitch)
+        e_up, _, e_lat, e_lift = betta_body_profile(0.13, L)
+        if e_up >= 0.65:
             for side in (-1.0, 1.0):
-                e_ang = hang + side * (math.pi * 0.5)
-                ex = int((hx + math.cos(e_ang) * eye_off) * 2.0)
-                ey = int(hy + math.sin(e_ang) * eye_off)
-                if 0 <= ex < cols and 0 <= ey < rows:
-                    e_idx = ey * cols + ex
-                    # 宝石のような淡いシャンパン白ハイライトの瞳
-                    self.ch_override[e_idx] = ord("o")
-                    self.density[e_idx] = 0.96
-                    self.cr[e_idx] = 255.0
-                    self.cg[e_idx] = 248.0
-                    self.cb[e_idx] = 225.0
-
-    def _draw_motes(self, sim: BettaSimulation) -> None:
-        """背景の水流微粒子を極薄く描画する。"""
-        cols = self.cols
-        rows = self.rows
-        t = sim.sim_time
-        for m in sim.motes:
-            cx = int(m.x * 2.0)
-            cy = int(m.y)
-            if 0 <= cx < cols and 0 <= cy < rows:
-                idx = cy * cols + cx
-                if self.density[idx] <= 0.0:
-                    twinkle = 0.55 + 0.45 * math.sin(t * 1.7 + m.phase)
-                    br = m.brightness * twinkle
-                    self.density[idx] = 0.08
-                    self.ch_override[idx] = ord(".") if br < 0.65 else ord(",")
-                    self.cr[idx] = 26.0 + 36.0 * br
-                    self.cg[idx] = 48.0 + 54.0 * br
-                    self.cb[idx] = 74.0 + 78.0 * br
-
-    def _collect_bubbles(self, sim: BettaSimulation) -> list[tuple[int, int, int, int, int]]:
-        """
-        泡を描画する。'.' と 'o' は通常グリッドへ描画し、
-        '°'（日本語端末で幅が2列になる可能性がある文字）は行ズレ防止のため
-        オーバーレイ座標リストとして返却して個別カーソル配置する。
-        魚体やヒレの描画領域には重ねず、周囲の水中に静かに浮かべる。
-        """
-        cols = self.cols
-        rows = self.rows
-        degree_overlays: list[tuple[int, int, int, int, int]] = []
-
-        for b in sim.bubbles:
-            cx = int(b.x * 2.0)
-            cy = int(b.y)
-            if not (0 <= cx < cols and 0 <= cy < rows):
-                continue
-            idx = cy * cols + cx
-            # 魚の体・ヒレ上には一切描画せず、開けた暗い水中にのみ繊細に浮かべる
-            if self.density[idx] > 0.04:
-                continue
-
-            life_frac = b.age / b.max_age
-            fade = math.sin(min(1.0, life_frac * 5.0) * math.pi * 0.5) * (1.0 - smoothstep(0.58, 1.0, life_frac))
-            if fade <= 0.08:
-                continue
-
-            # 控えめで透明感のあるアクアブルー＋魚の現在色の淡い反射
-            r_h, g_h, b_h = colorsys.hsv_to_rgb(b.hue, 0.32, 0.90)
-            rr = int(clamp((72.0 + 92.0 * r_h) * fade + self.bg_rgb[0] * (1.0 - fade), 0, 255))
-            gg = int(clamp((120.0 + 82.0 * g_h) * fade + self.bg_rgb[1] * (1.0 - fade), 0, 255))
-            bb = int(clamp((158.0 + 68.0 * b_h) * fade + self.bg_rgb[2] * (1.0 - fade), 0, 255))
-
-            # 泡の種類・寿命による文字変化: o -> ° -> .
-            if b.kind == 2 and life_frac < 0.50:
-                ch_code = ord("o")
-            elif (b.kind >= 1 and life_frac < 0.78) and not self.ascii_only:
-                # 右隣セルも空白・端でない場合のみ安全に '°' をオーバーレイ配置
-                if cx < cols - 2 and self.density[idx + 1] < 0.04 and cy < rows - 1:
-                    degree_overlays.append((cy, cx, rr, gg, bb))
+                if lz * side < 0.24:
                     continue
-                ch_code = ord("o") if life_frac < 0.42 else ord(".")
-            else:
-                ch_code = ord(".")
+                wx = ex0 + ux * (e_up * 0.22 - e_lift) + lx * (side * e_lat * 0.78)
+                wy = ey0 + uy * (e_up * 0.22 - e_lift) + ly * (side * e_lat * 0.78)
+                wz = ez0 + uz * (e_up * 0.22 - e_lift) + lz * (side * e_lat * 0.96)
+                gx, gy = int(round(wx * aspect)), int(round(wy))
+                if 1 <= gx < cols - 1 and 1 <= gy < rows - 1:
+                    for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                        r_idx = (gy + oy) * cols + (gx + ox)
+                        cr[r_idx] *= 0.28; cg[r_idx] *= 0.28; cb[r_idx] *= 0.28
+                        ch_override[r_idx] = ord(":")
+                        kind[r_idx] = 5
+                    e_idx = gy * cols + gx
+                    ch_override[e_idx] = ord("@")
+                    density[e_idx] = 1.0
+                    zbuf[e_idx] = wz + 0.8
+                    light[e_idx] = 1.0
+                    kind[e_idx] = 5
+                    cr[e_idx] = 255.0; cg[e_idx] = 246.0; cb[e_idx] = 198.0
 
-            self.ch_override[idx] = ch_code
-            self.density[idx] = max(self.density[idx], 0.14)
-            self.cr[idx] = float(rr)
-            self.cg[idx] = float(gg)
-            self.cb[idx] = float(bb)
+    def _choose_glyph(self, idx: int, x: int, y: int) -> str:
+        ov = self.ch_override[idx]
+        if ov != 0:
+            return chr(ov)
+        k = self.kind[idx]
+        d = self.density[idx]
+        lv = self.light[idx]
+        h = ((x * 73856093) ^ (y * 19349663)) & 0xFFFFFFFF
 
-        return degree_overlays
+        if k == 4:
+            if d < 0.34:
+                return pick_directional_glyph(self.dir_x[idx], self.dir_y[idx], False)
+            if lv > 0.80:
+                return BODY_PEAK_GLYPHS[h % len(BODY_PEAK_GLYPHS)]
+            if lv > 0.60:
+                return BODY_LIT_GLYPHS[h % len(BODY_LIT_GLYPHS)]
+            if lv > 0.38:
+                return BODY_MID_GLYPHS[h % len(BODY_MID_GLYPHS)]
+            if lv > 0.22:
+                return BODY_SHADE_GLYPHS[h % len(BODY_SHADE_GLYPHS)]
+            return ";" if (h & 1) else ":"
 
-    def render_frame(self, sim: BettaSimulation) -> str:
-        """
-        1フレーム分のラスタライズを行い、最適化されたANSI文字列を返す。
-        """
+        slash = pick_directional_glyph(self.dir_x[idx], self.dir_y[idx], d > 0.56)
+        if k == 3:
+            if d > 0.60:
+                return slash if h % 3 == 0 else ("$" if h % 3 == 1 else "#")
+            if d > 0.32:
+                return slash if h % 2 == 0 else ";"
+            return ":" if h % 3 == 0 else (";" if h % 3 == 1 else ".")
+        if k == 2:
+            if d > 0.78:
+                m4 = h % 4
+                return "8" if m4 == 0 else ("#" if m4 == 1 else ("$" if m4 == 2 else slash))
+            if d > 0.52:
+                return "#" if h % 3 == 0 else slash
+            if d > 0.28:
+                return ";" if h % 3 == 0 else slash
+            return ":" if h % 2 == 0 else slash
+
+        if d > 0.64:
+            return "#" if h % 3 == 0 else slash
+        if d > 0.38:
+            return slash if h % 3 == 0 else (";" if h % 3 == 1 else ":")
+        if d > 0.16:
+            return ":" if h % 2 == 0 else ";"
+        return "." if h % 3 == 0 else ":"
+
+    def render_frame(self, sim: BettaSimulation3D) -> str:
         self._clear()
-
-        # レイヤー順に描画：
-        # 1. 水流の微粒子 -> 2. 胸びれ・腹びれ・尾びれ -> 3. 立体胴体・目 -> 4. 背びれ(透過重なり) -> 5. 泡
-        self._draw_motes(sim)
-        self._draw_fin(sim.fin_pec_l, sim.sim_time, sim.colors)
-        self._draw_fin(sim.fin_pec_r, sim.sim_time, sim.colors)
-        self._draw_fin(sim.fin_anal, sim.sim_time, sim.colors)
-        self._draw_fin(sim.fin_caudal, sim.sim_time, sim.colors)
         self._draw_body(sim)
-        self._draw_fin(sim.fin_dorsal, sim.sim_time, sim.colors, over_body_soft=True)
-        degree_overlays = self._collect_bubbles(sim)
+        for fin in sim.all_fins:
+            self._draw_fin(fin, sim.sim_time, sim.colors)
 
-        # ダブルバッファ出力用ANSI文字列をRLE（同一色・連続空白の統合）で組み立て
-        cols = self.cols
-        rows = self.rows
-        density = self.density
-        cr = self.cr
-        cg = self.cg
-        cb = self.cb
-        ch_override = self.ch_override
-        ramp = DENSITY_RAMP
-        ramp_last = RAMP_LAST
+        cols, rows = self.cols, self.rows
+        density, cr, cg, cb, ch_override = self.density, self.cr, self.cg, self.cb, self.ch_override
         bg_r, bg_g, bg_b = self.bg_rgb
 
-        # Synchronized output mode (?2026h/?2026l) でチラつき・ティアリングを防止
-        out: list[str] = [f"\033[?2026h\033[H\033[48;2;{bg_r};{bg_g};{bg_b}m"]
+        out: list[str] = [f"\033[?2026h\033[H\033[48;2;{bg_r};{bg_g};{bg_b}m\033[1m"]
         append = out.append
-
         prev_rgb = (-1, -1, -1)
 
         for y in range(rows):
             row_off = y * cols
-            # 最終行の最終列は端末の自動スクロール防止のため描画を控える
             col_limit = cols - 1 if y == rows - 1 else cols
             space_run = 0
-
             for x in range(col_limit):
                 idx = row_off + x
-                d = density[idx]
-                ov = ch_override[idx]
-                if d <= 0.045 and ov == 0:
+                if density[idx] <= 0.052 and ch_override[idx] == 0:
                     space_run += 1
                     continue
-
-                if ov != 0:
-                    ch = chr(ov)
-                else:
-                    r_idx = int(d * ramp_last + 0.5)
-                    if r_idx <= 0:
-                        space_run += 1
-                        continue
-                    if r_idx > ramp_last:
-                        r_idx = ramp_last
-                    ch = ramp[r_idx]
-
                 if space_run > 0:
                     append(" " * space_run)
                     space_run = 0
-
-                # 24bit True Color（同一RGBの連続時はエスケープシーケンスを省略）
-                ri = int(cr[idx])
-                gi = int(cg[idx])
-                bi = int(cb[idx])
-                if ri > 255:
-                    ri = 255
-                elif ri < 0:
-                    ri = 0
-                if gi > 255:
-                    gi = 255
-                elif gi < 0:
-                    gi = 0
-                if bi > 255:
-                    bi = 255
-                elif bi < 0:
-                    bi = 0
-
+                ri = int(clamp(cr[idx], 0.0, 255.0))
+                gi = int(clamp(cg[idx], 0.0, 255.0))
+                bi = int(clamp(cb[idx], 0.0, 255.0))
                 rgb = (ri, gi, bi)
                 if rgb != prev_rgb:
                     append(f"\033[38;2;{ri};{gi};{bi}m")
                     prev_rgb = rgb
-                append(ch)
-
+                append(self._choose_glyph(idx, x, y))
             if space_run > 0:
                 append(" " * space_run)
-
             if y < rows - 1:
                 append("\r\n")
-
-        # '°' 泡の安全な個別オーバーレイ配置（東アジア曖昧幅端末でも絶対に行ズレしない）
-        for by, bx, rr, gg, bb in degree_overlays:
-            append(f"\033[{by + 1};{bx + 1}H\033[38;2;{rr};{gg};{bb}m°")
 
         append("\033[?2026l")
         return "".join(out)
@@ -1480,21 +1333,24 @@ class AsciiRenderer:
 
 def run_animation(
     fps: float = 28.0,
-    bg_mode: str = "navy",
-    ascii_only: bool = False,
+    bg_mode: str = "void",
+    palette_key: str = "amber-cobalt",
     seed: int | None = None,
     max_frames: int | None = None,
 ) -> None:
-    """フルスクリーン・ダブルバッファリングでベタASCIIアニメーションを実行する。"""
-    bg_rgb = BG_PRESETS.get(bg_mode, BG_PRESETS["navy"])
+    """フルスクリーン・ダブルバッファリングで発光ベタ ASCII アニメーションを実行する。"""
+    bg_rgb = BG_PRESETS.get(bg_mode, BG_PRESETS["void"])
+    palette_idx = next((i for i, p in enumerate(PALETTES) if p["key"] == palette_key), 0)
     frame_interval = 1.0 / max(1.0, fps)
 
-    term = shutil.get_terminal_size((100, 32))
-    cols = max(40, term.columns)
-    rows = max(16, term.lines)
+    term = shutil.get_terminal_size((120, 38))
+    cols = max(48, term.columns)
+    rows = max(18, term.lines)
 
-    sim = BettaSimulation(world_w=cols * 0.5, world_h=float(rows), seed=seed)
-    renderer = AsciiRenderer(cols=cols, rows=rows, bg_rgb=bg_rgb, ascii_only=ascii_only)
+    sim = BettaSimulation3D(world_w=cols * 0.5, world_h=float(rows), palette_idx=palette_idx, seed=seed)
+    for _ in range(60):
+        sim.step(1.0 / 30.0)
+    renderer = AsciiRenderer(cols=cols, rows=rows, bg_rgb=bg_rgb)
 
     running = True
 
@@ -1503,25 +1359,21 @@ def run_animation(
         running = False
 
     prev_sigterm = signal.signal(signal.SIGTERM, _handle_signal)
-
     stdout = sys.stdout
     try:
-        # 代替スクリーンバッファ開始・カーソル非表示・画面クリア
         stdout.write(f"\033[?1049h\033[?25l\033[48;2;{bg_rgb[0]};{bg_rgb[1]};{bg_rgb[2]}m\033[2J\033[H")
         stdout.flush()
 
         last_time = time.perf_counter()
         frames_done = 0
-
         while running:
             now = time.perf_counter()
             dt = now - last_time
             last_time = now
 
-            # ターミナルサイズ変化にレスポンシブ追従
             cur_term = shutil.get_terminal_size((cols, rows))
-            new_cols = max(40, cur_term.columns)
-            new_rows = max(16, cur_term.lines)
+            new_cols = max(48, cur_term.columns)
+            new_rows = max(18, cur_term.lines)
             if new_cols != cols or new_rows != rows:
                 cols, rows = new_cols, new_rows
                 sim.resize(cols * 0.5, float(rows))
@@ -1529,24 +1381,19 @@ def run_animation(
                 stdout.write(f"\033[48;2;{bg_rgb[0]};{bg_rgb[1]};{bg_rgb[2]}m\033[2J")
 
             sim.step(dt if dt > 0.0 else frame_interval)
-            frame_str = renderer.render_frame(sim)
-
-            stdout.write(frame_str)
+            stdout.write(renderer.render_frame(sim))
             stdout.flush()
 
             frames_done += 1
             if max_frames is not None and frames_done >= max_frames:
                 break
 
-            elapsed = time.perf_counter() - now
-            sleep_time = frame_interval - elapsed
+            sleep_time = frame_interval - (time.perf_counter() - now)
             if sleep_time > 0.0:
                 time.sleep(sleep_time)
-
     except KeyboardInterrupt:
         pass
     finally:
-        # カーソル復元・色リセット・代替スクリーン終了を確実に保証
         signal.signal(signal.SIGTERM, prev_sigterm)
         stdout.write("\033[0m\033[?25h\033[?1049l")
         stdout.flush()
@@ -1554,31 +1401,23 @@ def run_animation(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="ベタ（闘魚）が無限に泳ぎ続けるジェネレーティブASCIIアートアニメーション"
+        description="漆黒空間に発光する横向きプロファイルのベタ（闘魚）ジェネレーティブ ASCII アート"
     )
-    parser.add_argument(
-        "--fps",
-        type=float,
-        default=28.0,
-        help="目標フレームレート（デフォルト: 28）",
-    )
+    parser.add_argument("--fps", type=float, default=28.0, help="目標フレームレート（デフォルト: 28）")
     parser.add_argument(
         "--bg",
         choices=tuple(BG_PRESETS.keys()),
-        default="navy",
-        help="背景色プリセット: navy（極暗い紺色）または black（漆黒）（デフォルト: navy）",
+        default="void",
+        help="背景色プリセット: void/black（漆黒・デフォルト）または abyss/navy（極暗い紺色）",
     )
     parser.add_argument(
-        "--ascii-only",
-        action="store_true",
-        help="泡の '°' を使用せず厳密な7bit ASCII文字のみで描画する",
+        "--palette",
+        choices=tuple(str(p["key"]) for p in PALETTES),
+        default="amber-cobalt",
+        help="発光カラーパレット（デフォルト: amber-cobalt）",
     )
-    parser.add_argument(
-        "--seed",
-        type=int,
-        default=None,
-        help="乱数シード（再現用・省略可）",
-    )
+    parser.add_argument("--ascii-only", action="store_true", help="互換オプション（常に厳密な7bit ASCII文字のみで描画）")
+    parser.add_argument("--seed", type=int, default=None, help="乱数シード（再現用・省略可）")
     return parser.parse_args(argv)
 
 
@@ -1587,6 +1426,6 @@ if __name__ == "__main__":
     run_animation(
         fps=args.fps,
         bg_mode=args.bg,
-        ascii_only=args.ascii_only,
+        palette_key=args.palette,
         seed=args.seed,
     )

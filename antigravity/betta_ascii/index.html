@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Betta ASCII — Generative Betta Fish</title>
-  <meta name="description" content="Real-time physics & shader-style generative Betta fish ASCII art animation with turn-triggered iridescence." />
+  <title>Betta ASCII — Luminescent Generative Betta Fish</title>
+  <meta name="description" content="Glowing 3D-shaded monospace ASCII art illustration of a graceful Betta fish swimming in profile with warm amber gold, metallic bronze, electric cyan, and deep cobalt blue luminescence." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23000000'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='18' fill='%23ffb838'%3E%40%3C/text%3E%3C/svg%3E" />
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -15,98 +16,115 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #03060f;
-      color: #dbe7ff;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: #000000;
+      color: #d8e4f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace;
       -webkit-font-smoothing: antialiased;
       touch-action: none;
+    }
+    main {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      background: #000000;
+    }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
     #bettaCanvas {
       display: block;
       width: 100vw;
       height: 100dvh;
-      cursor: pointer;
+      cursor: crosshair;
     }
     .hud {
       position: fixed;
       left: 50%;
-      bottom: max(16px, env(safe-area-inset-bottom, 16px));
+      bottom: max(14px, env(safe-area-inset-bottom, 14px));
       transform: translateX(-50%);
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 7px 12px;
-      border-radius: 999px;
-      background: rgba(8, 14, 28, 0.72);
-      border: 1px solid rgba(140, 175, 255, 0.18);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
-      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: rgba(5, 6, 9, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 11px;
+      letter-spacing: 0.03em;
       user-select: none;
       max-width: calc(100vw - 24px);
       z-index: 10;
-      transition: opacity 0.35s ease;
+      transition: opacity 0.45s ease;
     }
     .hud.dimmed {
-      opacity: 0.32;
+      opacity: 0.14;
     }
     .hud:hover, .hud:focus-within {
-      opacity: 1;
+      opacity: 0.96;
     }
     .status {
       display: flex;
       align-items: center;
       gap: 7px;
-      padding: 0 4px 0 2px;
+      padding: 0 2px;
       white-space: nowrap;
     }
-    .dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
+    .swatch {
+      width: 16px;
+      height: 8px;
+      border-radius: 2px;
       flex-shrink: 0;
-      background: #2e86ff;
-      box-shadow: 0 0 10px #2e86ff;
+      background: linear-gradient(90deg, #ffca48 0%, #c85c14 42%, #1852e8 74%, #0eeaff 100%);
+      box-shadow: 0 0 8px rgba(14, 234, 255, 0.50);
     }
     .palette-name {
       font-weight: 600;
-      letter-spacing: 0.02em;
-      color: #eef4ff;
+      color: #f4e6cc;
     }
     .grid-meta {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-variant-numeric: tabular-nums;
-      color: rgba(180, 202, 240, 0.65);
+      color: rgba(180, 198, 220, 0.48);
     }
     .divider {
       width: 1px;
-      height: 16px;
-      background: rgba(140, 175, 255, 0.2);
+      height: 13px;
+      background: rgba(255, 255, 255, 0.11);
       flex-shrink: 0;
     }
     .btn-group {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
       flex-shrink: 0;
     }
     button {
       appearance: none;
-      border: 1px solid rgba(140, 175, 255, 0.22);
-      background: rgba(255, 255, 255, 0.05);
-      color: #dbe7ff;
-      border-radius: 999px;
-      padding: 4px 11px;
-      font-size: 12px;
-      line-height: 1.3;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.03);
+      color: rgba(226, 234, 244, 0.84);
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.02em;
+      line-height: 1.35;
       cursor: pointer;
       white-space: nowrap;
-      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
     }
     button:hover {
-      background: rgba(140, 185, 255, 0.16);
-      border-color: rgba(160, 200, 255, 0.42);
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(255, 255, 255, 0.26);
       color: #ffffff;
     }
     button:active {
@@ -117,95 +135,141 @@
       top: max(14px, env(safe-area-inset-top, 14px));
       left: 50%;
       transform: translateX(-50%);
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: rgba(8, 14, 28, 0.56);
-      border: 1px solid rgba(140, 175, 255, 0.14);
-      color: rgba(195, 214, 248, 0.78);
-      font-size: 12px;
-      letter-spacing: 0.02em;
+      padding: 4px 11px;
+      border-radius: 4px;
+      background: rgba(5, 6, 9, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      color: rgba(210, 224, 240, 0.64);
+      font-size: 11px;
+      letter-spacing: 0.04em;
       pointer-events: none;
       white-space: nowrap;
       opacity: 1;
-      transition: opacity 1.2s ease;
+      transition: opacity 1.4s ease;
       z-index: 10;
     }
     .hint.hidden {
       opacity: 0;
     }
-    @media (max-width: 560px) {
-      .grid-meta, .btn-fs {
+    @media (max-width: 680px) {
+      .grid-meta, .btn-fs, .btn-bg {
         display: none;
       }
       .hud {
         gap: 6px;
-        padding: 6px 10px;
+        padding: 5px 9px;
       }
       button {
-        padding: 4px 9px;
+        padding: 3px 7px;
       }
     }
   </style>
 </head>
 <body>
-  <canvas id="bettaCanvas" aria-label="Generative Betta Fish ASCII Art Animation"></canvas>
+  <main>
+    <h1 class="sr-only">Betta ASCII — Luminescent Generative Betta Fish Illustration</h1>
+    <canvas id="bettaCanvas" aria-label="Glowing ASCII art illustration of a graceful betta fish swimming in profile"></canvas>
 
-  <div id="hint" class="hint">クリック／タップでベタを誘導・Spaceで振り返り変色</div>
+    <div id="hint" class="hint">CLICK: GUIDE · SPACE: TURN &amp; SHIMMER · C: PALETTE · G: GLOW</div>
 
-  <div id="hud" class="hud" role="toolbar" aria-label="アニメーション操作">
-    <div class="status">
-      <span id="colorDot" class="dot"></span>
-      <span id="paletteLabel" class="palette-name">Deep Sapphire</span>
-      <span id="gridInfo" class="grid-meta"></span>
+    <div id="hud" class="hud" role="toolbar" aria-label="Animation Controls">
+      <div class="status">
+        <span id="colorSwatch" class="swatch"></span>
+        <span id="paletteLabel" class="palette-name">Amber × Cobalt</span>
+        <span id="gridInfo" class="grid-meta"></span>
+      </div>
+      <span class="divider"></span>
+      <div class="btn-group">
+        <button id="btnTurn" type="button" title="Trigger graceful turn and iridescence wave (Space)">Turn</button>
+        <button id="btnPalette" type="button" title="Cycle luminescent color palettes (C)">Palette</button>
+        <button id="btnGlow" type="button" title="Adjust phosphor glow intensity (G)">Glow: High</button>
+        <button id="btnBg" type="button" class="btn-bg" title="Toggle pitch-black void / deep abyss (B)">Void</button>
+        <button id="btnPause" type="button" title="Pause / Resume (P)">Pause</button>
+        <button id="btnFs" type="button" class="btn-fs" title="Fullscreen (F)">Full</button>
+      </div>
     </div>
-    <span class="divider"></span>
-    <div class="btn-group">
-      <button id="btnTurn" type="button">振り返り</button>
-      <button id="btnBg" type="button">Navy</button>
-      <button id="btnPause" type="button">一時停止</button>
-      <button id="btnFs" type="button" class="btn-fs">全画面</button>
-    </div>
-  </div>
+  </main>
 
   <script>
   (() => {
     "use strict";
 
     // =========================================================================
-    // Constants matching betta_ascii.py
+    // Curated Luminescent Palettes
+    // Default: Warm Amber Gold & Metallic Bronze -> Deep Cobalt Blue -> Electric Cyan
+    // Bridge stop (deep copper -> royal indigo) guarantees zero greenish mud!
     // =========================================================================
     const TAU = Math.PI * 2;
-    const DENSITY_RAMP = " .,:;-~=+*%#@";
-    const RAMP_LAST = DENSITY_RAMP.length - 1;
 
-    const BETTA_PALETTE = [
-      { name: "Deep Sapphire", hBase: 0.60,  hTip: 0.51,  sat: 0.86, val: 0.98 },
-      { name: "Turquoise",     hBase: 0.49,  hTip: 0.41,  sat: 0.84, val: 0.98 },
-      { name: "Amber Gold",    hBase: 0.095, hTip: 0.145, sat: 0.90, val: 1.00 },
-      { name: "Crimson Red",   hBase: 0.985, hTip: 0.055, sat: 0.86, val: 1.00 },
-      { name: "Royal Violet",  hBase: 0.77,  hTip: 0.88,  sat: 0.82, val: 0.98 },
+    const PALETTES = [
+      {
+        name: "Amber × Cobalt",
+        swatch: "linear-gradient(90deg, #ffd25a 0%, #c85c14 38%, #154ae6 72%, #00eeff 100%)",
+        shadow:   [72, 26, 6],      // Burnished dark bronze shadow
+        bronze:   [206, 98, 18],    // Rich metallic bronze
+        amber:    [255, 178, 36],   // Luminescent warm amber gold
+        gold:     [255, 236, 146],  // Incandescent gold highlight
+        deepBlue: [14, 52, 188],    // Deep cobalt veil shadow
+        cobalt:   [22, 98, 255],    // Luminous deep cobalt blue
+        electric: [0, 224, 255],    // Electric cyan edge
+        ice:      [148, 252, 255],  // Bright cyan tip sparkle
+      },
+      {
+        name: "Solar Copper × Cyan",
+        swatch: "linear-gradient(90deg, #ffbe42 0%, #b84212 40%, #103cd4 74%, #2cf4ff 100%)",
+        shadow:   [64, 20, 6],
+        bronze:   [196, 74, 16],
+        amber:    [255, 150, 32],
+        gold:     [255, 226, 134],
+        deepBlue: [12, 44, 174],
+        cobalt:   [20, 86, 245],
+        electric: [22, 236, 255],
+        ice:      [176, 254, 255],
+      },
+      {
+        name: "Antique Gold × Sapphire",
+        swatch: "linear-gradient(90deg, #ffe27a 0%, #d48c18 40%, #1444c8 74%, #00d8ff 100%)",
+        shadow:   [58, 28, 6],
+        bronze:   [208, 126, 22],
+        amber:    [255, 204, 58],
+        gold:     [255, 246, 182],
+        deepBlue: [12, 40, 164],
+        cobalt:   [18, 84, 236],
+        electric: [0, 212, 255],
+        ice:      [134, 248, 255],
+      },
+      {
+        name: "Cobalt × Molten Gold",
+        swatch: "linear-gradient(90deg, #00eaff 0%, #1a64f0 40%, #c86016 74%, #ffd45e 100%)",
+        shadow:   [12, 28, 82],
+        bronze:   [24, 96, 235],
+        amber:    [18, 210, 255],
+        gold:     [168, 250, 255],
+        deepBlue: [128, 46, 12],
+        cobalt:   [210, 102, 22],
+        electric: [255, 186, 42],
+        ice:      [255, 240, 168],
+      },
     ];
 
     const BG_PRESETS = {
-      navy:  { r: 3, g: 6, b: 15, css: "#03060f", label: "Navy" },
-      black: { r: 0, g: 0, b: 0,  css: "#000000", label: "Black" },
+      void:  { r: 0, g: 0, b: 0,  css: "#000000", label: "Void" },
+      abyss: { r: 2, g: 5, b: 12, css: "#02050c", label: "Abyss" },
     };
+
+    const GLOW_MODES = [
+      { name: "High", wide: 0.86, mid: 0.78, tight: 0.42, coreBoost: 1.12, crt: false },
+      { name: "CRT",  wide: 0.90, mid: 0.82, tight: 0.46, coreBoost: 1.14, crt: true  },
+      { name: "Soft", wide: 0.46, mid: 0.42, tight: 0.22, coreBoost: 1.04, crt: false },
+      { name: "Raw",  wide: 0.00, mid: 0.00, tight: 0.00, coreBoost: 1.00, crt: false },
+    ];
 
     function clamp(v, lo, hi) {
       return v < lo ? lo : (v > hi ? hi : v);
     }
 
-    function wrapAngle(a) {
-      return (((a + Math.PI) % TAU) + TAU) % TAU - Math.PI;
-    }
-
     function lerp(a, b, t) {
       return a + (b - a) * t;
-    }
-
-    function lerpHue(h0, h1, t) {
-      const diff = (((h1 - h0 + 0.5) % 1.0) + 1.0) % 1.0 - 0.5;
-      return (((h0 + diff * t) % 1.0) + 1.0) % 1.0;
     }
 
     function smoothstep(edge0, edge1, x) {
@@ -214,39 +278,48 @@
       return t * t * (3.0 - 2.0 * t);
     }
 
-    function hsvToRgb(h, s, v) {
-      h = ((h % 1.0) + 1.0) % 1.0;
-      const i = Math.floor(h * 6.0);
-      const f = h * 6.0 - i;
-      const p = v * (1.0 - s);
-      const q = v * (1.0 - f * s);
-      const t = v * (1.0 - (1.0 - f) * s);
-      let r, g, b;
-      switch (i % 6) {
-        case 0: r = v; g = t; b = p; break;
-        case 1: r = q; g = v; b = p; break;
-        case 2: r = p; g = v; b = t; break;
-        case 3: r = p; g = q; b = v; break;
-        case 4: r = t; g = p; b = v; break;
-        default: r = v; g = p; b = q; break;
-      }
-      return [r * 255.0, g * 255.0, b * 255.0];
+    function wrapAngle(a) {
+      return (((a + Math.PI) % TAU) + TAU) % TAU - Math.PI;
     }
 
-    function bodyHalfWidth(t, length) {
-      if (t <= 0.0) return 0.0;
-      if (t < 0.25) {
-        const u = t / 0.25;
-        const profile = Math.pow(Math.sin(u * Math.PI * 0.5), 0.78);
-        return length * 0.108 * profile;
-      }
-      const u = (t - 0.25) / 0.75;
-      const taper = Math.pow(Math.max(0.0, 1.0 - u), 1.45);
-      const peduncle = 0.20 * Math.pow(u, 0.85);
-      return length * 0.108 * (0.83 * taper + peduncle);
+    function mixRgb(a, b, t, out) {
+      out[0] = a[0] + (b[0] - a[0]) * t;
+      out[1] = a[1] + (b[1] - a[1]) * t;
+      out[2] = a[2] + (b[2] - a[2]) * t;
+      return out;
     }
 
-    class FinRibbonMesh {
+    // =========================================================================
+    // Iconic Show Halfmoon Betta Profile Body Geometry (Side View)
+    // Sleek upturned snout, arched dorsal back, proud chest, slender caudal peduncle
+    // =========================================================================
+    function bettaBodyProfile(t, L) {
+      if (t <= 0.0) return [0.0, 0.0, 0.0, -0.028 * L];
+      let hUp, hDown;
+      if (t < 0.30) {
+        const u = t / 0.30;
+        // Sleek Betta snout curving into an arched forehead & proud rounded chest
+        hUp   = L * 0.132 * Math.pow(Math.sin(u * Math.PI * 0.5), 0.86);
+        hDown = L * 0.168 * Math.pow(Math.sin(u * Math.PI * 0.5), 0.68);
+      } else {
+        const u = (t - 0.30) / 0.70;
+        const backArch   = Math.pow(Math.max(0.0, 1.0 - u), 1.24);
+        const bellyTaper = Math.pow(Math.max(0.0, 1.0 - u), 1.48);
+        const ped        = 0.044 * Math.pow(u, 0.72);
+        hUp   = L * (0.132 * backArch + ped);
+        hDown = L * (0.168 * bellyTaper + ped);
+      }
+      // Subtle upturned lower jaw & snout characteristic of Betta splendens
+      const snoutLift = -0.030 * L * Math.pow(Math.max(0.0, 1.0 - t / 0.32), 1.55);
+      const hLat = (hUp + hDown) * 0.28;
+      return [hUp, hDown, hLat, snoutLift];
+    }
+
+    // =========================================================================
+    // 3D Flowing Silk Fin Ribbon Mesh
+    // Supports curvilinear S-bend drape along each ray so fins billow like liquid silk!
+    // =========================================================================
+    class FinRibbonMesh3D {
       constructor(cfg) {
         this.finId = cfg.finId;
         this.numRays = cfg.numRays;
@@ -254,14 +327,20 @@
         this.rayDensity = cfg.rayDensity;
         this.waveFreq = cfg.waveFreq;
         this.waveSpeed = cfg.waveSpeed;
-        this.waveAmp = cfg.waveAmp;
+        this.waveAmpZ = cfg.waveAmpZ;
+        this.waveAmpY = cfg.waveAmpY;
         this.stiffness = cfg.stiffness;
         this.rayCountVisual = cfg.rayCountVisual;
         this.translucency = cfg.translucency;
         this.tipGlow = cfg.tipGlow;
+        this.scallopFreq = cfg.scallopFreq || 22.0;
+        this.scallopAmp = cfg.scallopAmp || 0.048;
+        this.cyanStart = cfg.cyanStart !== undefined ? cfg.cyanStart : 0.36;
+        this.isPectoral = !!cfg.isPectoral;
 
         this.px = Array.from({ length: this.numRays }, () => new Float64Array(this.numSegs));
         this.py = Array.from({ length: this.numRays }, () => new Float64Array(this.numSegs));
+        this.pz = Array.from({ length: this.numRays }, () => new Float64Array(this.numSegs));
         this.ps = Array.from({ length: this.numRays }, () => new Float64Array(this.numSegs));
         this.initialized = false;
       }
@@ -269,16 +348,29 @@
       resetToPose(anchors) {
         const kMax = this.numSegs - 1;
         for (let m = 0; m < this.numRays; m++) {
-          const [ax, ay, restAng, totalLen, baseS] = anchors[m];
-          const segLen = totalLen / kMax;
-          const ca = Math.cos(restAng);
-          const sa = Math.sin(restAng);
-          const sReach = Math.min(1.0 - baseS, 0.44);
-          for (let k = 0; k < this.numSegs; k++) {
+          const a = anchors[m];
+          const segLen = a.len / kMax;
+          const sReach = Math.min(1.0 - a.baseS, 0.48);
+          let cx = a.x, cy = a.y, cz = a.z;
+          this.px[m][0] = cx;
+          this.py[m][0] = cy;
+          this.pz[m][0] = cz;
+          this.ps[m][0] = a.baseS;
+          for (let k = 1; k < this.numSegs; k++) {
             const frac = k / kMax;
-            this.px[m][k] = ax + ca * (segLen * k);
-            this.py[m][k] = ay + sa * (segLen * k);
-            this.ps[m][k] = clamp(baseS + frac * sReach, 0.0, 1.0);
+            // Curvilinear silk sweep: ray bends gradually from base dir toward trail dir
+            const bend = a.bend * frac;
+            let dx = a.dx + a.bx * bend;
+            let dy = a.dy + a.by * bend;
+            let dz = a.dz + a.bz * bend;
+            const inv = 1.0 / Math.max(1e-6, Math.hypot(dx, dy, dz));
+            cx += dx * inv * segLen;
+            cy += dy * inv * segLen;
+            cz += dz * inv * segLen;
+            this.px[m][k] = cx;
+            this.py[m][k] = cy;
+            this.pz[m][k] = cz;
+            this.ps[m][k] = clamp(a.baseS + frac * sReach, 0.0, 1.0);
           }
         }
         this.initialized = true;
@@ -290,218 +382,289 @@
           return;
         }
         const kMax = this.numSegs - 1;
-        const invKMax = 1.0 / kMax;
-        const invMMax = 1.0 / Math.max(1, this.numRays - 1);
-        const wAmp = this.waveAmp * flowBoost;
+        const invK = 1.0 / kMax;
+        const invM = 1.0 / Math.max(1, this.numRays - 1);
 
         for (let m = 0; m < this.numRays; m++) {
-          const [ax, ay, restAng, totalLen, baseS] = anchors[m];
+          const a = anchors[m];
           const rx = this.px[m];
           const ry = this.py[m];
+          const rz = this.pz[m];
           const rs = this.ps[m];
-          rx[0] = ax;
-          ry[0] = ay;
-          rs[0] = baseS;
+          rx[0] = a.x;
+          ry[0] = a.y;
+          rz[0] = a.z;
+          rs[0] = a.baseS;
 
-          const segLen = totalLen * invKMax;
-          const uRay = m * invMMax;
-          const rayPhase = uRay * 5.2 + this.finId * 1.7;
-          const ca = Math.cos(restAng);
-          const sa = Math.sin(restAng);
-          const nx = -sa;
-          const ny = ca;
-          const sReach = Math.min(1.0 - baseS, 0.44);
+          const segLen = a.len * invK;
+          const uRay = m * invM;
+          const rayPhase = uRay * 6.4 + this.finId * 1.9;
+          const sReach = Math.min(1.0 - a.baseS, 0.48);
 
           for (let k = 1; k < this.numSegs; k++) {
-            const frac = k * invKMax;
-            rs[k] = clamp(baseS + frac * sReach, 0.0, 1.0);
+            const frac = k * invK;
+            rs[k] = clamp(a.baseS + frac * sReach, 0.0, 1.0);
 
             const prevX = rx[k - 1];
             const prevY = ry[k - 1];
-            const wave =
+            const prevZ = rz[k - 1];
+
+            // Curvilinear rest direction that sweeps gracefully along each ray
+            const bend = a.bend * frac;
+            let rdx = a.dx + a.bx * bend;
+            let rdy = a.dy + a.by * bend;
+            let rdz = a.dz + a.bz * bend;
+            const invR = 1.0 / Math.max(1e-6, Math.hypot(rdx, rdy, rdz));
+            rdx *= invR; rdy *= invR; rdz *= invR;
+
+            // Layered 3D billowing waves (cross-sheet pleats + fluid vertical ripple)
+            const waveZ =
               Math.sin(frac * this.waveFreq - simTime * this.waveSpeed + rayPhase) +
-              0.35 * Math.sin(frac * (this.waveFreq * 1.8) - simTime * (this.waveSpeed * 1.37) + rayPhase * 1.7);
-            const latOffset = wave * wAmp * segLen * Math.pow(frac, 1.35);
+              0.42 * Math.sin(frac * (this.waveFreq * 1.8) - simTime * (this.waveSpeed * 1.35) + rayPhase * 1.65);
+            const waveY =
+              Math.sin(frac * (this.waveFreq * 0.92) - simTime * (this.waveSpeed * 0.85) + rayPhase * 1.15) +
+              0.35 * Math.cos(frac * (this.waveFreq * 1.55) - simTime * (this.waveSpeed * 1.15) + rayPhase * 2.1);
 
-            const tx = prevX + ca * segLen + nx * latOffset;
-            const ty = prevY + sa * segLen + ny * latOffset;
+            const tipPow = Math.pow(frac, 1.28);
+            const offN = waveZ * this.waveAmpZ * flowBoost * segLen * tipPow;
+            const offT = waveY * this.waveAmpY * flowBoost * segLen * tipPow;
 
-            const stiffK = this.stiffness * (1.0 - 0.72 * Math.pow(frac, 0.85));
+            const tx = prevX + rdx * segLen + a.nx * offN + a.tx * offT;
+            const ty = prevY + rdy * segLen + a.ny * offN + a.ty * offT;
+            const tz = prevZ + rdz * segLen + a.nz * offN + a.tz * offT;
+
+            const stiffK = this.stiffness * (1.0 - 0.72 * Math.pow(frac, 0.82));
             const blend = 1.0 - Math.exp(-stiffK * dt);
 
             const cx = rx[k] + (tx - rx[k]) * blend;
             const cy = ry[k] + (ty - ry[k]) * blend;
+            const cz = rz[k] + (tz - rz[k]) * blend;
 
             const dx = cx - prevX;
             const dy = cy - prevY;
-            const dist = Math.hypot(dx, dy);
+            const dz = cz - prevZ;
+            const dist = Math.hypot(dx, dy, dz);
             if (dist > 1e-6) {
               const sc = segLen / dist;
               rx[k] = prevX + dx * sc;
               ry[k] = prevY + dy * sc;
+              rz[k] = prevZ + dz * sc;
             } else {
               rx[k] = tx;
               ry[k] = ty;
+              rz[k] = tz;
             }
           }
         }
 
+        // Gentle neighbor cohesion so silk pleats flow smoothly
         if (this.numRays >= 3) {
+          const tmpX = new Float64Array(this.numRays);
+          const tmpY = new Float64Array(this.numRays);
+          const tmpZ = new Float64Array(this.numRays);
           for (let k = 2; k < this.numSegs; k++) {
-            const smoothK = 0.08 * (k * invKMax);
-            const prevXs = new Float64Array(this.numRays);
-            const prevYs = new Float64Array(this.numRays);
+            const smoothK = 0.08 * (k * invK);
             for (let m = 0; m < this.numRays; m++) {
-              prevXs[m] = this.px[m][k];
-              prevYs[m] = this.py[m][k];
+              tmpX[m] = this.px[m][k];
+              tmpY[m] = this.py[m][k];
+              tmpZ[m] = this.pz[m][k];
             }
             for (let m = 1; m < this.numRays - 1; m++) {
-              this.px[m][k] += (0.5 * (prevXs[m - 1] + prevXs[m + 1]) - prevXs[m]) * smoothK;
-              this.py[m][k] += (0.5 * (prevYs[m - 1] + prevYs[m + 1]) - prevYs[m]) * smoothK;
+              this.px[m][k] += (0.5 * (tmpX[m - 1] + tmpX[m + 1]) - tmpX[m]) * smoothK;
+              this.py[m][k] += (0.5 * (tmpY[m - 1] + tmpY[m + 1]) - tmpY[m]) * smoothK;
+              this.pz[m][k] += (0.5 * (tmpZ[m - 1] + tmpZ[m + 1]) - tmpZ[m]) * smoothK;
             }
           }
         }
       }
     }
 
-    class IridescentColorEngine {
+    // =========================================================================
+    // Multi-Stop Luminescent Color Engine
+    // Guarantees rich Warm Amber Gold / Metallic Bronze -> Deep Cobalt Blue -> Electric Cyan
+    // with ZERO muddy green midpoint!
+    // =========================================================================
+    class LuminescentColorEngine {
       constructor() {
         this.paletteIdx = 0;
-        const p = BETTA_PALETTE[0];
-        this.curHBase = p.hBase;
-        this.curHTip = p.hTip;
-        this.curSat = p.sat;
-        this.curVal = p.val;
-
-        this.fromHBase = p.hBase;
-        this.fromHTip = p.hTip;
-        this.fromSat = p.sat;
-        this.fromVal = p.val;
+        this.fromIdx = 0;
         this.transT = 1.0;
-        this.transDuration = 0.80;
+        this.transDuration = 1.05;
 
-        this.turnAccum = 0.0;
-        this.lastTurnDir = 0;
-        this.cooldown = 0.0;
+        this.cur = this._clonePalette(PALETTES[0]);
         this.shimmerEnergy = 0.0;
-
-        this.waveDuration = 1.85;
-        this.history = [[0.0, this.curHBase, this.curHTip, this.curSat, this.curVal, 0.0]];
-
+        this.waveDuration = 1.65;
+        this.history = [[0.0, 0.0]];
         this.lutSize = 64;
-        this.lut = Array.from({ length: this.lutSize + 1 }, () => [
-          this.curHBase, this.curHTip, this.curSat, this.curVal, 0.0
-        ]);
+        this.shimmerLut = new Float32Array(this.lutSize + 1);
       }
 
-      triggerShift() {
-        this.fromHBase = this.curHBase;
-        this.fromHTip = this.curHTip;
-        this.fromSat = this.curSat;
-        this.fromVal = this.curVal;
-        this.paletteIdx = (this.paletteIdx + 1) % BETTA_PALETTE.length;
+      _clonePalette(p) {
+        return {
+          shadow:   p.shadow.slice(),
+          bronze:   p.bronze.slice(),
+          amber:    p.amber.slice(),
+          gold:     p.gold.slice(),
+          deepBlue: p.deepBlue.slice(),
+          cobalt:   p.cobalt.slice(),
+          electric: p.electric.slice(),
+          ice:      p.ice.slice(),
+        };
+      }
+
+      cyclePalette() {
+        this.fromIdx = this.paletteIdx;
+        this.paletteIdx = (this.paletteIdx + 1) % PALETTES.length;
         this.transT = 0.0;
-        this.cooldown = 3.5;
+        this.shimmerEnergy = Math.max(this.shimmerEnergy, 0.85);
       }
 
-      update(dt, simTime, omega, maxCurvature) {
-        if (this.cooldown > 0.0) {
-          this.cooldown = Math.max(0.0, this.cooldown - dt);
-        }
+      pulseShimmer(amount = 0.95) {
+        this.shimmerEnergy = Math.max(this.shimmerEnergy, amount);
+      }
 
-        if (Math.abs(omega) > 0.25) {
-          const sign = omega > 0.0 ? 1 : -1;
-          if (sign === this.lastTurnDir) {
-            this.turnAccum += Math.abs(omega) * dt;
-          } else {
-            this.turnAccum = Math.abs(omega) * dt;
-            this.lastTurnDir = sign;
-          }
-        } else {
-          this.turnAccum *= Math.exp(-1.5 * dt);
-        }
-
-        if (this.cooldown <= 0.0 && (this.turnAccum > 1.25 || Math.abs(omega) > 1.02)) {
-          this.triggerShift();
-          this.turnAccum = 0.0;
-        }
-
-        const target = BETTA_PALETTE[this.paletteIdx];
+      update(dt, simTime, yawRate, maxCurv) {
         if (this.transT < 1.0) {
           this.transT = Math.min(1.0, this.transT + dt / this.transDuration);
-          const eased = this.transT * this.transT * (3.0 - 2.0 * this.transT);
-          this.curHBase = lerpHue(this.fromHBase, target.hBase, eased);
-          this.curHTip = lerpHue(this.fromHTip, target.hTip, eased);
-          this.curSat = lerp(this.fromSat, target.sat, eased);
-          this.curVal = lerp(this.fromVal, target.val, eased);
-        } else {
-          this.curHBase = target.hBase;
-          this.curHTip = target.hTip;
-          this.curSat = target.sat;
-          this.curVal = target.val;
+          const e = this.transT * this.transT * (3.0 - 2.0 * this.transT);
+          const a = PALETTES[this.fromIdx];
+          const b = PALETTES[this.paletteIdx];
+          for (const key of ["shadow", "bronze", "amber", "gold", "deepBlue", "cobalt", "electric", "ice"]) {
+            mixRgb(a[key], b[key], e, this.cur[key]);
+          }
         }
 
-        const bendInt = clamp((maxCurvature - 0.045) * 4.8, 0.0, 1.0);
-        const omegaInt = clamp((Math.abs(omega) - 0.32) * 0.90, 0.0, 1.0);
-        const targetShim = Math.max(bendInt, omegaInt * 0.92);
-        const rate = targetShim > this.shimmerEnergy ? 8.0 : 2.2;
-        this.shimmerEnergy = lerp(this.shimmerEnergy, targetShim, Math.min(1.0, dt * rate));
+        const bendInt = clamp((maxCurv - 0.04) * 4.2, 0.0, 1.0);
+        const turnInt = clamp((Math.abs(yawRate) - 0.35) * 0.85, 0.0, 1.0);
+        const target = Math.max(bendInt, turnInt);
+        const rate = target > this.shimmerEnergy ? 7.0 : 1.9;
+        this.shimmerEnergy = lerp(this.shimmerEnergy, target, Math.min(1.0, dt * rate));
 
-        this.history.push([
-          simTime, this.curHBase, this.curHTip, this.curSat, this.curVal, this.shimmerEnergy
-        ]);
-        const cutoff = simTime - (this.waveDuration + 0.6);
+        this.history.push([simTime, this.shimmerEnergy]);
+        const cutoff = simTime - (this.waveDuration + 0.5);
         while (this.history.length > 2 && this.history[1][0] < cutoff) {
           this.history.shift();
         }
-        this._rebuildLut(simTime);
+
+        for (let i = 0; i <= this.lutSize; i++) {
+          const qt = simTime - (i / this.lutSize) * this.waveDuration;
+          this.shimmerLut[i] = this._sampleHistory(qt);
+        }
       }
 
-      _sampleHistory(queryT) {
-        const hist = this.history;
-        if (queryT <= hist[0][0]) return hist[0].slice(1);
-        const last = hist[hist.length - 1];
-        if (queryT >= last[0]) return last.slice(1);
-
-        let lo = 0, hi = hist.length - 1;
+      _sampleHistory(qt) {
+        const h = this.history;
+        if (qt <= h[0][0]) return h[0][1];
+        const last = h[h.length - 1];
+        if (qt >= last[0]) return last[1];
+        let lo = 0, hi = h.length - 1;
         while (lo + 1 < hi) {
           const mid = (lo + hi) >> 1;
-          if (hist[mid][0] <= queryT) lo = mid;
-          else hi = mid;
+          if (h[mid][0] <= qt) lo = mid; else hi = mid;
         }
-        const a = hist[lo], b = hist[hi];
-        const span = b[0] - a[0];
-        const frac = span > 1e-6 ? (queryT - a[0]) / span : 0.0;
-        return [
-          lerpHue(a[1], b[1], frac),
-          lerpHue(a[2], b[2], frac),
-          lerp(a[3], b[3], frac),
-          lerp(a[4], b[4], frac),
-          lerp(a[5], b[5], frac),
-        ];
+        const span = h[hi][0] - h[lo][0];
+        const frac = span > 1e-6 ? (qt - h[lo][0]) / span : 0.0;
+        return lerp(h[lo][1], h[hi][1], frac);
       }
 
-      _rebuildLut(simTime) {
-        const n = this.lutSize;
-        for (let i = 0; i <= n; i++) {
-          this.lut[i] = this._sampleHistory(simTime - (i / n) * this.waveDuration);
-        }
-      }
-
-      sampleRgb(s, tipMix, shimmerLocal, hueShift = 0.0, valScale = 1.0) {
+      sampleShimmer(s) {
         const idx = Math.floor(clamp(s, 0.0, 1.0) * this.lutSize);
-        const [hBase, hTip, sat, val, waveShim] = this.lut[idx];
-        const h = (((lerpHue(hBase, hTip, clamp(tipMix, 0.0, 1.0)) + hueShift) % 1.0) + 1.0) % 1.0;
-        const shine = clamp(Math.max(waveShim * 0.72, shimmerLocal), 0.0, 1.0);
-        const sFinal = clamp(sat * (1.0 - 0.30 * shine), 0.15, 1.0);
-        const vFinal = clamp(val * valScale + 0.34 * shine, 0.0, 1.0);
-        return hsvToRgb(h, sFinal, vFinal);
+        return this.shimmerLut[idx];
+      }
+
+      // 3D Sculpted Betta Body: Luminous Warm Amber Gold & Metallic Bronze!
+      // Smooth continuous transition into fin roots (zero isolated blue islands on the peduncle).
+      sampleBodyRgb(tBody, dVert, light, rim, scaleGlint, sProp, out) {
+        const p = this.cur;
+        const waveShim = this.sampleShimmer(sProp);
+        const L = clamp(light + scaleGlint * 0.14 + waveShim * 0.12, 0.0, 1.0);
+
+        if (L < 0.30) {
+          mixRgb(p.shadow, p.bronze, L / 0.30, out);
+        } else if (L < 0.68) {
+          mixRgb(p.bronze, p.amber, (L - 0.30) / 0.38, out);
+        } else {
+          mixRgb(p.amber, p.gold, (L - 0.68) / 0.32, out);
+        }
+
+        // Subtle iridescent cobalt sheen ONLY along the grazing ventral belly edge & shimmer peaks
+        const ventralRim = smoothstep(0.45, 0.98, dVert) * rim * smoothstep(0.32, 0.72, tBody);
+        const blueMix = clamp(ventralRim * 0.42 + waveShim * rim * 0.22, 0.0, 0.52);
+        if (blueMix > 0.01) {
+          const rimCol = [0, 0, 0];
+          mixRgb(p.cobalt, p.electric, clamp(rim * 0.70 + waveShim * 0.30, 0.0, 1.0), rimCol);
+          mixRgb(out, rimCol, blueMix, out);
+        }
+        return out;
+      }
+
+      // Flowing Translucent Fins:
+      // Warm Amber Gold & Metallic Bronze at base -> Deep Cobalt Blue mid-veil -> Radiant Electric Cyan edges!
+      sampleFinRgb(v, rayRib, pleat, rimBand, sProp, cyanStart, out) {
+        const p = this.cur;
+        const waveShim = this.sampleShimmer(sProp);
+
+        // Fin ray veins carry molten amber gold slightly further outward into the deep cobalt veil
+        const rayReach = rayRib * 0.13;
+        const vAdj = v - rayReach;
+        const warmEnd = cyanStart + 0.16;
+
+        if (vAdj < cyanStart) {
+          // Warm amber gold & metallic bronze fin base flowing seamlessly from the body
+          const wL = clamp(0.30 + 0.48 * rayRib + 0.24 * pleat + 0.14 * waveShim, 0.0, 1.0);
+          if (wL < 0.44) {
+            mixRgb(p.bronze, p.amber, wL / 0.44, out);
+          } else {
+            mixRgb(p.amber, p.gold, (wL - 0.44) / 0.56, out);
+          }
+        } else if (vAdj < warmEnd) {
+          // Crisp jewel transition: Metallic Bronze -> Deep Cobalt Blue (zero muddy green)
+          const t = smoothstep(cyanStart, warmEnd, vAdj);
+          const warmCol = [0, 0, 0];
+          mixRgb(p.bronze, p.amber, clamp(0.35 + 0.55 * rayRib, 0.0, 1.0), warmCol);
+          const coolCol = [0, 0, 0];
+          mixRgb(p.deepBlue, p.cobalt, clamp(0.40 + 0.45 * rayRib + 0.22 * pleat, 0.0, 1.0), coolCol);
+          mixRgb(warmCol, coolCol, t, out);
+          const midSuppress = Math.sin(t * Math.PI);
+          out[1] *= (1.0 - 0.26 * midSuppress);
+        } else {
+          // Deep Cobalt Blue flowing veil surging into vivid Electric Cyan along the outer edges!
+          const edgeProg = smoothstep(warmEnd, 0.86, vAdj);
+          const cyanFactor = clamp(
+            edgeProg * 0.72 +
+            rimBand * 1.08 +
+            rayRib * edgeProg * 0.36 +
+            waveShim * 0.24,
+            0.0,
+            1.0
+          );
+          if (cyanFactor < 0.30) {
+            mixRgb(p.deepBlue, p.cobalt, cyanFactor / 0.30, out);
+          } else if (cyanFactor < 0.74) {
+            mixRgb(p.cobalt, p.electric, (cyanFactor - 0.30) / 0.44, out);
+          } else {
+            mixRgb(p.electric, p.ice, (cyanFactor - 0.74) / 0.26, out);
+          }
+        }
+
+        const lum = clamp(
+          0.56 + 0.36 * rayRib + 0.20 * pleat + 0.42 * rimBand + 0.16 * waveShim,
+          0.36,
+          1.26
+        );
+        out[0] = clamp(out[0] * lum, 0, 255);
+        out[1] = clamp(out[1] * lum, 0, 255);
+        out[2] = clamp(out[2] * lum, 0, 255);
+        return out;
       }
     }
 
-    class BettaSimulation {
+    // =========================================================================
+    // 3D Profile Betta Simulation (Graceful Side-View Swimming)
+    // =========================================================================
+    class BettaSimulation3D {
       constructor(worldW, worldH) {
-        this.NUM_NODES = 14;
+        this.NUM_NODES = 18;
         this.worldW = worldW;
         this.worldH = worldH;
         this.simTime = 0.0;
@@ -509,81 +672,98 @@
         this.bodyLen = this._computeBodyLength(worldW, worldH);
         this.segLen = this.bodyLen / (this.NUM_NODES - 1);
 
-        const cx = worldW * 0.54;
-        const cy = worldH * 0.50;
-        this.heading = -0.20;
-        this.omega = 0.0;
-        this.speed = this.bodyLen * 0.45;
-        this.swimPhase = 0.0;
+        // Heroic right-facing side profile balanced symmetrically in the pitch-black void
+        this.yaw = 0.03;
+        this.yawRate = 0.0;
+        this.pitch = -0.04;
+        this.facingDir = 1.0;
 
-        this.wanderPhaseA = Math.random() * TAU;
-        this.wanderPhaseB = Math.random() * TAU;
-        this.flourishTimer = 2.8;
-        this.flourishDir = 1.0;
-        this.flourishRemaining = 0.0;
+        this.speed = this.bodyLen * 0.17;
+        this.swimPhase = 0.0;
+        this.wanderA = Math.random() * TAU;
+        this.wanderB = Math.random() * TAU;
+        this.turnCooldown = 10.5;
+        this.turning = false;
+        this.turnSide = 1.0;
         this.lure = null;
 
+        // Place snout slightly forward of center so body + massive tail sit dead-center!
+        const headX = worldW * 0.50 + this.bodyLen * 0.52;
+        const headY = worldH * 0.49;
         this.nx = new Float64Array(this.NUM_NODES);
         this.ny = new Float64Array(this.NUM_NODES);
-        this.ntheta = new Float64Array(this.NUM_NODES);
+        this.nz = new Float64Array(this.NUM_NODES);
+        this.nyaw = new Float64Array(this.NUM_NODES);
+        this.npitch = new Float64Array(this.NUM_NODES);
         this.ncurv = new Float64Array(this.NUM_NODES);
+
         for (let i = 0; i < this.NUM_NODES; i++) {
-          this.nx[i] = cx - i * this.segLen * Math.cos(this.heading);
-          this.ny[i] = cy - i * this.segLen * Math.sin(this.heading);
-          this.ntheta[i] = this.heading;
+          this.nx[i] = headX - i * this.segLen * Math.cos(this.yaw);
+          this.ny[i] = headY - i * this.segLen * Math.sin(this.pitch);
+          this.nz[i] = -i * this.segLen * Math.sin(this.yaw);
+          this.nyaw[i] = this.yaw;
+          this.npitch[i] = this.pitch;
         }
         this.maxCurvature = 0.0;
 
-        this.colors = new IridescentColorEngine();
+        this.colors = new LuminescentColorEngine();
 
-        this.finPecL = new FinRibbonMesh({
-          finId: 0, numRays: 8, numSegs: 5,
-          rayDensity: 0.56, waveFreq: 4.2, waveSpeed: 5.8, waveAmp: 0.38,
-          stiffness: 10.0, rayCountVisual: 5.0, translucency: 0.76, tipGlow: 0.30,
+        // Five sculpted, graceful Halfmoon/Veiltail Betta fins in 3D
+        this.finCaudal = new FinRibbonMesh3D({
+          finId: 0, numRays: 32, numSegs: 10,
+          rayDensity: 0.84, waveFreq: 4.8, waveSpeed: 3.1, waveAmpZ: 0.88, waveAmpY: 0.36,
+          stiffness: 3.5, rayCountVisual: 17.0, translucency: 0.88, tipGlow: 0.78,
+          scallopFreq: 28.0, scallopAmp: 0.026, cyanStart: 0.28,
         });
-        this.finPecR = new FinRibbonMesh({
-          finId: 1, numRays: 8, numSegs: 5,
-          rayDensity: 0.56, waveFreq: 4.2, waveSpeed: 5.8, waveAmp: 0.38,
-          stiffness: 10.0, rayCountVisual: 5.0, translucency: 0.76, tipGlow: 0.30,
+        this.finDorsal = new FinRibbonMesh3D({
+          finId: 1, numRays: 24, numSegs: 9,
+          rayDensity: 0.82, waveFreq: 4.6, waveSpeed: 3.3, waveAmpZ: 0.76, waveAmpY: 0.32,
+          stiffness: 4.2, rayCountVisual: 12.0, translucency: 0.86, tipGlow: 0.74,
+          scallopFreq: 20.0, scallopAmp: 0.024, cyanStart: 0.28,
         });
-        this.finAnal = new FinRibbonMesh({
-          finId: 2, numRays: 15, numSegs: 6,
-          rayDensity: 0.64, waveFreq: 5.2, waveSpeed: 4.6, waveAmp: 0.56,
-          stiffness: 5.4, rayCountVisual: 8.5, translucency: 0.86, tipGlow: 0.38,
+        this.finAnal = new FinRibbonMesh3D({
+          finId: 2, numRays: 24, numSegs: 9,
+          rayDensity: 0.82, waveFreq: 4.6, waveSpeed: 3.0, waveAmpZ: 0.78, waveAmpY: 0.32,
+          stiffness: 4.1, rayCountVisual: 13.0, translucency: 0.86, tipGlow: 0.74,
+          scallopFreq: 22.0, scallopAmp: 0.024, cyanStart: 0.28,
         });
-        this.finCaudal = new FinRibbonMesh({
-          finId: 3, numRays: 22, numSegs: 7,
-          rayDensity: 0.70, waveFreq: 5.8, waveSpeed: 4.9, waveAmp: 0.68,
-          stiffness: 4.1, rayCountVisual: 11.0, translucency: 0.90, tipGlow: 0.45,
+        this.finPelvicL = new FinRibbonMesh3D({
+          finId: 3, numRays: 7, numSegs: 8,
+          rayDensity: 0.78, waveFreq: 4.2, waveSpeed: 3.6, waveAmpZ: 0.52, waveAmpY: 0.30,
+          stiffness: 4.8, rayCountVisual: 3.5, translucency: 0.82, tipGlow: 0.70,
+          scallopFreq: 8.0, scallopAmp: 0.018, cyanStart: 0.34,
         });
-        this.finDorsal = new FinRibbonMesh({
-          finId: 4, numRays: 15, numSegs: 6,
-          rayDensity: 0.62, waveFreq: 5.6, waveSpeed: 5.0, waveAmp: 0.58,
-          stiffness: 5.2, rayCountVisual: 8.0, translucency: 0.84, tipGlow: 0.38,
+        this.finPelvicR = new FinRibbonMesh3D({
+          finId: 4, numRays: 7, numSegs: 8,
+          rayDensity: 0.78, waveFreq: 4.2, waveSpeed: 3.6, waveAmpZ: 0.52, waveAmpY: 0.30,
+          stiffness: 4.8, rayCountVisual: 3.5, translucency: 0.82, tipGlow: 0.70,
+          scallopFreq: 8.0, scallopAmp: 0.018, cyanStart: 0.34,
+        });
+        this.finPecL = new FinRibbonMesh3D({
+          finId: 5, numRays: 10, numSegs: 6,
+          rayDensity: 0.58, waveFreq: 4.0, waveSpeed: 4.8, waveAmpZ: 0.42, waveAmpY: 0.22,
+          stiffness: 8.2, rayCountVisual: 6.5, translucency: 0.68, tipGlow: 0.62,
+          scallopFreq: 12.0, scallopAmp: 0.022, cyanStart: 0.40, isPectoral: true,
+        });
+        this.finPecR = new FinRibbonMesh3D({
+          finId: 6, numRays: 10, numSegs: 6,
+          rayDensity: 0.58, waveFreq: 4.0, waveSpeed: 4.8, waveAmpZ: 0.42, waveAmpY: 0.22,
+          stiffness: 8.2, rayCountVisual: 6.5, translucency: 0.68, tipGlow: 0.62,
+          scallopFreq: 12.0, scallopAmp: 0.022, cyanStart: 0.40, isPectoral: true,
         });
 
-        this.bubbles = [];
-        this.motes = [];
-        this.bubbleSpawnAcc = 0.0;
-        this._initMotes();
+        this.allFins = [
+          this.finCaudal, this.finDorsal, this.finAnal,
+          this.finPelvicL, this.finPelvicR, this.finPecL, this.finPecR
+        ];
         this._updateFins(0.016);
       }
 
       _computeBodyLength(worldW, worldH) {
-        const ref = Math.min(worldW * 0.66, worldH * 0.96);
-        return clamp(ref * 0.45, 6.0, 24.0);
-      }
-
-      _initMotes() {
-        const count = Math.floor(clamp((this.worldW * this.worldH) / 100.0, 14, 42));
-        this.motes = Array.from({ length: count }, () => ({
-          x: Math.random() * this.worldW,
-          y: Math.random() * this.worldH,
-          vx: (Math.random() - 0.5) * 0.7,
-          vy: (Math.random() - 0.55) * 0.4,
-          phase: Math.random() * TAU,
-          brightness: 0.35 + Math.random() * 0.50,
-        }));
+        // Balanced minimalist centerpiece (~68-74% of viewport with generous black void margin)
+        const byW = worldW * 0.31;
+        const byH = worldH * 0.42;
+        return clamp(Math.min(byW, byH), 11.0, 52.0);
       }
 
       resize(newW, newH) {
@@ -595,33 +775,36 @@
         this.bodyLen = this._computeBodyLength(newW, newH);
         this.segLen = this.bodyLen / (this.NUM_NODES - 1);
 
-        this.nx[0] = clamp(this.nx[0] * sx, newW * 0.16, newW * 0.84);
-        this.ny[0] = clamp(this.ny[0] * sy, newH * 0.16, newH * 0.84);
-        for (let i = 1; i < this.NUM_NODES; i++) {
+        for (let i = 0; i < this.NUM_NODES; i++) {
           this.nx[i] *= sx;
           this.ny[i] *= sy;
         }
+        this.nx[0] = clamp(this.nx[0], newW * 0.28, newW * 0.72);
+        this.ny[0] = clamp(this.ny[0], newH * 0.28, newH * 0.72);
         this._enforceSpineConstraints(0.0);
-        for (const f of [this.finPecL, this.finPecR, this.finAnal, this.finCaudal, this.finDorsal]) {
-          f.initialized = false;
-        }
+        for (const f of this.allFins) f.initialized = false;
         this._updateFins(0.016);
-        this._initMotes();
-        this.bubbles = [];
       }
 
       triggerManualTurn() {
-        this.flourishDir = -this.flourishDir;
-        this.flourishRemaining = 2.1;
-        this.flourishTimer = 6.5;
+        this.facingDir = -this.facingDir;
+        this.turnSide = -this.turnSide;
+        this.turning = true;
+        this.turnCooldown = 10.0;
         this.lure = null;
-        this.colors.triggerShift();
-        this.colors.cooldown = 2.6;
+        this.colors.pulseShimmer(1.0);
       }
 
       setLure(wx, wy) {
-        this.lure = { x: wx, y: wy, ttl: 3.0 };
-        this.flourishRemaining = 0.0;
+        this.lure = { x: wx, y: wy, ttl: 4.5 };
+        const dx = wx - this.nx[0];
+        if ((dx < -this.bodyLen * 0.25 && this.facingDir > 0) ||
+            (dx >  this.bodyLen * 0.25 && this.facingDir < 0)) {
+          this.facingDir = dx >= 0 ? 1.0 : -1.0;
+          this.turnSide = Math.random() < 0.5 ? 1.0 : -1.0;
+          this.turning = true;
+          this.colors.pulseShimmer(0.92);
+        }
       }
 
       sampleSpine(t) {
@@ -631,285 +814,377 @@
         const u = f - i0;
         const x = lerp(this.nx[i0], this.nx[i1], u);
         const y = lerp(this.ny[i0], this.ny[i1], u);
-        const ang = this.ntheta[i0] + wrapAngle(this.ntheta[i1] - this.ntheta[i0]) * u;
+        const z = lerp(this.nz[i0], this.nz[i1], u);
+        const yaw = this.nyaw[i0] + wrapAngle(this.nyaw[i1] - this.nyaw[i0]) * u;
+        const pitch = lerp(this.npitch[i0], this.npitch[i1], u);
         const curv = lerp(this.ncurv[i0], this.ncurv[i1], u);
-        return [x, y, ang, curv];
+        return [x, y, z, yaw, pitch, curv];
       }
 
       _updateSteering(dt) {
         const t = this.simTime;
-        const hx = this.nx[0], hy = this.ny[0];
+        const hx = this.nx[0];
+        const hy = this.ny[0];
 
-        const wander =
-          0.44 * Math.sin(t * 0.48 + this.wanderPhaseA) +
-          0.28 * Math.sin(t * 1.08 + this.wanderPhaseB) +
-          0.18 * Math.cos(t * 0.26 - this.wanderPhaseA * 0.7);
+        // Center-of-mass aware bounds so the full tail never clips near screen edges
+        const rightTurnX = Math.min(this.worldW * 0.72, this.worldW - this.bodyLen * 0.55);
+        const leftTurnX  = Math.max(this.worldW * 0.28, this.bodyLen * 0.55);
 
-        let flourishTorque = 0.0;
-        this.flourishTimer -= dt;
-        if (this.flourishRemaining > 0.0) {
-          this.flourishRemaining -= dt;
-          flourishTorque = this.flourishDir * 1.22;
-        } else if (this.flourishTimer <= 0.0 && !this.lure) {
-          const inCenter =
-            hx > this.worldW * 0.24 && hx < this.worldW * 0.76 &&
-            hy > this.worldH * 0.25 && hy < this.worldH * 0.75;
-          if (inCenter) {
-            this.flourishRemaining = 1.85 + Math.random() * 0.70;
-            this.flourishDir = Math.random() < 0.78 ? -this.flourishDir : this.flourishDir;
-            this.flourishTimer = 5.6 + Math.random() * 3.0;
-          } else {
-            this.flourishTimer = 1.2;
+        this.turnCooldown -= dt;
+        if (!this.turning) {
+          if (this.facingDir > 0 && hx > rightTurnX) {
+            this.facingDir = -1.0;
+            this.turnSide = Math.random() < 0.65 ? 1.0 : -1.0;
+            this.turning = true;
+            this.turnCooldown = 9.0;
+            this.colors.pulseShimmer(0.95);
+          } else if (this.facingDir < 0 && hx < leftTurnX) {
+            this.facingDir = 1.0;
+            this.turnSide = Math.random() < 0.65 ? 1.0 : -1.0;
+            this.turning = true;
+            this.turnCooldown = 9.0;
+            this.colors.pulseShimmer(0.95);
+          } else if (this.turnCooldown <= 0.0 && !this.lure && hx > this.worldW * 0.38 && hx < this.worldW * 0.62) {
+            this.facingDir = -this.facingDir;
+            this.turnSide = -this.turnSide;
+            this.turning = true;
+            this.turnCooldown = 11.0 + Math.random() * 5.0;
+            this.colors.pulseShimmer(0.90);
           }
         }
 
-        let lureTorque = 0.0;
+        const microYaw = 0.05 * Math.sin(t * 0.48 + this.wanderA);
+        const desiredYaw = (this.facingDir > 0 ? 0.0 : Math.PI) + microYaw;
+        let yawDiff = wrapAngle(desiredYaw - this.yaw);
+
+        if (this.turning && Math.abs(yawDiff) > 1.7) {
+          yawDiff = this.turnSide * Math.abs(yawDiff);
+        }
+        if (this.turning && Math.abs(yawDiff) < 0.14) {
+          this.turning = false;
+        }
+
+        const maxYawRate = this.turning ? 1.45 : 0.62;
+        const targetYawRate = clamp(yawDiff * 1.42, -maxYawRate, maxYawRate);
+        this.yawRate = lerp(this.yawRate, targetYawRate, Math.min(1.0, dt * 3.4));
+        this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
+
+        // Serene vertical breathing/glide centered gracefully in viewport
+        let desiredY = this.worldH * (0.49 + 0.07 * Math.sin(t * 0.34 + this.wanderB) + 0.025 * Math.cos(t * 0.72 + this.wanderA));
         if (this.lure) {
           this.lure.ttl -= dt;
-          const dx = this.lure.x - hx;
-          const dy = this.lure.y - hy;
-          const dist = Math.hypot(dx, dy);
-          if (this.lure.ttl <= 0.0 || dist < this.bodyLen * 0.35) {
+          const dist = Math.hypot(this.lure.x - hx, this.lure.y - hy);
+          if (this.lure.ttl <= 0.0 || dist < this.bodyLen * 0.28) {
             this.lure = null;
           } else {
-            const desired = Math.atan2(dy, dx);
-            const diff = wrapAngle(desired - this.heading);
-            lureTorque = clamp(diff * 1.85, -1.55, 1.55);
+            desiredY = clamp(this.lure.y, this.worldH * 0.28, this.worldH * 0.72);
           }
         }
+        const dy = desiredY - hy;
+        const targetPitch = clamp(dy * 0.05, -0.26, 0.26);
+        this.pitch = lerp(this.pitch, targetPitch, Math.min(1.0, dt * 2.2));
 
-        const marginX = clamp(this.bodyLen * 0.96, this.worldW * 0.19, this.worldW * 0.36);
-        const marginY = clamp(this.bodyLen * 0.96, this.worldH * 0.22, this.worldH * 0.38);
-
-        let avoidX = 0.0, avoidY = 0.0;
-        if (hx < marginX) avoidX = Math.pow((marginX - hx) / marginX, 1.5);
-        else if (hx > this.worldW - marginX) avoidX = -Math.pow((hx - (this.worldW - marginX)) / marginX, 1.5);
-
-        if (hy < marginY) avoidY = Math.pow((marginY - hy) / marginY, 1.5);
-        else if (hy > this.worldH - marginY) avoidY = -Math.pow((hy - (this.worldH - marginY)) / marginY, 1.5);
-
-        let wallTorque = 0.0;
-        const wallStrength = Math.hypot(avoidX, avoidY);
-        if (wallStrength > 1e-4) {
-          const centerAng = Math.atan2(this.worldH * 0.5 - hy, this.worldW * 0.5 - hx);
-          const avoidAng = Math.atan2(avoidY, avoidX);
-          const desiredAng = avoidAng + wrapAngle(centerAng - avoidAng) * 0.40;
-          let diff = wrapAngle(desiredAng - this.heading);
-          if (Math.abs(diff) > 2.55) {
-            const pref = this.omega >= 0.0 ? 1.0 : -1.0;
-            diff = pref * Math.abs(diff);
-          }
-          wallTorque = clamp(diff * 1.72, -1.90, 1.90) * Math.min(1.45, wallStrength * 1.42);
-          if (wallStrength > 0.32) {
-            this.flourishRemaining = 0.0;
-          }
-        }
-
-        const targetOmega = clamp(wander * 0.62 + flourishTorque + lureTorque + wallTorque, -1.48, 1.48);
-        this.omega = lerp(this.omega, targetOmega, Math.min(1.0, dt * 3.2));
-        this.heading = wrapAngle(this.heading + this.omega * dt);
-
-        const turnSlowdown = 1.0 - 0.18 * clamp(Math.abs(this.omega) / 1.4, 0.0, 1.0);
+        // Slow, stately, meditative cruise with gentle pull toward center if near edge
         const glidePulse = 1.0 + 0.13 * Math.sin(this.swimPhase);
-        const targetSpeed = this.bodyLen * 0.44 * turnSlowdown * glidePulse;
-        this.speed = lerp(this.speed, targetSpeed, Math.min(1.0, dt * 2.8));
+        const turnFactor = this.turning ? 0.72 : 1.0;
+        const baseSpeed = this.bodyLen * (this.lure ? 0.26 : 0.15);
+        const targetSpeed = baseSpeed * glidePulse * turnFactor;
+        this.speed = lerp(this.speed, targetSpeed, Math.min(1.0, dt * 2.4));
 
-        this.swimPhase += dt * (2.6 + 1.4 * clamp(this.speed / Math.max(1.0, this.bodyLen * 0.45), 0.5, 1.5));
+        this.swimPhase += dt * (2.2 + 0.65 * clamp(this.speed / Math.max(1.0, this.bodyLen * 0.18), 0.6, 1.5));
 
-        const moveAng = this.heading + 0.055 * Math.sin(this.swimPhase);
-        this.nx[0] = clamp(this.nx[0] + Math.cos(moveAng) * this.speed * dt, 1.8, this.worldW - 1.8);
-        this.ny[0] = clamp(this.ny[0] + Math.sin(moveAng) * this.speed * dt, 1.8, this.worldH - 1.8);
-        this.ntheta[0] = this.heading;
+        const cp = Math.cos(this.pitch);
+        const fx = Math.cos(this.yaw) * cp;
+        const fy = Math.sin(this.pitch);
+        const fz = Math.sin(this.yaw) * cp;
+
+        // Gentle centering drift so after turning the whole tail swings comfortably into view
+        const idealHeadX = this.worldW * 0.50 + this.facingDir * this.bodyLen * 0.42;
+        const centerPullX = this.lure ? 0.0 : clamp((idealHeadX - hx) * 0.12, -this.bodyLen * 0.10, this.bodyLen * 0.10);
+
+        this.nx[0] = clamp(this.nx[0] + (fx * this.speed + centerPullX) * dt, this.worldW * 0.20, this.worldW * 0.80);
+        this.ny[0] = clamp(this.ny[0] + fy * this.speed * dt, this.worldH * 0.26, this.worldH * 0.74);
+        this.nz[0] = lerp(this.nz[0] + fz * this.speed * dt, 0.0, Math.min(1.0, dt * 0.55));
+
+        this.nyaw[0] = this.yaw;
+        this.npitch[0] = this.pitch;
       }
 
       _enforceSpineConstraints(dt) {
         const segLen = this.segLen;
         const n = this.NUM_NODES;
-        const swimWaveAmp = 0.062 * clamp(this.speed / Math.max(1.0, this.bodyLen * 0.42), 0.35, 1.4);
+        const waveAmp = 0.064;
 
         let maxCurv = 0.0;
         for (let i = 1; i < n; i++) {
-          const px = this.nx[i - 1], py = this.ny[i - 1];
-          let cx = this.nx[i], cy = this.ny[i];
+          const px = this.nx[i - 1], py = this.ny[i - 1], pz = this.nz[i - 1];
+          let cx = this.nx[i], cy = this.ny[i], cz = this.nz[i];
           const frac = i / (n - 1);
 
           if (dt > 0.0) {
-            const latAng = this.ntheta[i - 1] + Math.PI * 0.5;
-            const wavePush =
-              Math.sin(this.swimPhase - i * 0.50) * swimWaveAmp * Math.pow(frac, 1.35) * segLen * (dt * 28.0);
-            cx += Math.cos(latAng) * wavePush;
-            cy += Math.sin(latAng) * wavePush;
+            const pYaw = this.nyaw[i - 1];
+            const latX = -Math.sin(pYaw);
+            const latZ =  Math.cos(pYaw);
+            const wavePush = Math.sin(this.swimPhase - i * 0.42) * waveAmp * Math.pow(frac, 1.32) * segLen * (dt * 24.0);
+            const vertPush = Math.sin(this.swimPhase * 0.50 - i * 0.34) * 0.016 * Math.pow(frac, 1.25) * segLen * (dt * 20.0);
+            cx += latX * wavePush;
+            cz += latZ * wavePush;
+            cy += vertPush;
           }
 
-          const backAng = Math.atan2(cy - py, cx - px);
-          const parentBack = this.ntheta[i - 1] + Math.PI;
-          const relBend = wrapAngle(backAng - parentBack);
+          let bx = cx - px, by = cy - py, bz = cz - pz;
+          const horiz = Math.hypot(bx, bz);
+          const parentBackYaw = wrapAngle(this.nyaw[i - 1] + Math.PI);
+          const curBackYaw = horiz > 1e-6 ? Math.atan2(bz, bx) : parentBackYaw;
+          const relYaw = wrapAngle(curBackYaw - parentBackYaw);
 
-          const maxBend = 0.095 + 0.145 * Math.pow(frac, 0.90);
-          const clampedBend = clamp(relBend, -maxBend, maxBend);
-          const finalBack = parentBack + clampedBend;
+          const maxYawBend = 0.082 + 0.145 * Math.pow(frac, 0.88);
+          const clampedYaw = clamp(relYaw, -maxYawBend, maxYawBend);
+          const finalBackYaw = wrapAngle(parentBackYaw + clampedYaw);
 
-          this.nx[i] = px + Math.cos(finalBack) * segLen;
-          this.ny[i] = py + Math.sin(finalBack) * segLen;
-          this.ntheta[i] = wrapAngle(finalBack + Math.PI);
-          this.ncurv[i] = clampedBend;
+          const curBackPitch = Math.atan2(by, Math.max(1e-6, horiz));
+          const parentBackPitch = -this.npitch[i - 1];
+          const relPitch = clamp(curBackPitch - parentBackPitch, -0.09, 0.09);
+          const finalBackPitch = clamp(parentBackPitch + relPitch, -0.46, 0.46);
 
-          if (Math.abs(clampedBend) > maxCurv) maxCurv = Math.abs(clampedBend);
+          const cp = Math.cos(finalBackPitch);
+          this.nx[i] = px + Math.cos(finalBackYaw) * cp * segLen;
+          this.ny[i] = py + Math.sin(finalBackPitch) * segLen;
+          this.nz[i] = pz + Math.sin(finalBackYaw) * cp * segLen;
+
+          this.nyaw[i] = wrapAngle(finalBackYaw + Math.PI);
+          this.npitch[i] = -finalBackPitch;
+          this.ncurv[i] = clampedYaw;
+
+          if (Math.abs(clampedYaw) > maxCurv) maxCurv = Math.abs(clampedYaw);
         }
         this.ncurv[0] = this.ncurv[1] * 0.5;
         this.maxCurvature = maxCurv;
       }
 
+      _spineFrame(yaw, pitch) {
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const cy = Math.cos(yaw),   sy = Math.sin(yaw);
+        const fx = cy * cp, fy = sp, fz = sy * cp;
+        const ux = -cy * sp, uy = -cp, uz = -sy * sp;
+        const lx = -sy, ly = 0.0, lz = cy;
+        return { fx, fy, fz, ux, uy, uz, lx, ly, lz };
+      }
+
       _updateFins(dt) {
         const L = this.bodyLen;
         const t = this.simTime;
-        const flare = 1.0 + 0.18 * clamp(this.maxCurvature * 4.5, 0.0, 1.0);
-        const flowBoost = 0.88 + 0.45 * clamp(this.speed / Math.max(1.0, L * 0.44), 0.5, 1.4);
+        const flare = 1.0 + 0.12 * clamp(this.maxCurvature * 4.0, 0.0, 1.0);
+        const flowBoost = 0.94 + 0.34 * clamp(this.speed / Math.max(1.0, L * 0.18), 0.6, 1.5);
 
-        const [tailX, tailY, tailAng, tailCurv] = this.sampleSpine(0.99);
-        const tailBack = tailAng + Math.PI;
-        const pedR = bodyHalfWidth(0.97, L) * 0.70;
-        const fanHalf = 1.24 * flare;
-        const caudalAnchors = [];
-        const mC = this.finCaudal.numRays;
-        for (let m = 0; m < mC; m++) {
-          const u = m / (mC - 1);
-          const centered = (u - 0.5) * 2.0;
-          const phi = centered * fanHalf;
-          const rayAng = tailBack + phi + tailCurv * 0.42;
-          const ancAng = tailBack + phi * 0.48;
-          const ax = tailX + Math.cos(ancAng) * pedR * 0.50;
-          const ay = tailY + Math.sin(ancAng) * pedR * 0.50;
-          const scallop = 1.0 + 0.038 * Math.sin(u * Math.PI * 5.0);
-          const rayLen = L * (1.16 - 0.22 * Math.pow(Math.abs(centered), 1.65)) * scallop * (0.95 + 0.08 * flare);
-          caudalAnchors.push([ax, ay, rayAng, rayLen, 0.55]);
-        }
-        this.finCaudal.update(caudalAnchors, dt, t, flowBoost);
-
-        const dorsalAnchors = [];
-        const mD = this.finDorsal.numRays;
-        for (let m = 0; m < mD; m++) {
-          const u = m / (mD - 1);
-          const spineT = lerp(0.24, 0.86, u);
-          const [sx, sy, sang, scurv] = this.sampleSpine(spineT);
-          const hw = bodyHalfWidth(spineT, L);
-          const nAng = sang + Math.PI * 0.5;
-          const ax = sx + Math.cos(nAng) * (hw * 0.35);
-          const ay = sy + Math.sin(nAng) * (hw * 0.35);
-          const sweep = lerp(1.74, 2.38, Math.pow(u, 0.85));
-          const rayAng = sang + sweep - scurv * 0.55;
-          const arch = Math.pow(Math.sin((0.10 + 0.84 * u) * Math.PI), 0.65);
-          const rayLen = L * (0.14 + 0.44 * arch) * flare;
-          dorsalAnchors.push([ax, ay, rayAng, rayLen, spineT * 0.55]);
-        }
-        this.finDorsal.update(dorsalAnchors, dt, t + 0.7, flowBoost);
-
-        const analAnchors = [];
-        const mA = this.finAnal.numRays;
-        for (let m = 0; m < mA; m++) {
-          const u = m / (mA - 1);
-          const spineT = lerp(0.28, 0.88, u);
-          const [sx, sy, sang, scurv] = this.sampleSpine(spineT);
-          const hw = bodyHalfWidth(spineT, L);
-          const nAng = sang - Math.PI * 0.5;
-          const ax = sx + Math.cos(nAng) * (hw * 0.35);
-          const ay = sy + Math.sin(nAng) * (hw * 0.35);
-          const sweep = lerp(1.70, 2.34, Math.pow(u, 0.82));
-          const rayAng = sang - sweep - scurv * 0.55;
-          const arch = Math.pow(Math.sin((0.12 + 0.82 * u) * Math.PI), 0.60);
-          const rayLen = L * (0.18 + 0.48 * arch) * flare;
-          analAnchors.push([ax, ay, rayAng, rayLen, spineT * 0.55]);
-        }
-        this.finAnal.update(analAnchors, dt, t + 2.1, flowBoost);
-
-        const [px, py, pang] = this.sampleSpine(0.23);
-        const phw = bodyHalfWidth(0.23, L);
-        const paddleL = 0.30 * Math.sin(this.swimPhase * 0.85) + clamp(-this.omega * 0.16, -0.28, 0.28);
-        const paddleR = 0.30 * Math.sin(this.swimPhase * 0.85 + 0.35) + clamp(this.omega * 0.16, -0.28, 0.28);
-
-        for (const [fin, side, paddle] of [[this.finPecL, 1.0, paddleL], [this.finPecR, -1.0, paddleR]]) {
+        // 1. Graceful Rounded Halfmoon Caudal Veil (Sweeping open D-fan with flowing silk tips!)
+        {
+          const [tx, ty, tz, tYaw, tPitch, tCurv] = this.sampleSpine(0.985);
+          const f = this._spineFrame(tYaw, tPitch);
+          const [hUp, hDown] = bettaBodyProfile(0.97, L);
+          const pedH = (hUp + hDown) * 0.54;
+          const fanHalf = 1.30 * flare; // Sumptuous open Halfmoon spread!
+          const mC = this.finCaudal.numRays;
           const anchors = [];
-          const mP = fin.numRays;
-          const nAng = pang + side * (Math.PI * 0.5);
-          const baseX = px + Math.cos(nAng) * (phw * 0.68);
-          const baseY = py + Math.sin(nAng) * (phw * 0.68);
-          const centerAng = pang + side * (1.76 + paddle);
-          for (let m = 0; m < mP; m++) {
-            const u = m / (mP - 1);
-            const c = (u - 0.5) * 2.0;
-            const rayAng = centerAng + c * 0.50;
-            const rayLen = L * (0.43 - 0.12 * c * c);
-            anchors.push([baseX, baseY, rayAng, rayLen, 0.15]);
-          }
-          fin.update(anchors, dt, t + (side > 0 ? 0.0 : 1.2), 0.95);
-        }
-      }
+          for (let m = 0; m < mC; m++) {
+            const u = m / (mC - 1);
+            const c = (u - 0.5) * 2.0; // -1 (top) .. +1 (bottom)
+            const phi = c * fanHalf;
+            const cPhi = Math.cos(phi);
+            const sPhi = Math.sin(phi);
 
-      _updateEnvironment(dt) {
-        const t = this.simTime;
-        const spawnRate = 1.6 + 1.8 * clamp(Math.abs(this.omega), 0.0, 1.5);
-        this.bubbleSpawnAcc += dt * spawnRate;
-        while (this.bubbleSpawnAcc >= 1.0) {
-          this.bubbleSpawnAcc -= 1.0;
-          if (this.bubbles.length < 24) {
-            let bx, by, kind;
-            if (Math.random() < 0.58) {
-              bx = this.nx[0] + Math.cos(this.heading) * 0.45 + (Math.random() - 0.5) * 0.7;
-              by = this.ny[0] + Math.sin(this.heading) * 0.45 + (Math.random() - 0.5) * 0.5;
-              kind = Math.random() < 0.38 ? 2 : 1;
-            } else {
-              const ni = this.NUM_NODES - 5 + Math.floor(Math.random() * 5);
-              bx = this.nx[ni] + (Math.random() - 0.5) * 1.8;
-              by = this.ny[ni] + (Math.random() - 0.5) * 1.6;
-              kind = Math.random() < 0.65 ? 0 : 1;
-            }
-            this.bubbles.push({
-              x: bx, y: by,
-              vx: (Math.random() - 0.5) * 0.7,
-              vy: -(1.15 + Math.random() * 1.20),
-              age: 0.0,
-              maxAge: 2.8 + Math.random() * 2.8,
-              phase: Math.random() * TAU,
-              hue: this.colors.curHTip,
-              kind,
+            let dx = -f.fx * cPhi - f.ux * sPhi + f.lx * (tCurv * 0.55);
+            let dy = -f.fy * cPhi - f.uy * sPhi;
+            let dz = -f.fz * cPhi - f.uz * sPhi + f.lz * (tCurv * 0.55);
+            const inv = 1.0 / Math.max(1e-6, Math.hypot(dx, dy, dz));
+            dx *= inv; dy *= inv; dz *= inv;
+
+            // Preserve the wide Halfmoon fan while adding delicate silk droop on lower veil
+            const bx = -f.fx * 0.45 - f.ux * (c * 0.72 + 0.22);
+            const by = -f.fy * 0.45 - f.uy * (c * 0.72 + 0.22);
+            const bz = -f.fz * 0.45 - f.uz * (c * 0.72 + 0.22);
+
+            const ax = tx - f.ux * (sPhi * pedH * 0.78);
+            const ay = ty - f.uy * (sPhi * pedH * 0.78);
+            const az = tz - f.uz * (sPhi * pedH * 0.78);
+
+            // Smooth rounded Halfmoon arc with subtle graceful silk ripple (no jagged blocks!)
+            const halfmoonArc = 1.18 - 0.14 * Math.pow(Math.abs(c), 1.9) + 0.04 * Math.sin((u - 0.15) * Math.PI * 2.0);
+            const fineRipple = 1.0 + 0.022 * Math.sin(u * Math.PI * 11.0 + t * 0.45);
+            const len = L * halfmoonArc * fineRipple * (0.96 + 0.05 * flare);
+
+            anchors.push({
+              x: ax, y: ay, z: az,
+              dx, dy, dz,
+              bx, by, bz, bend: 0.22 + 0.14 * Math.abs(c),
+              nx: f.lx, ny: f.ly, nz: f.lz,
+              tx: -f.ux, ty: -f.uy, tz: -f.uz,
+              len, baseS: 0.52,
             });
           }
+          this.finCaudal.update(anchors, dt, t, flowBoost);
         }
 
-        const nextBubbles = [];
-        for (const b of this.bubbles) {
-          b.age += dt;
-          if (b.age >= b.maxAge || b.y < -1.0) continue;
-          const wobble = Math.sin(t * 3.2 + b.phase) * 0.55;
-          b.x += (b.vx + wobble) * dt;
-          b.y += b.vy * dt;
-          b.vx *= Math.exp(-1.2 * dt);
-          nextBubbles.push(b);
-        }
-        this.bubbles = nextBubbles;
+        // 2. Tall Arching Show-Betta Dorsal Sail (Rises steeply upward, then gracefully sweeps back!)
+        {
+          const mD = this.finDorsal.numRays;
+          const anchors = [];
+          for (let m = 0; m < mD; m++) {
+            const u = m / (mD - 1);
+            // Clean nape from t=0.0..0.38, distinct notch before caudal tail at t=0.80
+            const spineT = lerp(0.38, 0.80, u);
+            const [sx, sy, sz, sYaw, sPitch, sCurv] = this.sampleSpine(spineT);
+            const f = this._spineFrame(sYaw, sPitch);
+            const [hUp, , , snoutLift] = bettaBodyProfile(spineT, L);
 
-        const hx = this.nx[0], hy = this.ny[0];
-        const tx = this.nx[this.NUM_NODES - 1], ty = this.ny[this.NUM_NODES - 1];
-        const hVx = Math.cos(this.heading) * this.speed;
-        const hVy = Math.sin(this.heading) * this.speed;
-        const infR2 = Math.pow(this.bodyLen * 0.65, 2);
+            const ax = sx + f.ux * (hUp * 0.86 - snoutLift);
+            const ay = sy + f.uy * (hUp * 0.86 - snoutLift);
+            const az = sz + f.uz * (hUp * 0.86 - snoutLift);
 
-        for (const m of this.motes) {
-          for (const [fx, fy, mult] of [[hx, hy, 0.14], [tx, ty, -0.18]]) {
-            const dx = m.x - fx;
-            const dy = m.y - fy;
-            const d2 = dx * dx + dy * dy;
-            if (d2 > 0.25 && d2 < infR2) {
-              const falloff = (1.0 - d2 / infR2) * dt * mult;
-              const invD = 1.0 / Math.sqrt(d2);
-              m.vx += hVx * falloff + dx * invD * falloff * 1.4;
-              m.vy += hVy * falloff + dy * invD * falloff * 1.4;
-            }
+            // Front edge rises proudly near-vertical (-0.06 rad), rear fans backward into silk crest
+            const baseSweep = lerp(-0.08, 0.78, Math.pow(u, 0.85));
+            let dx = f.ux * Math.cos(baseSweep) - f.fx * Math.sin(baseSweep) + f.lx * (-sCurv * 0.48);
+            let dy = f.uy * Math.cos(baseSweep) - f.fy * Math.sin(baseSweep);
+            let dz = f.uz * Math.cos(baseSweep) - f.fz * Math.sin(baseSweep) + f.lz * (-sCurv * 0.48);
+            const inv = 1.0 / Math.max(1e-6, Math.hypot(dx, dy, dz));
+            dx *= inv; dy *= inv; dz *= inv;
+
+            // Gentle backward silk curl near outer crest without flattening the sail!
+            const bx = -f.fx * 0.82 + f.ux * 0.48;
+            const by = -f.fy * 0.82 + f.uy * 0.48;
+            const bz = -f.fz * 0.82 + f.uz * 0.48;
+
+            const arch = Math.pow(Math.sin((0.12 + 0.82 * u) * Math.PI), 0.52) * (0.84 + 0.34 * u);
+            const len = L * (0.28 + 0.68 * arch) * flare;
+
+            anchors.push({
+              x: ax, y: ay, z: az,
+              dx, dy, dz,
+              bx, by, bz, bend: lerp(0.34, 0.48, u),
+              nx: f.lx, ny: f.ly, nz: f.lz,
+              tx: -f.fx, ty: -f.fy, tz: -f.fz,
+              len, baseS: spineT * 0.50,
+            });
           }
-          m.vx = lerp(m.vx, 0.18 * Math.sin(t * 0.4 + m.phase), dt * 0.8);
-          m.vy = lerp(m.vy, -0.14 + 0.10 * Math.cos(t * 0.35 + m.phase), dt * 0.8);
-          m.x = ((m.x + m.vx * dt) % this.worldW + this.worldW) % this.worldW;
-          m.y = ((m.y + m.vy * dt) % this.worldH + this.worldH) % this.worldH;
+          this.finDorsal.update(anchors, dt, t + 0.9, flowBoost);
+        }
+
+        // 3. Long Flowing Anal Fin Skirt (Hangs lushly downward & trails into a pointed silk veil)
+        {
+          const mA = this.finAnal.numRays;
+          const anchors = [];
+          for (let m = 0; m < mA; m++) {
+            const u = m / (mA - 1);
+            const spineT = lerp(0.42, 0.84, u);
+            const [sx, sy, sz, sYaw, sPitch, sCurv] = this.sampleSpine(spineT);
+            const f = this._spineFrame(sYaw, sPitch);
+            const [, hDown, , snoutLift] = bettaBodyProfile(spineT, L);
+
+            const ax = sx - f.ux * (hDown * 0.86 + snoutLift);
+            const ay = sy - f.uy * (hDown * 0.86 + snoutLift);
+            const az = sz - f.uz * (hDown * 0.86 + snoutLift);
+
+            const baseSweep = lerp(-0.04, 0.74, Math.pow(u, 0.86));
+            let dx = -f.ux * Math.cos(baseSweep) - f.fx * Math.sin(baseSweep) + f.lx * (sCurv * 0.46);
+            let dy = -f.uy * Math.cos(baseSweep) - f.fy * Math.sin(baseSweep);
+            let dz = -f.uz * Math.cos(baseSweep) - f.fz * Math.sin(baseSweep) + f.lz * (sCurv * 0.46);
+            const inv = 1.0 / Math.max(1e-6, Math.hypot(dx, dy, dz));
+            dx *= inv; dy *= inv; dz *= inv;
+
+            const bx = -f.fx * 0.82 - f.ux * 0.48;
+            const by = -f.fy * 0.82 - f.uy * 0.48;
+            const bz = -f.fz * 0.82 - f.uz * 0.48;
+
+            const arch = Math.pow(Math.sin((0.12 + 0.80 * u) * Math.PI), 0.50) * (0.78 + 0.42 * u);
+            const len = L * (0.30 + 0.66 * arch) * flare;
+
+            anchors.push({
+              x: ax, y: ay, z: az,
+              dx, dy, dz,
+              bx, by, bz, bend: lerp(0.32, 0.46, u),
+              nx: f.lx, ny: f.ly, nz: f.lz,
+              tx: -f.fx, ty: -f.fy, tz: -f.fz,
+              len, baseS: spineT * 0.50,
+            });
+          }
+          this.finAnal.update(anchors, dt, t + 2.1, flowBoost);
+        }
+
+        // 4. Twin Signature Pelvic / Ventral Dagger Ribbons (Gracefully hanging beneath throat)
+        for (const [fin, side] of [[this.finPelvicL, 1.0], [this.finPelvicR, -1.0]]) {
+          const mV = fin.numRays;
+          const anchors = [];
+          for (let m = 0; m < mV; m++) {
+            const u = m / (mV - 1);
+            const spineT = lerp(0.24, 0.32, u);
+            const [sx, sy, sz, sYaw, sPitch] = this.sampleSpine(spineT);
+            const f = this._spineFrame(sYaw, sPitch);
+            const [, hDown, hLat, snoutLift] = bettaBodyProfile(spineT, L);
+
+            const ax = sx - f.ux * (hDown * 0.88 + snoutLift) + f.lx * (side * hLat * 0.34);
+            const ay = sy - f.uy * (hDown * 0.88 + snoutLift) + f.ly * (side * hLat * 0.34);
+            const az = sz - f.uz * (hDown * 0.88 + snoutLift) + f.lz * (side * hLat * 0.34);
+
+            const sweep = lerp(0.22, 0.54, u) + 0.08 * Math.sin(this.swimPhase * 0.85 + side);
+            let dx = -f.ux * Math.cos(sweep) - f.fx * Math.sin(sweep) + f.lx * (side * 0.14);
+            let dy = -f.uy * Math.cos(sweep) - f.fy * Math.sin(sweep);
+            let dz = -f.uz * Math.cos(sweep) - f.fz * Math.sin(sweep) + f.lz * (side * 0.14);
+            const inv = 1.0 / Math.max(1e-6, Math.hypot(dx, dy, dz));
+            dx *= inv; dy *= inv; dz *= inv;
+
+            const bx = -f.fx * 0.88 - f.ux * 0.32;
+            const by = -f.fy * 0.88 - f.uy * 0.32;
+            const bz = -f.fz * 0.88 - f.uz * 0.32;
+
+            const len = L * (0.58 - 0.28 * Math.pow(u, 1.15));
+            anchors.push({
+              x: ax, y: ay, z: az,
+              dx, dy, dz,
+              bx, by, bz, bend: 0.72,
+              nx: f.lx, ny: f.ly, nz: f.lz,
+              tx: -f.fx, ty: -f.fy, tz: -f.fz,
+              len, baseS: 0.18,
+            });
+          }
+          fin.update(anchors, dt, t + (side > 0 ? 0.3 : 1.4), flowBoost);
+        }
+
+        // 5. Delicate Translucent Pectoral Wings (Fluttering right behind gill plate)
+        {
+          const [px, py, pz, pYaw, pPitch] = this.sampleSpine(0.29);
+          const f = this._spineFrame(pYaw, pPitch);
+          const [, hDown, hLat] = bettaBodyProfile(0.29, L);
+          for (const [fin, side] of [[this.finPecL, 1.0], [this.finPecR, -1.0]]) {
+            const mP = fin.numRays;
+            const anchors = [];
+            const flutter = 0.26 * Math.sin(this.swimPhase * 1.1 + (side > 0 ? 0.0 : 0.7));
+            const baseX = px - f.ux * (hDown * 0.20) + f.lx * (side * hLat * 0.94);
+            const baseY = py - f.uy * (hDown * 0.20) + f.ly * (side * hLat * 0.94);
+            const baseZ = pz - f.uz * (hDown * 0.20) + f.lz * (side * hLat * 0.94);
+
+            for (let m = 0; m < mP; m++) {
+              const u = m / (mP - 1);
+              const c = (u - 0.5) * 2.0;
+              const vFan = c * 0.54 - 0.14;
+              const latOut = side * (0.40 + flutter);
+              let dx = -f.fx * Math.cos(vFan) - f.ux * Math.sin(vFan) + f.lx * latOut;
+              let dy = -f.fy * Math.cos(vFan) - f.uy * Math.sin(vFan) + f.ly * latOut;
+              let dz = -f.fz * Math.cos(vFan) - f.uz * Math.sin(vFan) + f.lz * latOut;
+              const inv = 1.0 / Math.max(1e-6, Math.hypot(dx, dy, dz));
+              dx *= inv; dy *= inv; dz *= inv;
+
+              const len = L * (0.36 - 0.10 * c * c);
+              anchors.push({
+                x: baseX, y: baseY, z: baseZ,
+                dx, dy, dz,
+                bx: -f.fx, by: -f.fy, bz: -f.fz, bend: 0.25,
+                nx: f.ux, ny: f.uy, nz: f.uz,
+                tx: f.lx * side, ty: f.ly * side, tz: f.lz * side,
+                len, baseS: 0.18,
+              });
+            }
+            fin.update(anchors, dt, t + (side > 0 ? 0.0 : 1.1), 0.92);
+          }
         }
       }
 
@@ -918,14 +1193,41 @@
         this.simTime += dt;
         this._updateSteering(dt);
         this._enforceSpineConstraints(dt);
-        this.colors.update(dt, this.simTime, this.omega, this.maxCurvature);
+        this.colors.update(dt, this.simTime, this.yawRate, this.maxCurvature);
         this._updateFins(dt);
-        this._updateEnvironment(dt);
       }
     }
 
-    class CanvasAsciiRenderer {
+    // =========================================================================
+    // Directional 3D Typography & 3-Layer Additive Phosphor Bloom Renderer
+    // Dense monospace vocabulary: /, \, :, ;, #, $, @, 8 (+ flow accents)
+    // =========================================================================
+    const BODY_PEAK_GLYPHS  = ["@", "8", "$", "@", "#"];
+    const BODY_LIT_GLYPHS   = ["8", "$", "#", "@", "8", "$"];
+    const BODY_MID_GLYPHS   = ["#", "$", "8", "#", "%", "&"];
+    const BODY_SHADE_GLYPHS = ["#", "=", "+", ";", ":", "*"];
+
+    function pickDirectionalGlyph(dx, dy, dense) {
+      const adx = Math.abs(dx);
+      const ady = Math.abs(dy);
+      if (adx + ady < 1e-5) return dense ? "#" : ":";
+      // Screen coords: +x right, +y down -> negative slope (dx*dy < 0) is '/'
+      if (ady < adx * 0.26) return dense ? "=" : "-";
+      if (adx < ady * 0.26) return dense ? "|" : ":";
+      return (dx * dy < 0.0) ? "/" : "\\";
+    }
+
+    class GlowingAsciiRenderer {
       constructor(cols, rows) {
+        this.glyphCanvas = document.createElement("canvas");
+        this.glyphCtx = this.glyphCanvas.getContext("2d");
+        this.bloomTight = document.createElement("canvas");
+        this.bloomTightCtx = this.bloomTight.getContext("2d");
+        this.bloomMid = document.createElement("canvas");
+        this.bloomMidCtx = this.bloomMid.getContext("2d");
+        this.bloomWide = document.createElement("canvas");
+        this.bloomWideCtx = this.bloomWide.getContext("2d");
+        this.supportsFilter = typeof this.bloomWideCtx.filter === "string";
         this.resize(cols, rows);
       }
 
@@ -934,27 +1236,65 @@
         this.rows = rows;
         this.size = cols * rows;
         this.density = new Float32Array(this.size);
+        this.zbuf = new Float32Array(this.size);
         this.cr = new Float32Array(this.size);
         this.cg = new Float32Array(this.size);
         this.cb = new Float32Array(this.size);
+        this.dirX = new Float32Array(this.size);
+        this.dirY = new Float32Array(this.size);
+        this.light = new Float32Array(this.size);
+        this.kind = new Uint8Array(this.size);
         this.finTag = new Int32Array(this.size);
         this.chOverride = new Array(this.size);
       }
 
+      syncCanvasBuffers(vw, vh, dpr) {
+        const gw = Math.max(1, Math.floor(vw * dpr));
+        const gh = Math.max(1, Math.floor(vh * dpr));
+        if (this.glyphCanvas.width !== gw || this.glyphCanvas.height !== gh) {
+          this.glyphCanvas.width = gw;
+          this.glyphCanvas.height = gh;
+        }
+        const tw = Math.max(64, Math.floor(vw * 0.55));
+        const th = Math.max(64, Math.floor(vh * 0.55));
+        if (this.bloomTight.width !== tw || this.bloomTight.height !== th) {
+          this.bloomTight.width = tw;
+          this.bloomTight.height = th;
+        }
+        const mw = Math.max(64, Math.floor(vw * 0.35));
+        const mh = Math.max(64, Math.floor(vh * 0.35));
+        if (this.bloomMid.width !== mw || this.bloomMid.height !== mh) {
+          this.bloomMid.width = mw;
+          this.bloomMid.height = mh;
+        }
+        const ww = Math.max(48, Math.floor(vw * 0.20));
+        const wh = Math.max(48, Math.floor(vh * 0.20));
+        if (this.bloomWide.width !== ww || this.bloomWide.height !== wh) {
+          this.bloomWide.width = ww;
+          this.bloomWide.height = wh;
+        }
+      }
+
       _clear() {
         this.density.fill(0);
+        this.zbuf.fill(-1e9);
         this.cr.fill(0);
         this.cg.fill(0);
         this.cb.fill(0);
+        this.dirX.fill(0);
+        this.dirY.fill(0);
+        this.light.fill(0);
+        this.kind.fill(0);
         this.finTag.fill(-1);
         this.chOverride.fill(null);
       }
 
       _rasterizeFinTriangle(
-        x0, y0, u0, v0, s0,
-        x1, y1, u1, v1, s1,
-        x2, y2, u2, v2, s2,
-        fin, tagId, stripI, segJ, simTime, colors, overBodySoft
+        x0, y0, z0, u0, v0, s0,
+        x1, y1, z1, u1, v1, s1,
+        x2, y2, z2, u2, v2, s2,
+        flowDx, flowDy,
+        fin, tagId, stripI, segJ, simTime, colors, rgbTmp
       ) {
         const cols = this.cols, rows = this.rows;
         let minX = Math.floor(Math.min(x0, x1, x2));
@@ -982,15 +1322,17 @@
         let w0Row = ((y1 - y2) * (pxStart - x2) + (x2 - x1) * (pyStart - y2)) * invDenom;
         let w1Row = ((y2 - y0) * (pxStart - x2) + (x0 - x2) * (pyStart - y2)) * invDenom;
 
-        const { density, cr, cg, cb, finTag, chOverride } = this;
+        const { density, zbuf, cr, cg, cb, dirX, dirY, light, kind, finTag, chOverride } = this;
         const finId = fin.finId;
         const rayFreq = fin.rayCountVisual * TAU;
         const baseDens = fin.rayDensity;
         const translucency = fin.translucency;
         const tipGlow = fin.tipGlow;
-        const tPhase = simTime * 3.4 + finId * 1.3;
-        const lut = colors.lut;
-        const lutSize = colors.lutSize;
+        const scallopFreq = fin.scallopFreq;
+        const scallopAmp = fin.scallopAmp;
+        const cyanStart = fin.cyanStart;
+        const isPec = fin.isPectoral;
+        const tPhase = simTime * 2.6 + finId * 1.4;
 
         for (let y = minY; y <= maxY; y++) {
           let w0 = w0Row, w1 = w1Row;
@@ -1003,30 +1345,42 @@
               if (u < 0.0) u = 0.0; else if (u > 1.0) u = 1.0;
               if (v < 0.0) v = 0.0;
 
-              const edgeLim = 0.95 + 0.044 * Math.sin(u * 16.0 + tPhase * 0.45);
+              // Layered scalloped organic edge (delicate fluttering veil tips!)
+              const edgeLim = 0.945 +
+                scallopAmp * Math.sin(u * scallopFreq + tPhase * 0.42) +
+                (scallopAmp * 0.45) * Math.cos(u * (scallopFreq * 2.15) - tPhase * 0.65);
+
               if (v < edgeLim) {
                 let edgeFade = 1.0;
-                if (v > edgeLim - 0.30) {
-                  edgeFade = (edgeLim - v) / 0.30;
+                if (v > edgeLim - 0.22) {
+                  edgeFade = (edgeLim - v) / 0.22;
                   edgeFade = edgeFade * edgeFade * (3.0 - 2.0 * edgeFade);
                 }
 
+                // Crisp radiating fin ray veins + 3D pleated silk fold highlights
                 const rayC = 0.5 + 0.5 * Math.cos(u * rayFreq);
-                const rayRib = (rayC * rayC) * (0.45 + 0.55 * rayC);
-                const pleat = 0.5 + 0.5 * Math.sin(u * 10.5 + v * 4.8 - tPhase);
-                const radialBody = 1.0 - 0.55 * Math.pow(v, 0.88);
-                let alpha = baseDens * edgeFade * (0.28 * radialBody + 0.48 * rayRib + 0.24 * pleat * radialBody);
+                const rayRib = (rayC * rayC) * (0.30 + 0.70 * rayC);
+                const pleat = 0.5 + 0.5 * Math.sin(u * 14.0 + v * 5.8 - tPhase);
+                const radialBody = 1.0 - 0.44 * Math.pow(v, 0.84);
 
+                let alpha = baseDens * edgeFade * (0.22 * radialBody + 0.56 * rayRib + 0.22 * pleat * radialBody);
+
+                // Luminous electric cyan outer rim band
                 let rimBand = 0.0;
                 if (v > 0.66) {
                   const rimU = (v - 0.66) / Math.max(0.05, edgeLim - 0.66);
                   rimBand = Math.sin(rimU * Math.PI) * tipGlow;
-                  alpha += rimBand * 0.18 * edgeFade;
+                  alpha += rimBand * 0.30 * edgeFade;
                 }
 
-                if (alpha > 0.042) {
+                if (alpha > 0.052) {
                   const idx = rowOff + x;
+                  const z = w0 * z0 + w1 * z1 + w2 * z2;
                   const prevTag = finTag[idx];
+
+                  if (prevTag === -2 && z < zbuf[idx] - 0.14) {
+                    w0 += dw0dx; w1 += dw1dx; continue;
+                  }
 
                   let sameLocal = false;
                   if (prevTag >= 0) {
@@ -1043,44 +1397,49 @@
 
                   if (!sameLocal || alpha > density[idx]) {
                     const s = w0 * s0 + w1 * s1 + w2 * s2;
-                    const lIdx = Math.floor(clamp(s, 0.0, 1.0) * lutSize);
-                    const [hBase, hTip, sat, val, waveShim] = lut[lIdx];
+                    colors.sampleFinRgb(v, rayRib, pleat, rimBand, s, cyanStart, rgbTmp);
+                    const r = rgbTmp[0], g = rgbTmp[1], b = rgbTmp[2];
 
-                    const tipMix = clamp(v * 0.94 + rimBand * 0.45, 0.0, 1.0);
-                    const diffH = (((hTip - hBase + 0.5) % 1.0) + 1.0) % 1.0 - 0.5;
-                    const h = (((hBase + diffH * tipMix + (pleat - 0.5) * 0.045 + rayRib * 0.025) % 1.0) + 1.0) % 1.0;
-
-                    const shine = clamp(waveShim * (0.50 + 0.50 * pleat) + rimBand * 0.55 + rayRib * 0.16, 0.0, 1.0);
-                    const sCol = clamp(sat * (1.0 - 0.34 * shine), 0.14, 1.0);
-                    const vCol = clamp(
-                      val * (0.58 + 0.28 * edgeFade + 0.26 * rayRib + 0.16 * pleat) + 0.28 * shine,
-                      0.22, 1.0
-                    );
-                    const [r, g, b] = hsvToRgb(h, sCol, vCol);
-
+                    const cellKind = rimBand > 0.24 ? 3 : (rayRib > 0.45 ? 2 : 1);
                     const oldD = density[idx];
+
                     if (oldD <= 0.0 || prevTag === -1 || sameLocal) {
                       density[idx] = alpha;
+                      zbuf[idx] = z;
                       cr[idx] = r; cg[idx] = g; cb[idx] = b;
+                      dirX[idx] = flowDx; dirY[idx] = flowDy;
+                      light[idx] = clamp(0.32 + 0.44 * rayRib + 0.24 * pleat + 0.30 * rimBand, 0.0, 1.0);
+                      kind[idx] = cellKind;
                       finTag[idx] = tagId;
                       chOverride[idx] = null;
-                    } else if (overBodySoft && prevTag === -2) {
-                      const veilMix = clamp(alpha * 0.42, 0.0, 0.45);
-                      cr[idx] = cr[idx] * (1.0 - veilMix) + r * veilMix;
-                      cg[idx] = cg[idx] * (1.0 - veilMix) + g * veilMix;
-                      cb[idx] = cb[idx] * (1.0 - veilMix) + b * veilMix;
-                      density[idx] = Math.min(1.0, oldD + alpha * 0.10);
+                    } else if (prevTag === -2) {
+                      const veilMix = clamp(alpha * (isPec ? 0.58 : 0.46), 0.0, 0.62);
+                      cr[idx] = Math.min(255, cr[idx] * (1.0 - veilMix * 0.50) + r * veilMix);
+                      cg[idx] = Math.min(255, cg[idx] * (1.0 - veilMix * 0.50) + g * veilMix);
+                      cb[idx] = Math.min(255, cb[idx] * (1.0 - veilMix * 0.50) + b * veilMix);
+                      density[idx] = Math.min(1.0, oldD + alpha * 0.14);
+                      if (isPec && rayRib > 0.58 && chOverride[idx] === null) {
+                        dirX[idx] = flowDx; dirY[idx] = flowDy;
+                        kind[idx] = 2;
+                      }
                     } else {
+                      // Luminous translucent fin fold overlap
                       const added = alpha * translucency;
-                      const newD = Math.min(0.92, oldD + added * (1.0 - oldD * 0.48));
-                      const wNew = added / Math.max(1e-4, oldD + added);
+                      const newD = Math.min(0.98, oldD + added * (1.0 - oldD * 0.40));
+                      const frontBoost = z > zbuf[idx] ? 1.22 : 0.84;
+                      const wNew = (added * frontBoost) / Math.max(1e-4, oldD + added * frontBoost);
                       const wOld = 1.0 - wNew;
                       density[idx] = newD;
-                      cr[idx] = Math.min(255.0, cr[idx] * wOld + r * wNew + r * 0.12 * added);
-                      cg[idx] = Math.min(255.0, cg[idx] * wOld + g * wNew + g * 0.12 * added);
-                      cb[idx] = Math.min(255.0, cb[idx] * wOld + b * wNew + b * 0.12 * added);
+                      if (z > zbuf[idx]) {
+                        zbuf[idx] = z;
+                        dirX[idx] = flowDx; dirY[idx] = flowDy;
+                        kind[idx] = cellKind;
+                      }
+                      cr[idx] = Math.min(255.0, cr[idx] * wOld + r * wNew + r * 0.20 * added);
+                      cg[idx] = Math.min(255.0, cg[idx] * wOld + g * wNew + g * 0.20 * added);
+                      cb[idx] = Math.min(255.0, cb[idx] * wOld + b * wNew + b * 0.20 * added);
+                      light[idx] = Math.min(1.0, Math.max(light[idx], 0.36 + 0.46 * rayRib + 0.28 * rimBand) + 0.12);
                       finTag[idx] = tagId;
-                      chOverride[idx] = null;
                     }
                   }
                 }
@@ -1094,7 +1453,7 @@
         }
       }
 
-      _drawFin(fin, simTime, colors, overBodySoft = false) {
+      _drawFin(fin, simTime, colors, cellAspect, rgbTmp) {
         const mCnt = fin.numRays, kCnt = fin.numSegs;
         const invM = 1.0 / Math.max(1, mCnt - 1);
         const invK = 1.0 / Math.max(1, kCnt - 1);
@@ -1102,219 +1461,295 @@
 
         for (let m = 0; m < mCnt - 1; m++) {
           const u0 = m * invM, u1 = (m + 1) * invM;
-          const rx0 = fin.px[m], ry0 = fin.py[m], rs0 = fin.ps[m];
-          const rx1 = fin.px[m + 1], ry1 = fin.py[m + 1], rs1 = fin.ps[m + 1];
+          const rx0 = fin.px[m], ry0 = fin.py[m], rz0 = fin.pz[m], rs0 = fin.ps[m];
+          const rx1 = fin.px[m + 1], ry1 = fin.py[m + 1], rz1 = fin.pz[m + 1], rs1 = fin.ps[m + 1];
 
           for (let k = 0; k < kCnt - 1; k++) {
             const v0 = k * invK, v1 = (k + 1) * invK;
-            const ax = rx0[k] * 2.0, ay = ry0[k];
-            const bx = rx1[k] * 2.0, by = ry1[k];
-            const cx = rx1[k + 1] * 2.0, cy = ry1[k + 1];
-            const dx = rx0[k + 1] * 2.0, dy = ry0[k + 1];
+            const ax = rx0[k] * cellAspect,     ay = ry0[k],     az = rz0[k];
+            const bx = rx1[k] * cellAspect,     by = ry1[k],     bz = rz1[k];
+            const cx = rx1[k + 1] * cellAspect, cy = ry1[k + 1], cz = rz1[k + 1];
+            const dx = rx0[k + 1] * cellAspect, dy = ry0[k + 1], dz = rz0[k + 1];
+
+            const flowDx = ((dx - ax) + (cx - bx)) * 0.5 / cellAspect;
+            const flowDy = ((dy - ay) + (cy - by)) * 0.5;
             const tag = baseTag + m * 100 + k;
 
             this._rasterizeFinTriangle(
-              ax, ay, u0, v0, rs0[k],
-              bx, by, u1, v0, rs1[k],
-              cx, cy, u1, v1, rs1[k + 1],
-              fin, tag, m, k, simTime, colors, overBodySoft
+              ax, ay, az, u0, v0, rs0[k],
+              bx, by, bz, u1, v0, rs1[k],
+              cx, cy, cz, u1, v1, rs1[k + 1],
+              flowDx, flowDy,
+              fin, tag, m, k, simTime, colors, rgbTmp
             );
             this._rasterizeFinTriangle(
-              ax, ay, u0, v0, rs0[k],
-              cx, cy, u1, v1, rs1[k + 1],
-              dx, dy, u0, v1, rs0[k + 1],
-              fin, tag, m, k, simTime, colors, overBodySoft
+              ax, ay, az, u0, v0, rs0[k],
+              cx, cy, cz, u1, v1, rs1[k + 1],
+              dx, dy, dz, u0, v1, rs0[k + 1],
+              flowDx, flowDy,
+              fin, tag, m, k, simTime, colors, rgbTmp
             );
           }
         }
       }
 
-      _drawBody(sim) {
+      _drawBody(sim, cellAspect, rgbTmp) {
         const cols = this.cols, rows = this.rows;
         const L = sim.bodyLen;
-        const nSub = 28;
+        const nSub = 40;
+        const invAspect = 1.0 / cellAspect;
 
         const ptsX = new Float64Array(nSub);
         const ptsY = new Float64Array(nSub);
+        const ptsZ = new Float64Array(nSub);
         const ptsT = new Float64Array(nSub);
-        const ptsR = new Float64Array(nSub);
-        const ptsC = new Float64Array(nSub);
+        const ptsUp = new Float64Array(nSub);
+        const ptsDn = new Float64Array(nSub);
+        const ptsLat = new Float64Array(nSub);
+        const ptsYaw = new Float64Array(nSub);
+
         for (let i = 0; i < nSub; i++) {
           const t = i / (nSub - 1);
-          const [x, y, , curv] = sim.sampleSpine(t);
-          ptsX[i] = x; ptsY[i] = y; ptsT[i] = t;
-          ptsR[i] = bodyHalfWidth(t, L);
-          ptsC[i] = Math.abs(curv);
+          const [x, y, z, yaw, pitch] = sim.sampleSpine(t);
+          const [hUp, hDn, hLat, snoutLift] = bettaBodyProfile(t, L);
+          const f = sim._spineFrame(yaw, pitch);
+          ptsX[i] = x - f.ux * snoutLift;
+          ptsY[i] = y - f.uy * snoutLift;
+          ptsZ[i] = z - f.uz * snoutLift;
+          ptsT[i] = t;
+          ptsUp[i] = hUp;
+          ptsDn[i] = hDn;
+          ptsLat[i] = hLat;
+          ptsYaw[i] = yaw;
         }
 
-        const covered = new Map();
+        const { density, zbuf, cr, cg, cb, dirX, dirY, light, kind, finTag, chOverride } = this;
+        const colors = sim.colors;
+        const tNow = sim.simTime;
+
+        // Warm sculptural 3D key light from upper-front-viewer side
+        const lx = 0.16, ly = -0.66, lz = 0.73;
+
         for (let i = 0; i < nSub - 1; i++) {
-          const ax = ptsX[i], ay = ptsY[i];
-          const bx = ptsX[i + 1], by = ptsY[i + 1];
-          const ra = ptsR[i], rb = ptsR[i + 1];
+          const ax = ptsX[i], ay = ptsY[i], az = ptsZ[i];
+          const bx = ptsX[i + 1], by = ptsY[i + 1], bz = ptsZ[i + 1];
           const ta = ptsT[i], tb = ptsT[i + 1];
-          const ca = ptsC[i], cbC = ptsC[i + 1];
+          const upA = ptsUp[i], upB = ptsUp[i + 1];
+          const dnA = ptsDn[i], dnB = ptsDn[i + 1];
+          const latA = ptsLat[i], latB = ptsLat[i + 1];
 
-          const pad = Math.max(ra, rb) + 0.65;
-          const minX = Math.max(0, Math.floor((Math.min(ax, bx) - pad) * 2.0));
-          const maxX = Math.min(cols - 1, Math.floor((Math.max(ax, bx) + pad) * 2.0));
-          const minY = Math.max(0, Math.floor(Math.min(ay, by) - pad));
-          const maxY = Math.min(rows - 1, Math.floor(Math.max(ay, by) + pad));
+          const maxR = Math.max(upA, upB, dnA, dnB, latA, latB) + 0.55;
+          const minX = Math.max(0, Math.floor((Math.min(ax, bx) - maxR) * cellAspect));
+          const maxX = Math.min(cols - 1, Math.floor((Math.max(ax, bx) + maxR) * cellAspect));
+          const minY = Math.max(0, Math.floor(Math.min(ay, by) - maxR));
+          const maxY = Math.min(rows - 1, Math.floor(Math.max(ay, by) + maxR));
 
-          const abx = bx - ax, aby = by - ay;
-          const abLen2 = abx * abx + aby * aby;
-          const invAb2 = abLen2 > 1e-8 ? 1.0 / abLen2 : 0.0;
+          const abx = bx - ax, aby = by - ay, abz = bz - az;
+          const ab2 = abx * abx + aby * aby;
+          const invAb2 = ab2 > 1e-6 ? 1.0 / ab2 : 0.0;
+
+          const tLen = Math.hypot(abx, aby);
+          const tanX = tLen > 1e-5 ? abx / tLen : 1.0;
+          const tanY = tLen > 1e-5 ? aby / tLen : 0.0;
 
           for (let y = minY; y <= maxY; y++) {
             const wy = y + 0.5;
             const rowOff = y * cols;
             for (let x = minX; x <= maxX; x++) {
-              const wx = (x + 0.5) * 0.5;
-              const u = clamp(((wx - ax) * abx + (wy - ay) * aby) * invAb2, 0.0, 1.0);
+              const wx = (x + 0.5) * invAspect;
+              const u = invAb2 > 0.0 ? clamp(((wx - ax) * abx + (wy - ay) * aby) * invAb2, 0.0, 1.0) : 0.5;
               const px = ax + abx * u;
               const py = ay + aby * u;
-              const rad = Math.max(0.18, ra + (rb - ra) * u);
-              const dx = wx - px, dy = wy - py;
-              const dNorm = Math.hypot(dx, dy) / rad;
-              if (dNorm < 1.18) {
+              const pz = az + abz * u;
+
+              const tBody = ta + (tb - ta) * u;
+              const hUp = Math.max(0.24, upA + (upB - upA) * u);
+              const hDn = Math.max(0.24, dnA + (dnB - dnA) * u);
+              const hLat = Math.max(0.20, latA + (latB - latA) * u);
+
+              const dx = wx - px;
+              const dy = wy - py;
+
+              const ryRad = dy < 0 ? hUp : hDn;
+              const segYaw = ptsYaw[i];
+              const rxRad = Math.max(hLat, Math.abs(Math.sin(segYaw)) * hLat + 0.25 * (hUp + hDn) * 0.5);
+
+              const dVert = dy / ryRad;
+              const dHoriz = dx / Math.max(rxRad, ryRad * 0.70);
+              const dNorm = Math.hypot(dVert, dHoriz * (Math.abs(abx) < 0.08 ? 1.0 : 0.56));
+
+              if (dNorm < 1.12) {
+                const edgeCov = dNorm >= 1.0 ? clamp((1.12 - dNorm) / 0.12, 0.0, 1.0) : 1.0;
+                const zSurf = Math.sqrt(Math.max(0.0, 1.0 - Math.min(1.0, dNorm * dNorm)));
+                const worldZ = pz + zSurf * hLat;
+
                 const idx = rowOff + x;
-                const prev = covered.get(idx);
-                if (!prev || dNorm < prev[0]) {
-                  const sideSign = (abx * dy - aby * dx) >= 0.0 ? 1.0 : -1.0;
-                  covered.set(idx, [dNorm, ta + (tb - ta) * u, ca + (cbC - ca) * u, sideSign]);
+                if (worldZ >= zbuf[idx] - 0.05) {
+                  const nx = dHoriz * 0.42;
+                  const ny = dVert * 0.88;
+                  const nz = Math.max(0.14, zSurf);
+                  const invN = 1.0 / Math.hypot(nx, ny, nz);
+                  const nnx = nx * invN, nny = ny * invN, nnz = nz * invN;
+
+                  const ndotl = clamp(nnx * lx + nny * ly + nnz * lz, 0.0, 1.0);
+                  const spec = Math.pow(clamp(nnx * 0.15 + nny * (-0.52) + nnz * 0.84, 0.0, 1.0), 5.0);
+                  const rim = Math.pow(1.0 - clamp(nnz, 0.0, 1.0), 1.65);
+
+                  // Shimmering overlapping scale grid texture
+                  const scaleA = Math.sin(tBody * 58.0 + dVert * 7.2 - tNow * 0.7);
+                  const scaleB = Math.cos(tBody * 46.0 - dVert * 8.0);
+                  const scaleGlint = clamp(0.5 + 0.5 * scaleA * scaleB, 0.0, 1.0);
+
+                  // Refined subtle gill plate (operculum) arc at t ≈ 0.265
+                  const gillArc = 0.265 - 0.052 * dVert * dVert;
+                  const isGillEdge = tBody > 0.20 && tBody < 0.285 && dVert > -0.52 && dVert < 0.66 && Math.abs(tBody - gillArc) < 0.011;
+                  const isGillShade = tBody > 0.21 && tBody < 0.305 && dVert > -0.48 && dVert < 0.62 && Math.abs(tBody - (gillArc + 0.018)) < 0.012;
+
+                  let shade = clamp(0.28 + 0.52 * ndotl + 0.36 * spec + 0.14 * scaleGlint, 0.10, 1.0);
+                  if (isGillEdge) shade = clamp(shade + 0.26, 0.0, 1.0);
+                  if (isGillShade) shade = clamp(shade * 0.52, 0.08, 1.0);
+
+                  const bodyD = clamp((0.54 + 0.46 * zSurf + 0.08 * scaleGlint) * edgeCov, 0.0, 1.0);
+                  const sProp = tBody * 0.52;
+
+                  colors.sampleBodyRgb(tBody, dVert, shade, rim, scaleGlint, sProp, rgbTmp);
+                  const r = rgbTmp[0], g = rgbTmp[1], b = rgbTmp[2];
+
+                  if (edgeCov >= 0.96 || density[idx] <= 0.0) {
+                    density[idx] = bodyD;
+                    zbuf[idx] = worldZ;
+                    cr[idx] = r; cg[idx] = g; cb[idx] = b;
+                    dirX[idx] = tanX; dirY[idx] = tanY;
+                    light[idx] = shade;
+                    kind[idx] = 4;
+                    finTag[idx] = -2;
+                    chOverride[idx] = null;
+                  } else {
+                    density[idx] = Math.max(density[idx], bodyD);
+                    zbuf[idx] = Math.max(zbuf[idx], worldZ);
+                    cr[idx] = cr[idx] * (1.0 - edgeCov) + r * edgeCov;
+                    cg[idx] = cg[idx] * (1.0 - edgeCov) + g * edgeCov;
+                    cb[idx] = cb[idx] * (1.0 - edgeCov) + b * edgeCov;
+                    dirX[idx] = tanX; dirY[idx] = tanY;
+                    light[idx] = Math.max(light[idx], shade * edgeCov);
+                    kind[idx] = 4;
+                    finTag[idx] = -2;
+                  }
                 }
               }
             }
           }
         }
 
-        const { density, cr, cg, cb, finTag, chOverride } = this;
-        const colors = sim.colors;
-        const tNow = sim.simTime;
-
-        for (const [idx, [dNorm, tBody, cBody, sideSign]] of covered.entries()) {
-          let edgeCov, z;
-          if (dNorm >= 1.0) {
-            edgeCov = clamp((1.18 - dNorm) / 0.18, 0.0, 1.0);
-            z = 0.12 * edgeCov;
-          } else {
-            edgeCov = 1.0;
-            z = Math.sqrt(Math.max(0.0, 1.0 - dNorm * dNorm));
-          }
-
-          const headMass = tBody < 0.35 ? 0.10 : 0.0;
-          const scaleShim = 0.045 * Math.sin(tBody * 44.0 - tNow * 1.2) * Math.cos(dNorm * 7.5);
-          const bodyD = clamp((0.52 + 0.46 * z + headMass + scaleShim) * edgeCov, 0.0, 1.0);
-
-          const sProp = tBody * 0.56;
-          const localShim = clamp(cBody * 3.1 * (0.45 + 0.55 * z), 0.0, 1.0);
-          const hueShift = sideSign * dNorm * 0.032 + (z - 0.5) * 0.025;
-          const valScale = 0.68 + 0.36 * z + scaleShim * 1.4;
-
-          const [r, g, b] = colors.sampleRgb(sProp, tBody * 0.28 + dNorm * 0.18, localShim, hueShift, valScale);
-
-          if (edgeCov >= 0.99 || density[idx] <= 0.0 || finTag[idx] === -1) {
-            density[idx] = bodyD;
-            cr[idx] = r; cg[idx] = g; cb[idx] = b;
-            finTag[idx] = -2;
-            chOverride[idx] = null;
-          } else {
-            density[idx] = Math.max(density[idx], bodyD);
-            cr[idx] = cr[idx] * (1.0 - edgeCov) + r * edgeCov;
-            cg[idx] = cg[idx] * (1.0 - edgeCov) + g * edgeCov;
-            cb[idx] = cb[idx] * (1.0 - edgeCov) + b * edgeCov;
-            finTag[idx] = -2;
-            chOverride[idx] = null;
-          }
-        }
-
-        const [hx, hy, hang] = sim.sampleSpine(0.13);
-        const hw = bodyHalfWidth(0.13, L);
-        if (hw >= 0.60) {
-          const eyeOff = hw * 0.58;
+        // Crisp sculptural Betta profile eye (golden iris ring + bright specular pupil)
+        const [ex0, ey0, ez0, eYaw, ePitch] = sim.sampleSpine(0.13);
+        const ef = sim._spineFrame(eYaw, ePitch);
+        const [eUp, , eLat, eLift] = bettaBodyProfile(0.13, L);
+        if (eUp >= 0.65) {
           for (const side of [-1.0, 1.0]) {
-            const eAng = hang + side * (Math.PI * 0.5);
-            const ex = Math.floor((hx + Math.cos(eAng) * eyeOff) * 2.0);
-            const ey = Math.floor(hy + Math.sin(eAng) * eyeOff);
-            if (ex >= 0 && ex < cols && ey >= 0 && ey < rows) {
-              const eIdx = ey * cols + ex;
-              chOverride[eIdx] = "o";
-              density[eIdx] = 0.96;
-              cr[eIdx] = 255; cg[eIdx] = 248; cb[eIdx] = 225;
+            const sideFacingZ = ef.lz * side;
+            if (sideFacingZ < 0.24) continue;
+            const wx = ex0 + ef.ux * (eUp * 0.22 - eLift) + ef.lx * (side * eLat * 0.78);
+            const wy = ey0 + ef.uy * (eUp * 0.22 - eLift) + ef.ly * (side * eLat * 0.78);
+            const wz = ez0 + ef.uz * (eUp * 0.22 - eLift) + ef.lz * (side * eLat * 0.96);
+            const gx = Math.round(wx * cellAspect);
+            const gy = Math.round(wy);
+            if (gx >= 2 && gx < cols - 2 && gy >= 2 && gy < rows - 2) {
+              // Dark high-contrast eye socket ring
+              for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) {
+                const rIdx = (gy + oy) * cols + (gx + ox);
+                const isCard = (ox === 0 || oy === 0);
+                cr[rIdx] *= isCard ? 0.25 : 0.68;
+                cg[rIdx] *= isCard ? 0.25 : 0.68;
+                cb[rIdx] *= isCard ? 0.25 : 0.68;
+                if (isCard) {
+                  chOverride[rIdx] = ":";
+                  kind[rIdx] = 5;
+                }
+              }
+              const idx = gy * cols + gx;
+              chOverride[idx] = "@";
+              density[idx] = 1.0;
+              zbuf[idx] = wz + 0.8;
+              light[idx] = 1.0;
+              kind[idx] = 5;
+              cr[idx] = 255; cg[idx] = 246; cb[idx] = 198;
             }
           }
         }
       }
 
-      _drawMotes(sim) {
-        const cols = this.cols, rows = this.rows;
-        const t = sim.simTime;
-        for (const m of sim.motes) {
-          const cx = Math.floor(m.x * 2.0);
-          const cy = Math.floor(m.y);
-          if (cx >= 0 && cx < cols && cy >= 0 && cy < rows) {
-            const idx = cy * cols + cx;
-            if (this.density[idx] <= 0.0) {
-              const tw = 0.55 + 0.45 * Math.sin(t * 1.7 + m.phase);
-              const br = m.brightness * tw;
-              this.density[idx] = 0.08;
-              this.chOverride[idx] = br < 0.65 ? "." : ",";
-              this.cr[idx] = 26 + 36 * br;
-              this.cg[idx] = 48 + 54 * br;
-              this.cb[idx] = 74 + 78 * br;
-            }
-          }
+      _chooseGlyph(idx, x, y) {
+        const ov = this.chOverride[idx];
+        if (ov !== null) return ov;
+
+        const k = this.kind[idx];
+        const d = this.density[idx];
+        const L = this.light[idx];
+        const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+
+        if (k === 4) {
+          // 3D Sculpted Metallic Body: dense @, 8, $, # highlights & sleek contour edges
+          if (d < 0.34) return pickDirectionalGlyph(this.dirX[idx], this.dirY[idx], false);
+          if (L > 0.80) return BODY_PEAK_GLYPHS[h % BODY_PEAK_GLYPHS.length];
+          if (L > 0.60) return BODY_LIT_GLYPHS[h % BODY_LIT_GLYPHS.length];
+          if (L > 0.38) return BODY_MID_GLYPHS[h % BODY_MID_GLYPHS.length];
+          if (L > 0.22) return BODY_SHADE_GLYPHS[h % BODY_SHADE_GLYPHS.length];
+          return (h & 1) ? ";" : ":";
         }
+
+        // Flowing translucent fins: directional /, \, |, -, :, ; with dense #, $, 8, @ folds
+        const slash = pickDirectionalGlyph(this.dirX[idx], this.dirY[idx], d > 0.56);
+
+        if (k === 3) {
+          // Glowing electric cyan outer rim & lacy edge
+          if (d > 0.60) return (h % 3 === 0) ? slash : (h % 3 === 1 ? "$" : "#");
+          if (d > 0.32) return (h % 2 === 0) ? slash : ";";
+          return (h % 3 === 0) ? ":" : (h % 3 === 1 ? ";" : ".");
+        }
+
+        if (k === 2) {
+          // Prominent radiating fin ray ribs
+          if (d > 0.78) return (h % 4 === 0) ? "8" : (h % 4 === 1 ? "#" : (h % 4 === 2 ? "$" : slash));
+          if (d > 0.52) return (h % 3 === 0) ? "#" : slash;
+          if (d > 0.28) return (h % 3 === 0) ? ";" : slash;
+          return (h % 2 === 0) ? ":" : slash;
+        }
+
+        // Translucent gossamer fin membrane between rays
+        if (d > 0.64) return (h % 3 === 0) ? "#" : slash;
+        if (d > 0.38) return (h % 3 === 0) ? slash : (h % 3 === 1 ? ";" : ":");
+        if (d > 0.16) return (h % 2 === 0) ? ":" : ";";
+        return (h % 3 === 0) ? "." : ":";
       }
 
-      _drawBubbles(sim, bg) {
-        const cols = this.cols, rows = this.rows;
-        for (const b of sim.bubbles) {
-          const cx = Math.floor(b.x * 2.0);
-          const cy = Math.floor(b.y);
-          if (cx < 0 || cx >= cols || cy < 0 || cy >= rows) continue;
-          const idx = cy * cols + cx;
-          if (this.density[idx] > 0.04) continue;
-
-          const lifeFrac = b.age / b.maxAge;
-          const fade =
-            Math.sin(Math.min(1.0, lifeFrac * 5.0) * Math.PI * 0.5) *
-            (1.0 - smoothstep(0.58, 1.0, lifeFrac));
-          if (fade <= 0.08) continue;
-
-          const [rh, gh, bh] = hsvToRgb(b.hue, 0.32, 0.90);
-          const rr = clamp((72 + 0.36 * rh) * fade + bg.r * (1.0 - fade), 0, 255);
-          const gg = clamp((120 + 0.32 * gh) * fade + bg.g * (1.0 - fade), 0, 255);
-          const bb = clamp((158 + 0.27 * bh) * fade + bg.b * (1.0 - fade), 0, 255);
-
-          let ch;
-          if (b.kind === 2 && lifeFrac < 0.50) ch = "o";
-          else if (b.kind >= 1 && lifeFrac < 0.78) ch = "°";
-          else ch = ".";
-
-          this.chOverride[idx] = ch;
-          this.density[idx] = 0.14;
-          this.cr[idx] = rr; this.cg[idx] = gg; this.cb[idx] = bb;
-        }
-      }
-
-      renderToCanvas(ctx, sim, bg, cellW, cellH, padX, padY) {
+      renderToCanvas(ctx, sim, bg, glowCfg, fontSize, cellW, cellH, padX, padY, vw, vh, dpr) {
         this._clear();
+        const cellAspect = cellH / cellW;
+        const rgbTmp = [0, 0, 0];
 
-        this._drawMotes(sim);
-        this._drawFin(sim.finPecL, sim.simTime, sim.colors, false);
-        this._drawFin(sim.finPecR, sim.simTime, sim.colors, false);
-        this._drawFin(sim.finAnal, sim.simTime, sim.colors, false);
-        this._drawFin(sim.finCaudal, sim.simTime, sim.colors, false);
-        this._drawBody(sim);
-        this._drawFin(sim.finDorsal, sim.simTime, sim.colors, true);
-        this._drawBubbles(sim, bg);
+        // 3D depth-sorted rasterization
+        this._drawBody(sim, cellAspect, rgbTmp);
+        this._drawFin(sim.finCaudal,  sim.simTime, sim.colors, cellAspect, rgbTmp);
+        this._drawFin(sim.finAnal,    sim.simTime, sim.colors, cellAspect, rgbTmp);
+        this._drawFin(sim.finDorsal,  sim.simTime, sim.colors, cellAspect, rgbTmp);
+        this._drawFin(sim.finPelvicL, sim.simTime, sim.colors, cellAspect, rgbTmp);
+        this._drawFin(sim.finPelvicR, sim.simTime, sim.colors, cellAspect, rgbTmp);
+        this._drawFin(sim.finPecL,    sim.simTime, sim.colors, cellAspect, rgbTmp);
+        this._drawFin(sim.finPecR,    sim.simTime, sim.colors, cellAspect, rgbTmp);
 
-        ctx.fillStyle = bg.css;
-        ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+        // Step 1: Crisp razor-sharp glyphs on offscreen full-DPR canvas
+        this.syncCanvasBuffers(vw, vh, dpr);
+        const gCtx = this.glyphCtx;
+        gCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        gCtx.clearRect(0, 0, vw, vh);
+        gCtx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace`;
+        gCtx.textBaseline = "top";
 
         const cols = this.cols, rows = this.rows;
         const { density, cr, cg, cb, chOverride } = this;
+        const boost = glowCfg.coreBoost;
+        let lastStyle = "";
 
         for (let y = 0; y < rows; y++) {
           const rowOff = y * cols;
@@ -1322,69 +1757,127 @@
           for (let x = 0; x < cols; x++) {
             const idx = rowOff + x;
             const d = density[idx];
-            const ov = chOverride[idx];
-            if (d <= 0.045 && ov === null) continue;
+            if (d <= 0.052 && chOverride[idx] === null) continue;
 
-            let ch;
-            if (ov !== null) {
-              ch = ov;
-            } else {
-              const rIdx = Math.min(RAMP_LAST, Math.floor(d * RAMP_LAST + 0.5));
-              if (rIdx <= 0) continue;
-              ch = DENSITY_RAMP[rIdx];
+            const ch = this._chooseGlyph(idx, x, y);
+            const ri = Math.min(255, Math.max(0, (cr[idx] * boost) | 0));
+            const gi = Math.min(255, Math.max(0, (cg[idx] * boost) | 0));
+            const bi = Math.min(255, Math.max(0, (cb[idx] * boost) | 0));
+            const style = `rgb(${ri & 254},${gi & 254},${bi & 254})`;
+            if (style !== lastStyle) {
+              gCtx.fillStyle = style;
+              lastStyle = style;
             }
+            gCtx.fillText(ch, padX + x * cellW, py);
+          }
+        }
 
-            const ri = Math.max(0, Math.min(255, cr[idx] | 0));
-            const gi = Math.max(0, Math.min(255, cg[idx] | 0));
-            const bi = Math.max(0, Math.min(255, cb[idx] | 0));
-            ctx.fillStyle = `rgb(${ri},${gi},${bi})`;
-            ctx.fillText(ch, padX + x * cellW, py);
+        // Step 2: Clean pitch-black dark void background
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1.0;
+        ctx.fillStyle = bg.css;
+        ctx.fillRect(0, 0, vw, vh);
+
+        // Step 3: 3-Layer Additive Phosphor Bloom (wide luminescence + mid halo + tight neon core)
+        if (glowCfg.wide > 0.0) {
+          const wCtx = this.bloomWideCtx;
+          const ww = this.bloomWide.width, wh = this.bloomWide.height;
+          wCtx.clearRect(0, 0, ww, wh);
+          if (this.supportsFilter) wCtx.filter = "blur(9px) brightness(1.45) saturate(1.25)";
+          wCtx.drawImage(this.glyphCanvas, 0, 0, ww, wh);
+          if (this.supportsFilter) wCtx.filter = "none";
+
+          const mCtx = this.bloomMidCtx;
+          const mw = this.bloomMid.width, mh = this.bloomMid.height;
+          mCtx.clearRect(0, 0, mw, mh);
+          if (this.supportsFilter) mCtx.filter = "blur(4px) brightness(1.30) saturate(1.18)";
+          mCtx.drawImage(this.glyphCanvas, 0, 0, mw, mh);
+          if (this.supportsFilter) mCtx.filter = "none";
+
+          const tCtx = this.bloomTightCtx;
+          const tw = this.bloomTight.width, th = this.bloomTight.height;
+          tCtx.clearRect(0, 0, tw, th);
+          if (this.supportsFilter) tCtx.filter = "blur(1.6px) brightness(1.15)";
+          tCtx.drawImage(this.glyphCanvas, 0, 0, tw, th);
+          if (this.supportsFilter) tCtx.filter = "none";
+
+          ctx.globalCompositeOperation = "lighter";
+          ctx.imageSmoothingEnabled = true;
+
+          ctx.globalAlpha = glowCfg.wide;
+          ctx.drawImage(this.bloomWide, 0, 0, vw, vh);
+
+          ctx.globalAlpha = glowCfg.mid;
+          ctx.drawImage(this.bloomMid, 0, 0, vw, vh);
+
+          ctx.globalAlpha = glowCfg.tight;
+          ctx.drawImage(this.bloomTight, 0, 0, vw, vh);
+        }
+
+        // Step 4: Razor-sharp high-contrast glowing monospace text on top
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1.0;
+        ctx.drawImage(this.glyphCanvas, 0, 0, vw, vh);
+
+        // Optional subtle CRT terminal scanline overlay
+        if (glowCfg.crt) {
+          ctx.fillStyle = "rgba(0, 0, 0, 0.24)";
+          for (let sy = 0; sy < vh; sy += 3) {
+            ctx.fillRect(0, sy, vw, 1);
           }
         }
       }
     }
 
     // =========================================================================
-    // Fullscreen Responsive Viewport & Controls
+    // Fullscreen Responsive Viewport & Minimalist Controls
     // =========================================================================
     const canvas = document.getElementById("bettaCanvas");
     const ctx = canvas.getContext("2d", { alpha: false });
-    const colorDot = document.getElementById("colorDot");
+    const colorSwatch = document.getElementById("colorSwatch");
     const paletteLabel = document.getElementById("paletteLabel");
     const gridInfo = document.getElementById("gridInfo");
     const hud = document.getElementById("hud");
     const hint = document.getElementById("hint");
     const btnTurn = document.getElementById("btnTurn");
+    const btnPalette = document.getElementById("btnPalette");
+    const btnGlow = document.getElementById("btnGlow");
     const btnBg = document.getElementById("btnBg");
     const btnPause = document.getElementById("btnPause");
     const btnFs = document.getElementById("btnFs");
 
-    let bgMode = "navy";
+    let bgMode = "void";
+    let glowIdx = 0;
     let paused = false;
-    let fontSize = 13;
-    let cellW = 7.8;
-    let cellH = 15.6;
+    let fontSize = 9.5;
+    let cellW = 5.6;
+    let cellH = 9.6;
     let padX = 8;
     let padY = 8;
-    let cols = 120;
-    let rows = 38;
+    let vw = 1280;
+    let vh = 720;
+    let dpr = 1;
+    let cols = 224;
+    let rows = 72;
     let lastPaletteIdx = -1;
 
-    let sim = new BettaSimulation(cols * 0.5, rows);
-    let renderer = new CanvasAsciiRenderer(cols, rows);
+    const sim = new BettaSimulation3D(cols / (cellH / cellW), rows);
+    const renderer = new GlowingAsciiRenderer(cols, rows);
 
     function syncViewport() {
-      const vw = Math.max(300, window.innerWidth);
-      const vh = Math.max(260, window.innerHeight);
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      vw = Math.max(320, window.innerWidth);
+      vh = Math.max(260, window.innerHeight);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      // Keep terminal grid crisp & responsive across phones, laptops, and 4K displays
-      fontSize = vw < 560 ? 11 : (vw > 1500 ? 14 : 13);
-      cellW = fontSize * 0.60;
-      cellH = cellW * 2.0;
+      // High-density crisp monospace grid for sculptural 3D detail & delicate flowing fins
+      fontSize = vw < 560 ? 7.5 : (vw < 1024 ? 8.5 : (vw > 1600 ? 10.5 : 9.5));
+      cellW = fontSize * 0.58;
+      cellH = fontSize * 1.00;
+      const cellAspect = cellH / cellW;
 
-      const newCols = clamp(Math.floor((vw - 12) / cellW), 44, 210);
-      const newRows = clamp(Math.floor((vh - 12) / cellH), 20, 74);
+      const newCols = clamp(Math.floor((vw - 12) / cellW), 72, 260);
+      const newRows = clamp(Math.floor((vh - 12) / cellH), 34, 108);
       padX = Math.max(4, Math.floor((vw - newCols * cellW) * 0.5));
       padY = Math.max(4, Math.floor((vh - newRows * cellH) * 0.5));
 
@@ -1393,14 +1886,10 @@
       canvas.width = Math.floor(vw * dpr);
       canvas.height = Math.floor(vh * dpr);
 
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "DejaVu Sans Mono", monospace`;
-      ctx.textBaseline = "top";
-
       if (newCols !== cols || newRows !== rows) {
         cols = newCols;
         rows = newRows;
-        sim.resize(cols * 0.5, rows);
+        sim.resize(cols / cellAspect, rows);
         renderer.resize(cols, rows);
       }
       gridInfo.textContent = `${cols}×${rows}`;
@@ -1408,34 +1897,28 @@
 
     function updatePaletteUI() {
       const pIdx = sim.colors.paletteIdx;
-      const [r, g, b] = hsvToRgb(sim.colors.curHBase, sim.colors.curSat, sim.colors.curVal);
-      const rgbStr = `rgb(${r | 0},${g | 0},${b | 0})`;
-      colorDot.style.background = rgbStr;
-      colorDot.style.boxShadow = `0 0 10px ${rgbStr}`;
       if (pIdx !== lastPaletteIdx) {
-        paletteLabel.textContent = BETTA_PALETTE[pIdx].name;
+        const pal = PALETTES[pIdx];
+        paletteLabel.textContent = pal.name;
+        colorSwatch.style.background = pal.swatch;
         lastPaletteIdx = pIdx;
       }
     }
 
     function drawCurrentFrame() {
       const bg = BG_PRESETS[bgMode];
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "DejaVu Sans Mono", monospace`;
-      ctx.textBaseline = "top";
-      renderer.renderToCanvas(ctx, sim, bg, cellW, cellH, padX, padY);
+      const glowCfg = GLOW_MODES[glowIdx];
+      renderer.renderToCanvas(ctx, sim, bg, glowCfg, fontSize, cellW, cellH, padX, padY, vw, vh, dpr);
       updatePaletteUI();
     }
 
-    // Subtle HUD auto-dim after inactivity for pure art gallery viewing
     let hudTimer = null;
     function wakeHud() {
       hud.classList.remove("dimmed");
       if (hudTimer) clearTimeout(hudTimer);
-      hudTimer = setTimeout(() => hud.classList.add("dimmed"), 4500);
+      hudTimer = setTimeout(() => hud.classList.add("dimmed"), 3600);
     }
-    setTimeout(() => hint.classList.add("hidden"), 5500);
+    setTimeout(() => hint.classList.add("hidden"), 4500);
     wakeHud();
 
     btnTurn.addEventListener("click", (e) => {
@@ -1445,9 +1928,24 @@
       if (paused) drawCurrentFrame();
     });
 
+    btnPalette.addEventListener("click", (e) => {
+      e.stopPropagation();
+      sim.colors.cyclePalette();
+      wakeHud();
+      if (paused) drawCurrentFrame();
+    });
+
+    btnGlow.addEventListener("click", (e) => {
+      e.stopPropagation();
+      glowIdx = (glowIdx + 1) % GLOW_MODES.length;
+      btnGlow.textContent = `Glow: ${GLOW_MODES[glowIdx].name}`;
+      wakeHud();
+      drawCurrentFrame();
+    });
+
     btnBg.addEventListener("click", (e) => {
       e.stopPropagation();
-      bgMode = bgMode === "navy" ? "black" : "navy";
+      bgMode = bgMode === "void" ? "abyss" : "void";
       const bg = BG_PRESETS[bgMode];
       btnBg.textContent = bg.label;
       document.documentElement.style.background = bg.css;
@@ -1459,7 +1957,7 @@
     btnPause.addEventListener("click", (e) => {
       e.stopPropagation();
       paused = !paused;
-      btnPause.textContent = paused ? "再生" : "一時停止";
+      btnPause.textContent = paused ? "Play" : "Pause";
       wakeHud();
     });
 
@@ -1477,8 +1975,9 @@
       const rect = canvas.getBoundingClientRect();
       const x = e.clientX - rect.left - padX;
       const y = e.clientY - rect.top - padY;
-      const wx = clamp((x / cellW) * 0.5, 2.0, sim.worldW - 2.0);
-      const wy = clamp(y / cellH, 2.0, sim.worldH - 2.0);
+      const cellAspect = cellH / cellW;
+      const wx = clamp((x / cellW) / cellAspect, 3.0, sim.worldW - 3.0);
+      const wy = clamp(y / cellH, 3.0, sim.worldH - 3.0);
       sim.setLure(wx, wy);
       hint.classList.add("hidden");
       wakeHud();
@@ -1492,9 +1991,33 @@
         sim.triggerManualTurn();
         wakeHud();
         if (paused) drawCurrentFrame();
+      } else if (e.key === "c" || e.key === "C") {
+        sim.colors.cyclePalette();
+        wakeHud();
+        if (paused) drawCurrentFrame();
+      } else if (e.key === "g" || e.key === "G") {
+        glowIdx = (glowIdx + 1) % GLOW_MODES.length;
+        btnGlow.textContent = `Glow: ${GLOW_MODES[glowIdx].name}`;
+        wakeHud();
+        drawCurrentFrame();
+      } else if (e.key === "b" || e.key === "B") {
+        bgMode = bgMode === "void" ? "abyss" : "void";
+        const bg = BG_PRESETS[bgMode];
+        btnBg.textContent = bg.label;
+        document.documentElement.style.background = bg.css;
+        document.body.style.background = bg.css;
+        wakeHud();
+        drawCurrentFrame();
       } else if (e.key === "p" || e.key === "P") {
         paused = !paused;
-        btnPause.textContent = paused ? "再生" : "一時停止";
+        btnPause.textContent = paused ? "Play" : "Pause";
+        wakeHud();
+      } else if (e.key === "f" || e.key === "F") {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.().catch(() => {});
+        } else {
+          document.exitFullscreen?.().catch(() => {});
+        }
         wakeHud();
       }
     });
@@ -1505,7 +2028,8 @@
     });
 
     syncViewport();
-    for (let i = 0; i < 40; i++) sim.step(1.0 / 30.0);
+    // Pre-warm physics so all five silk fins are gracefully flowing on frame 1
+    for (let i = 0; i < 65; i++) sim.step(1.0 / 30.0);
     drawCurrentFrame();
 
     let lastTs = performance.now();
