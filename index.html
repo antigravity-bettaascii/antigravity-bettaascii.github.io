@@ -1,0 +1,1525 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Betta ASCII — Generative Betta Fish</title>
+  <meta name="description" content="Real-time physics & shader-style generative Betta fish ASCII art animation with turn-triggered iridescence." />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #03060f;
+      color: #dbe7ff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      touch-action: none;
+    }
+    #bettaCanvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      cursor: pointer;
+    }
+    .hud {
+      position: fixed;
+      left: 50%;
+      bottom: max(16px, env(safe-area-inset-bottom, 16px));
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(8, 14, 28, 0.72);
+      border: 1px solid rgba(140, 175, 255, 0.18);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+      font-size: 12px;
+      user-select: none;
+      max-width: calc(100vw - 24px);
+      z-index: 10;
+      transition: opacity 0.35s ease;
+    }
+    .hud.dimmed {
+      opacity: 0.32;
+    }
+    .hud:hover, .hud:focus-within {
+      opacity: 1;
+    }
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 0 4px 0 2px;
+      white-space: nowrap;
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: #2e86ff;
+      box-shadow: 0 0 10px #2e86ff;
+    }
+    .palette-name {
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #eef4ff;
+    }
+    .grid-meta {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      color: rgba(180, 202, 240, 0.65);
+    }
+    .divider {
+      width: 1px;
+      height: 16px;
+      background: rgba(140, 175, 255, 0.2);
+      flex-shrink: 0;
+    }
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    button {
+      appearance: none;
+      border: 1px solid rgba(140, 175, 255, 0.22);
+      background: rgba(255, 255, 255, 0.05);
+      color: #dbe7ff;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      line-height: 1.3;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+    button:hover {
+      background: rgba(140, 185, 255, 0.16);
+      border-color: rgba(160, 200, 255, 0.42);
+      color: #ffffff;
+    }
+    button:active {
+      transform: translateY(0.5px);
+    }
+    .hint {
+      position: fixed;
+      top: max(14px, env(safe-area-inset-top, 14px));
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(8, 14, 28, 0.56);
+      border: 1px solid rgba(140, 175, 255, 0.14);
+      color: rgba(195, 214, 248, 0.78);
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+      white-space: nowrap;
+      opacity: 1;
+      transition: opacity 1.2s ease;
+      z-index: 10;
+    }
+    .hint.hidden {
+      opacity: 0;
+    }
+    @media (max-width: 560px) {
+      .grid-meta, .btn-fs {
+        display: none;
+      }
+      .hud {
+        gap: 6px;
+        padding: 6px 10px;
+      }
+      button {
+        padding: 4px 9px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bettaCanvas" aria-label="Generative Betta Fish ASCII Art Animation"></canvas>
+
+  <div id="hint" class="hint">クリック／タップでベタを誘導・Spaceで振り返り変色</div>
+
+  <div id="hud" class="hud" role="toolbar" aria-label="アニメーション操作">
+    <div class="status">
+      <span id="colorDot" class="dot"></span>
+      <span id="paletteLabel" class="palette-name">Deep Sapphire</span>
+      <span id="gridInfo" class="grid-meta"></span>
+    </div>
+    <span class="divider"></span>
+    <div class="btn-group">
+      <button id="btnTurn" type="button">振り返り</button>
+      <button id="btnBg" type="button">Navy</button>
+      <button id="btnPause" type="button">一時停止</button>
+      <button id="btnFs" type="button" class="btn-fs">全画面</button>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    // =========================================================================
+    // Constants matching betta_ascii.py
+    // =========================================================================
+    const TAU = Math.PI * 2;
+    const DENSITY_RAMP = " .,:;-~=+*%#@";
+    const RAMP_LAST = DENSITY_RAMP.length - 1;
+
+    const BETTA_PALETTE = [
+      { name: "Deep Sapphire", hBase: 0.60,  hTip: 0.51,  sat: 0.86, val: 0.98 },
+      { name: "Turquoise",     hBase: 0.49,  hTip: 0.41,  sat: 0.84, val: 0.98 },
+      { name: "Amber Gold",    hBase: 0.095, hTip: 0.145, sat: 0.90, val: 1.00 },
+      { name: "Crimson Red",   hBase: 0.985, hTip: 0.055, sat: 0.86, val: 1.00 },
+      { name: "Royal Violet",  hBase: 0.77,  hTip: 0.88,  sat: 0.82, val: 0.98 },
+    ];
+
+    const BG_PRESETS = {
+      navy:  { r: 3, g: 6, b: 15, css: "#03060f", label: "Navy" },
+      black: { r: 0, g: 0, b: 0,  css: "#000000", label: "Black" },
+    };
+
+    function clamp(v, lo, hi) {
+      return v < lo ? lo : (v > hi ? hi : v);
+    }
+
+    function wrapAngle(a) {
+      return (((a + Math.PI) % TAU) + TAU) % TAU - Math.PI;
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function lerpHue(h0, h1, t) {
+      const diff = (((h1 - h0 + 0.5) % 1.0) + 1.0) % 1.0 - 0.5;
+      return (((h0 + diff * t) % 1.0) + 1.0) % 1.0;
+    }
+
+    function smoothstep(edge0, edge1, x) {
+      if (edge0 === edge1) return 0.0;
+      const t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+      return t * t * (3.0 - 2.0 * t);
+    }
+
+    function hsvToRgb(h, s, v) {
+      h = ((h % 1.0) + 1.0) % 1.0;
+      const i = Math.floor(h * 6.0);
+      const f = h * 6.0 - i;
+      const p = v * (1.0 - s);
+      const q = v * (1.0 - f * s);
+      const t = v * (1.0 - (1.0 - f) * s);
+      let r, g, b;
+      switch (i % 6) {
+        case 0: r = v; g = t; b = p; break;
+        case 1: r = q; g = v; b = p; break;
+        case 2: r = p; g = v; b = t; break;
+        case 3: r = p; g = q; b = v; break;
+        case 4: r = t; g = p; b = v; break;
+        default: r = v; g = p; b = q; break;
+      }
+      return [r * 255.0, g * 255.0, b * 255.0];
+    }
+
+    function bodyHalfWidth(t, length) {
+      if (t <= 0.0) return 0.0;
+      if (t < 0.25) {
+        const u = t / 0.25;
+        const profile = Math.pow(Math.sin(u * Math.PI * 0.5), 0.78);
+        return length * 0.108 * profile;
+      }
+      const u = (t - 0.25) / 0.75;
+      const taper = Math.pow(Math.max(0.0, 1.0 - u), 1.45);
+      const peduncle = 0.20 * Math.pow(u, 0.85);
+      return length * 0.108 * (0.83 * taper + peduncle);
+    }
+
+    class FinRibbonMesh {
+      constructor(cfg) {
+        this.finId = cfg.finId;
+        this.numRays = cfg.numRays;
+        this.numSegs = cfg.numSegs;
+        this.rayDensity = cfg.rayDensity;
+        this.waveFreq = cfg.waveFreq;
+        this.waveSpeed = cfg.waveSpeed;
+        this.waveAmp = cfg.waveAmp;
+        this.stiffness = cfg.stiffness;
+        this.rayCountVisual = cfg.rayCountVisual;
+        this.translucency = cfg.translucency;
+        this.tipGlow = cfg.tipGlow;
+
+        this.px = Array.from({ length: this.numRays }, () => new Float64Array(this.numSegs));
+        this.py = Array.from({ length: this.numRays }, () => new Float64Array(this.numSegs));
+        this.ps = Array.from({ length: this.numRays }, () => new Float64Array(this.numSegs));
+        this.initialized = false;
+      }
+
+      resetToPose(anchors) {
+        const kMax = this.numSegs - 1;
+        for (let m = 0; m < this.numRays; m++) {
+          const [ax, ay, restAng, totalLen, baseS] = anchors[m];
+          const segLen = totalLen / kMax;
+          const ca = Math.cos(restAng);
+          const sa = Math.sin(restAng);
+          const sReach = Math.min(1.0 - baseS, 0.44);
+          for (let k = 0; k < this.numSegs; k++) {
+            const frac = k / kMax;
+            this.px[m][k] = ax + ca * (segLen * k);
+            this.py[m][k] = ay + sa * (segLen * k);
+            this.ps[m][k] = clamp(baseS + frac * sReach, 0.0, 1.0);
+          }
+        }
+        this.initialized = true;
+      }
+
+      update(anchors, dt, simTime, flowBoost = 1.0) {
+        if (!this.initialized) {
+          this.resetToPose(anchors);
+          return;
+        }
+        const kMax = this.numSegs - 1;
+        const invKMax = 1.0 / kMax;
+        const invMMax = 1.0 / Math.max(1, this.numRays - 1);
+        const wAmp = this.waveAmp * flowBoost;
+
+        for (let m = 0; m < this.numRays; m++) {
+          const [ax, ay, restAng, totalLen, baseS] = anchors[m];
+          const rx = this.px[m];
+          const ry = this.py[m];
+          const rs = this.ps[m];
+          rx[0] = ax;
+          ry[0] = ay;
+          rs[0] = baseS;
+
+          const segLen = totalLen * invKMax;
+          const uRay = m * invMMax;
+          const rayPhase = uRay * 5.2 + this.finId * 1.7;
+          const ca = Math.cos(restAng);
+          const sa = Math.sin(restAng);
+          const nx = -sa;
+          const ny = ca;
+          const sReach = Math.min(1.0 - baseS, 0.44);
+
+          for (let k = 1; k < this.numSegs; k++) {
+            const frac = k * invKMax;
+            rs[k] = clamp(baseS + frac * sReach, 0.0, 1.0);
+
+            const prevX = rx[k - 1];
+            const prevY = ry[k - 1];
+            const wave =
+              Math.sin(frac * this.waveFreq - simTime * this.waveSpeed + rayPhase) +
+              0.35 * Math.sin(frac * (this.waveFreq * 1.8) - simTime * (this.waveSpeed * 1.37) + rayPhase * 1.7);
+            const latOffset = wave * wAmp * segLen * Math.pow(frac, 1.35);
+
+            const tx = prevX + ca * segLen + nx * latOffset;
+            const ty = prevY + sa * segLen + ny * latOffset;
+
+            const stiffK = this.stiffness * (1.0 - 0.72 * Math.pow(frac, 0.85));
+            const blend = 1.0 - Math.exp(-stiffK * dt);
+
+            const cx = rx[k] + (tx - rx[k]) * blend;
+            const cy = ry[k] + (ty - ry[k]) * blend;
+
+            const dx = cx - prevX;
+            const dy = cy - prevY;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 1e-6) {
+              const sc = segLen / dist;
+              rx[k] = prevX + dx * sc;
+              ry[k] = prevY + dy * sc;
+            } else {
+              rx[k] = tx;
+              ry[k] = ty;
+            }
+          }
+        }
+
+        if (this.numRays >= 3) {
+          for (let k = 2; k < this.numSegs; k++) {
+            const smoothK = 0.08 * (k * invKMax);
+            const prevXs = new Float64Array(this.numRays);
+            const prevYs = new Float64Array(this.numRays);
+            for (let m = 0; m < this.numRays; m++) {
+              prevXs[m] = this.px[m][k];
+              prevYs[m] = this.py[m][k];
+            }
+            for (let m = 1; m < this.numRays - 1; m++) {
+              this.px[m][k] += (0.5 * (prevXs[m - 1] + prevXs[m + 1]) - prevXs[m]) * smoothK;
+              this.py[m][k] += (0.5 * (prevYs[m - 1] + prevYs[m + 1]) - prevYs[m]) * smoothK;
+            }
+          }
+        }
+      }
+    }
+
+    class IridescentColorEngine {
+      constructor() {
+        this.paletteIdx = 0;
+        const p = BETTA_PALETTE[0];
+        this.curHBase = p.hBase;
+        this.curHTip = p.hTip;
+        this.curSat = p.sat;
+        this.curVal = p.val;
+
+        this.fromHBase = p.hBase;
+        this.fromHTip = p.hTip;
+        this.fromSat = p.sat;
+        this.fromVal = p.val;
+        this.transT = 1.0;
+        this.transDuration = 0.80;
+
+        this.turnAccum = 0.0;
+        this.lastTurnDir = 0;
+        this.cooldown = 0.0;
+        this.shimmerEnergy = 0.0;
+
+        this.waveDuration = 1.85;
+        this.history = [[0.0, this.curHBase, this.curHTip, this.curSat, this.curVal, 0.0]];
+
+        this.lutSize = 64;
+        this.lut = Array.from({ length: this.lutSize + 1 }, () => [
+          this.curHBase, this.curHTip, this.curSat, this.curVal, 0.0
+        ]);
+      }
+
+      triggerShift() {
+        this.fromHBase = this.curHBase;
+        this.fromHTip = this.curHTip;
+        this.fromSat = this.curSat;
+        this.fromVal = this.curVal;
+        this.paletteIdx = (this.paletteIdx + 1) % BETTA_PALETTE.length;
+        this.transT = 0.0;
+        this.cooldown = 3.5;
+      }
+
+      update(dt, simTime, omega, maxCurvature) {
+        if (this.cooldown > 0.0) {
+          this.cooldown = Math.max(0.0, this.cooldown - dt);
+        }
+
+        if (Math.abs(omega) > 0.25) {
+          const sign = omega > 0.0 ? 1 : -1;
+          if (sign === this.lastTurnDir) {
+            this.turnAccum += Math.abs(omega) * dt;
+          } else {
+            this.turnAccum = Math.abs(omega) * dt;
+            this.lastTurnDir = sign;
+          }
+        } else {
+          this.turnAccum *= Math.exp(-1.5 * dt);
+        }
+
+        if (this.cooldown <= 0.0 && (this.turnAccum > 1.25 || Math.abs(omega) > 1.02)) {
+          this.triggerShift();
+          this.turnAccum = 0.0;
+        }
+
+        const target = BETTA_PALETTE[this.paletteIdx];
+        if (this.transT < 1.0) {
+          this.transT = Math.min(1.0, this.transT + dt / this.transDuration);
+          const eased = this.transT * this.transT * (3.0 - 2.0 * this.transT);
+          this.curHBase = lerpHue(this.fromHBase, target.hBase, eased);
+          this.curHTip = lerpHue(this.fromHTip, target.hTip, eased);
+          this.curSat = lerp(this.fromSat, target.sat, eased);
+          this.curVal = lerp(this.fromVal, target.val, eased);
+        } else {
+          this.curHBase = target.hBase;
+          this.curHTip = target.hTip;
+          this.curSat = target.sat;
+          this.curVal = target.val;
+        }
+
+        const bendInt = clamp((maxCurvature - 0.045) * 4.8, 0.0, 1.0);
+        const omegaInt = clamp((Math.abs(omega) - 0.32) * 0.90, 0.0, 1.0);
+        const targetShim = Math.max(bendInt, omegaInt * 0.92);
+        const rate = targetShim > this.shimmerEnergy ? 8.0 : 2.2;
+        this.shimmerEnergy = lerp(this.shimmerEnergy, targetShim, Math.min(1.0, dt * rate));
+
+        this.history.push([
+          simTime, this.curHBase, this.curHTip, this.curSat, this.curVal, this.shimmerEnergy
+        ]);
+        const cutoff = simTime - (this.waveDuration + 0.6);
+        while (this.history.length > 2 && this.history[1][0] < cutoff) {
+          this.history.shift();
+        }
+        this._rebuildLut(simTime);
+      }
+
+      _sampleHistory(queryT) {
+        const hist = this.history;
+        if (queryT <= hist[0][0]) return hist[0].slice(1);
+        const last = hist[hist.length - 1];
+        if (queryT >= last[0]) return last.slice(1);
+
+        let lo = 0, hi = hist.length - 1;
+        while (lo + 1 < hi) {
+          const mid = (lo + hi) >> 1;
+          if (hist[mid][0] <= queryT) lo = mid;
+          else hi = mid;
+        }
+        const a = hist[lo], b = hist[hi];
+        const span = b[0] - a[0];
+        const frac = span > 1e-6 ? (queryT - a[0]) / span : 0.0;
+        return [
+          lerpHue(a[1], b[1], frac),
+          lerpHue(a[2], b[2], frac),
+          lerp(a[3], b[3], frac),
+          lerp(a[4], b[4], frac),
+          lerp(a[5], b[5], frac),
+        ];
+      }
+
+      _rebuildLut(simTime) {
+        const n = this.lutSize;
+        for (let i = 0; i <= n; i++) {
+          this.lut[i] = this._sampleHistory(simTime - (i / n) * this.waveDuration);
+        }
+      }
+
+      sampleRgb(s, tipMix, shimmerLocal, hueShift = 0.0, valScale = 1.0) {
+        const idx = Math.floor(clamp(s, 0.0, 1.0) * this.lutSize);
+        const [hBase, hTip, sat, val, waveShim] = this.lut[idx];
+        const h = (((lerpHue(hBase, hTip, clamp(tipMix, 0.0, 1.0)) + hueShift) % 1.0) + 1.0) % 1.0;
+        const shine = clamp(Math.max(waveShim * 0.72, shimmerLocal), 0.0, 1.0);
+        const sFinal = clamp(sat * (1.0 - 0.30 * shine), 0.15, 1.0);
+        const vFinal = clamp(val * valScale + 0.34 * shine, 0.0, 1.0);
+        return hsvToRgb(h, sFinal, vFinal);
+      }
+    }
+
+    class BettaSimulation {
+      constructor(worldW, worldH) {
+        this.NUM_NODES = 14;
+        this.worldW = worldW;
+        this.worldH = worldH;
+        this.simTime = 0.0;
+
+        this.bodyLen = this._computeBodyLength(worldW, worldH);
+        this.segLen = this.bodyLen / (this.NUM_NODES - 1);
+
+        const cx = worldW * 0.54;
+        const cy = worldH * 0.50;
+        this.heading = -0.20;
+        this.omega = 0.0;
+        this.speed = this.bodyLen * 0.45;
+        this.swimPhase = 0.0;
+
+        this.wanderPhaseA = Math.random() * TAU;
+        this.wanderPhaseB = Math.random() * TAU;
+        this.flourishTimer = 2.8;
+        this.flourishDir = 1.0;
+        this.flourishRemaining = 0.0;
+        this.lure = null;
+
+        this.nx = new Float64Array(this.NUM_NODES);
+        this.ny = new Float64Array(this.NUM_NODES);
+        this.ntheta = new Float64Array(this.NUM_NODES);
+        this.ncurv = new Float64Array(this.NUM_NODES);
+        for (let i = 0; i < this.NUM_NODES; i++) {
+          this.nx[i] = cx - i * this.segLen * Math.cos(this.heading);
+          this.ny[i] = cy - i * this.segLen * Math.sin(this.heading);
+          this.ntheta[i] = this.heading;
+        }
+        this.maxCurvature = 0.0;
+
+        this.colors = new IridescentColorEngine();
+
+        this.finPecL = new FinRibbonMesh({
+          finId: 0, numRays: 8, numSegs: 5,
+          rayDensity: 0.56, waveFreq: 4.2, waveSpeed: 5.8, waveAmp: 0.38,
+          stiffness: 10.0, rayCountVisual: 5.0, translucency: 0.76, tipGlow: 0.30,
+        });
+        this.finPecR = new FinRibbonMesh({
+          finId: 1, numRays: 8, numSegs: 5,
+          rayDensity: 0.56, waveFreq: 4.2, waveSpeed: 5.8, waveAmp: 0.38,
+          stiffness: 10.0, rayCountVisual: 5.0, translucency: 0.76, tipGlow: 0.30,
+        });
+        this.finAnal = new FinRibbonMesh({
+          finId: 2, numRays: 15, numSegs: 6,
+          rayDensity: 0.64, waveFreq: 5.2, waveSpeed: 4.6, waveAmp: 0.56,
+          stiffness: 5.4, rayCountVisual: 8.5, translucency: 0.86, tipGlow: 0.38,
+        });
+        this.finCaudal = new FinRibbonMesh({
+          finId: 3, numRays: 22, numSegs: 7,
+          rayDensity: 0.70, waveFreq: 5.8, waveSpeed: 4.9, waveAmp: 0.68,
+          stiffness: 4.1, rayCountVisual: 11.0, translucency: 0.90, tipGlow: 0.45,
+        });
+        this.finDorsal = new FinRibbonMesh({
+          finId: 4, numRays: 15, numSegs: 6,
+          rayDensity: 0.62, waveFreq: 5.6, waveSpeed: 5.0, waveAmp: 0.58,
+          stiffness: 5.2, rayCountVisual: 8.0, translucency: 0.84, tipGlow: 0.38,
+        });
+
+        this.bubbles = [];
+        this.motes = [];
+        this.bubbleSpawnAcc = 0.0;
+        this._initMotes();
+        this._updateFins(0.016);
+      }
+
+      _computeBodyLength(worldW, worldH) {
+        const ref = Math.min(worldW * 0.66, worldH * 0.96);
+        return clamp(ref * 0.45, 6.0, 24.0);
+      }
+
+      _initMotes() {
+        const count = Math.floor(clamp((this.worldW * this.worldH) / 100.0, 14, 42));
+        this.motes = Array.from({ length: count }, () => ({
+          x: Math.random() * this.worldW,
+          y: Math.random() * this.worldH,
+          vx: (Math.random() - 0.5) * 0.7,
+          vy: (Math.random() - 0.55) * 0.4,
+          phase: Math.random() * TAU,
+          brightness: 0.35 + Math.random() * 0.50,
+        }));
+      }
+
+      resize(newW, newH) {
+        if (Math.abs(newW - this.worldW) < 0.2 && Math.abs(newH - this.worldH) < 0.2) return;
+        const sx = newW / Math.max(1.0, this.worldW);
+        const sy = newH / Math.max(1.0, this.worldH);
+        this.worldW = newW;
+        this.worldH = newH;
+        this.bodyLen = this._computeBodyLength(newW, newH);
+        this.segLen = this.bodyLen / (this.NUM_NODES - 1);
+
+        this.nx[0] = clamp(this.nx[0] * sx, newW * 0.16, newW * 0.84);
+        this.ny[0] = clamp(this.ny[0] * sy, newH * 0.16, newH * 0.84);
+        for (let i = 1; i < this.NUM_NODES; i++) {
+          this.nx[i] *= sx;
+          this.ny[i] *= sy;
+        }
+        this._enforceSpineConstraints(0.0);
+        for (const f of [this.finPecL, this.finPecR, this.finAnal, this.finCaudal, this.finDorsal]) {
+          f.initialized = false;
+        }
+        this._updateFins(0.016);
+        this._initMotes();
+        this.bubbles = [];
+      }
+
+      triggerManualTurn() {
+        this.flourishDir = -this.flourishDir;
+        this.flourishRemaining = 2.1;
+        this.flourishTimer = 6.5;
+        this.lure = null;
+        this.colors.triggerShift();
+        this.colors.cooldown = 2.6;
+      }
+
+      setLure(wx, wy) {
+        this.lure = { x: wx, y: wy, ttl: 3.0 };
+        this.flourishRemaining = 0.0;
+      }
+
+      sampleSpine(t) {
+        const f = clamp(t, 0.0, 1.0) * (this.NUM_NODES - 1);
+        const i0 = Math.floor(f);
+        const i1 = Math.min(this.NUM_NODES - 1, i0 + 1);
+        const u = f - i0;
+        const x = lerp(this.nx[i0], this.nx[i1], u);
+        const y = lerp(this.ny[i0], this.ny[i1], u);
+        const ang = this.ntheta[i0] + wrapAngle(this.ntheta[i1] - this.ntheta[i0]) * u;
+        const curv = lerp(this.ncurv[i0], this.ncurv[i1], u);
+        return [x, y, ang, curv];
+      }
+
+      _updateSteering(dt) {
+        const t = this.simTime;
+        const hx = this.nx[0], hy = this.ny[0];
+
+        const wander =
+          0.44 * Math.sin(t * 0.48 + this.wanderPhaseA) +
+          0.28 * Math.sin(t * 1.08 + this.wanderPhaseB) +
+          0.18 * Math.cos(t * 0.26 - this.wanderPhaseA * 0.7);
+
+        let flourishTorque = 0.0;
+        this.flourishTimer -= dt;
+        if (this.flourishRemaining > 0.0) {
+          this.flourishRemaining -= dt;
+          flourishTorque = this.flourishDir * 1.22;
+        } else if (this.flourishTimer <= 0.0 && !this.lure) {
+          const inCenter =
+            hx > this.worldW * 0.24 && hx < this.worldW * 0.76 &&
+            hy > this.worldH * 0.25 && hy < this.worldH * 0.75;
+          if (inCenter) {
+            this.flourishRemaining = 1.85 + Math.random() * 0.70;
+            this.flourishDir = Math.random() < 0.78 ? -this.flourishDir : this.flourishDir;
+            this.flourishTimer = 5.6 + Math.random() * 3.0;
+          } else {
+            this.flourishTimer = 1.2;
+          }
+        }
+
+        let lureTorque = 0.0;
+        if (this.lure) {
+          this.lure.ttl -= dt;
+          const dx = this.lure.x - hx;
+          const dy = this.lure.y - hy;
+          const dist = Math.hypot(dx, dy);
+          if (this.lure.ttl <= 0.0 || dist < this.bodyLen * 0.35) {
+            this.lure = null;
+          } else {
+            const desired = Math.atan2(dy, dx);
+            const diff = wrapAngle(desired - this.heading);
+            lureTorque = clamp(diff * 1.85, -1.55, 1.55);
+          }
+        }
+
+        const marginX = clamp(this.bodyLen * 0.96, this.worldW * 0.19, this.worldW * 0.36);
+        const marginY = clamp(this.bodyLen * 0.96, this.worldH * 0.22, this.worldH * 0.38);
+
+        let avoidX = 0.0, avoidY = 0.0;
+        if (hx < marginX) avoidX = Math.pow((marginX - hx) / marginX, 1.5);
+        else if (hx > this.worldW - marginX) avoidX = -Math.pow((hx - (this.worldW - marginX)) / marginX, 1.5);
+
+        if (hy < marginY) avoidY = Math.pow((marginY - hy) / marginY, 1.5);
+        else if (hy > this.worldH - marginY) avoidY = -Math.pow((hy - (this.worldH - marginY)) / marginY, 1.5);
+
+        let wallTorque = 0.0;
+        const wallStrength = Math.hypot(avoidX, avoidY);
+        if (wallStrength > 1e-4) {
+          const centerAng = Math.atan2(this.worldH * 0.5 - hy, this.worldW * 0.5 - hx);
+          const avoidAng = Math.atan2(avoidY, avoidX);
+          const desiredAng = avoidAng + wrapAngle(centerAng - avoidAng) * 0.40;
+          let diff = wrapAngle(desiredAng - this.heading);
+          if (Math.abs(diff) > 2.55) {
+            const pref = this.omega >= 0.0 ? 1.0 : -1.0;
+            diff = pref * Math.abs(diff);
+          }
+          wallTorque = clamp(diff * 1.72, -1.90, 1.90) * Math.min(1.45, wallStrength * 1.42);
+          if (wallStrength > 0.32) {
+            this.flourishRemaining = 0.0;
+          }
+        }
+
+        const targetOmega = clamp(wander * 0.62 + flourishTorque + lureTorque + wallTorque, -1.48, 1.48);
+        this.omega = lerp(this.omega, targetOmega, Math.min(1.0, dt * 3.2));
+        this.heading = wrapAngle(this.heading + this.omega * dt);
+
+        const turnSlowdown = 1.0 - 0.18 * clamp(Math.abs(this.omega) / 1.4, 0.0, 1.0);
+        const glidePulse = 1.0 + 0.13 * Math.sin(this.swimPhase);
+        const targetSpeed = this.bodyLen * 0.44 * turnSlowdown * glidePulse;
+        this.speed = lerp(this.speed, targetSpeed, Math.min(1.0, dt * 2.8));
+
+        this.swimPhase += dt * (2.6 + 1.4 * clamp(this.speed / Math.max(1.0, this.bodyLen * 0.45), 0.5, 1.5));
+
+        const moveAng = this.heading + 0.055 * Math.sin(this.swimPhase);
+        this.nx[0] = clamp(this.nx[0] + Math.cos(moveAng) * this.speed * dt, 1.8, this.worldW - 1.8);
+        this.ny[0] = clamp(this.ny[0] + Math.sin(moveAng) * this.speed * dt, 1.8, this.worldH - 1.8);
+        this.ntheta[0] = this.heading;
+      }
+
+      _enforceSpineConstraints(dt) {
+        const segLen = this.segLen;
+        const n = this.NUM_NODES;
+        const swimWaveAmp = 0.062 * clamp(this.speed / Math.max(1.0, this.bodyLen * 0.42), 0.35, 1.4);
+
+        let maxCurv = 0.0;
+        for (let i = 1; i < n; i++) {
+          const px = this.nx[i - 1], py = this.ny[i - 1];
+          let cx = this.nx[i], cy = this.ny[i];
+          const frac = i / (n - 1);
+
+          if (dt > 0.0) {
+            const latAng = this.ntheta[i - 1] + Math.PI * 0.5;
+            const wavePush =
+              Math.sin(this.swimPhase - i * 0.50) * swimWaveAmp * Math.pow(frac, 1.35) * segLen * (dt * 28.0);
+            cx += Math.cos(latAng) * wavePush;
+            cy += Math.sin(latAng) * wavePush;
+          }
+
+          const backAng = Math.atan2(cy - py, cx - px);
+          const parentBack = this.ntheta[i - 1] + Math.PI;
+          const relBend = wrapAngle(backAng - parentBack);
+
+          const maxBend = 0.095 + 0.145 * Math.pow(frac, 0.90);
+          const clampedBend = clamp(relBend, -maxBend, maxBend);
+          const finalBack = parentBack + clampedBend;
+
+          this.nx[i] = px + Math.cos(finalBack) * segLen;
+          this.ny[i] = py + Math.sin(finalBack) * segLen;
+          this.ntheta[i] = wrapAngle(finalBack + Math.PI);
+          this.ncurv[i] = clampedBend;
+
+          if (Math.abs(clampedBend) > maxCurv) maxCurv = Math.abs(clampedBend);
+        }
+        this.ncurv[0] = this.ncurv[1] * 0.5;
+        this.maxCurvature = maxCurv;
+      }
+
+      _updateFins(dt) {
+        const L = this.bodyLen;
+        const t = this.simTime;
+        const flare = 1.0 + 0.18 * clamp(this.maxCurvature * 4.5, 0.0, 1.0);
+        const flowBoost = 0.88 + 0.45 * clamp(this.speed / Math.max(1.0, L * 0.44), 0.5, 1.4);
+
+        const [tailX, tailY, tailAng, tailCurv] = this.sampleSpine(0.99);
+        const tailBack = tailAng + Math.PI;
+        const pedR = bodyHalfWidth(0.97, L) * 0.70;
+        const fanHalf = 1.24 * flare;
+        const caudalAnchors = [];
+        const mC = this.finCaudal.numRays;
+        for (let m = 0; m < mC; m++) {
+          const u = m / (mC - 1);
+          const centered = (u - 0.5) * 2.0;
+          const phi = centered * fanHalf;
+          const rayAng = tailBack + phi + tailCurv * 0.42;
+          const ancAng = tailBack + phi * 0.48;
+          const ax = tailX + Math.cos(ancAng) * pedR * 0.50;
+          const ay = tailY + Math.sin(ancAng) * pedR * 0.50;
+          const scallop = 1.0 + 0.038 * Math.sin(u * Math.PI * 5.0);
+          const rayLen = L * (1.16 - 0.22 * Math.pow(Math.abs(centered), 1.65)) * scallop * (0.95 + 0.08 * flare);
+          caudalAnchors.push([ax, ay, rayAng, rayLen, 0.55]);
+        }
+        this.finCaudal.update(caudalAnchors, dt, t, flowBoost);
+
+        const dorsalAnchors = [];
+        const mD = this.finDorsal.numRays;
+        for (let m = 0; m < mD; m++) {
+          const u = m / (mD - 1);
+          const spineT = lerp(0.24, 0.86, u);
+          const [sx, sy, sang, scurv] = this.sampleSpine(spineT);
+          const hw = bodyHalfWidth(spineT, L);
+          const nAng = sang + Math.PI * 0.5;
+          const ax = sx + Math.cos(nAng) * (hw * 0.35);
+          const ay = sy + Math.sin(nAng) * (hw * 0.35);
+          const sweep = lerp(1.74, 2.38, Math.pow(u, 0.85));
+          const rayAng = sang + sweep - scurv * 0.55;
+          const arch = Math.pow(Math.sin((0.10 + 0.84 * u) * Math.PI), 0.65);
+          const rayLen = L * (0.14 + 0.44 * arch) * flare;
+          dorsalAnchors.push([ax, ay, rayAng, rayLen, spineT * 0.55]);
+        }
+        this.finDorsal.update(dorsalAnchors, dt, t + 0.7, flowBoost);
+
+        const analAnchors = [];
+        const mA = this.finAnal.numRays;
+        for (let m = 0; m < mA; m++) {
+          const u = m / (mA - 1);
+          const spineT = lerp(0.28, 0.88, u);
+          const [sx, sy, sang, scurv] = this.sampleSpine(spineT);
+          const hw = bodyHalfWidth(spineT, L);
+          const nAng = sang - Math.PI * 0.5;
+          const ax = sx + Math.cos(nAng) * (hw * 0.35);
+          const ay = sy + Math.sin(nAng) * (hw * 0.35);
+          const sweep = lerp(1.70, 2.34, Math.pow(u, 0.82));
+          const rayAng = sang - sweep - scurv * 0.55;
+          const arch = Math.pow(Math.sin((0.12 + 0.82 * u) * Math.PI), 0.60);
+          const rayLen = L * (0.18 + 0.48 * arch) * flare;
+          analAnchors.push([ax, ay, rayAng, rayLen, spineT * 0.55]);
+        }
+        this.finAnal.update(analAnchors, dt, t + 2.1, flowBoost);
+
+        const [px, py, pang] = this.sampleSpine(0.23);
+        const phw = bodyHalfWidth(0.23, L);
+        const paddleL = 0.30 * Math.sin(this.swimPhase * 0.85) + clamp(-this.omega * 0.16, -0.28, 0.28);
+        const paddleR = 0.30 * Math.sin(this.swimPhase * 0.85 + 0.35) + clamp(this.omega * 0.16, -0.28, 0.28);
+
+        for (const [fin, side, paddle] of [[this.finPecL, 1.0, paddleL], [this.finPecR, -1.0, paddleR]]) {
+          const anchors = [];
+          const mP = fin.numRays;
+          const nAng = pang + side * (Math.PI * 0.5);
+          const baseX = px + Math.cos(nAng) * (phw * 0.68);
+          const baseY = py + Math.sin(nAng) * (phw * 0.68);
+          const centerAng = pang + side * (1.76 + paddle);
+          for (let m = 0; m < mP; m++) {
+            const u = m / (mP - 1);
+            const c = (u - 0.5) * 2.0;
+            const rayAng = centerAng + c * 0.50;
+            const rayLen = L * (0.43 - 0.12 * c * c);
+            anchors.push([baseX, baseY, rayAng, rayLen, 0.15]);
+          }
+          fin.update(anchors, dt, t + (side > 0 ? 0.0 : 1.2), 0.95);
+        }
+      }
+
+      _updateEnvironment(dt) {
+        const t = this.simTime;
+        const spawnRate = 1.6 + 1.8 * clamp(Math.abs(this.omega), 0.0, 1.5);
+        this.bubbleSpawnAcc += dt * spawnRate;
+        while (this.bubbleSpawnAcc >= 1.0) {
+          this.bubbleSpawnAcc -= 1.0;
+          if (this.bubbles.length < 24) {
+            let bx, by, kind;
+            if (Math.random() < 0.58) {
+              bx = this.nx[0] + Math.cos(this.heading) * 0.45 + (Math.random() - 0.5) * 0.7;
+              by = this.ny[0] + Math.sin(this.heading) * 0.45 + (Math.random() - 0.5) * 0.5;
+              kind = Math.random() < 0.38 ? 2 : 1;
+            } else {
+              const ni = this.NUM_NODES - 5 + Math.floor(Math.random() * 5);
+              bx = this.nx[ni] + (Math.random() - 0.5) * 1.8;
+              by = this.ny[ni] + (Math.random() - 0.5) * 1.6;
+              kind = Math.random() < 0.65 ? 0 : 1;
+            }
+            this.bubbles.push({
+              x: bx, y: by,
+              vx: (Math.random() - 0.5) * 0.7,
+              vy: -(1.15 + Math.random() * 1.20),
+              age: 0.0,
+              maxAge: 2.8 + Math.random() * 2.8,
+              phase: Math.random() * TAU,
+              hue: this.colors.curHTip,
+              kind,
+            });
+          }
+        }
+
+        const nextBubbles = [];
+        for (const b of this.bubbles) {
+          b.age += dt;
+          if (b.age >= b.maxAge || b.y < -1.0) continue;
+          const wobble = Math.sin(t * 3.2 + b.phase) * 0.55;
+          b.x += (b.vx + wobble) * dt;
+          b.y += b.vy * dt;
+          b.vx *= Math.exp(-1.2 * dt);
+          nextBubbles.push(b);
+        }
+        this.bubbles = nextBubbles;
+
+        const hx = this.nx[0], hy = this.ny[0];
+        const tx = this.nx[this.NUM_NODES - 1], ty = this.ny[this.NUM_NODES - 1];
+        const hVx = Math.cos(this.heading) * this.speed;
+        const hVy = Math.sin(this.heading) * this.speed;
+        const infR2 = Math.pow(this.bodyLen * 0.65, 2);
+
+        for (const m of this.motes) {
+          for (const [fx, fy, mult] of [[hx, hy, 0.14], [tx, ty, -0.18]]) {
+            const dx = m.x - fx;
+            const dy = m.y - fy;
+            const d2 = dx * dx + dy * dy;
+            if (d2 > 0.25 && d2 < infR2) {
+              const falloff = (1.0 - d2 / infR2) * dt * mult;
+              const invD = 1.0 / Math.sqrt(d2);
+              m.vx += hVx * falloff + dx * invD * falloff * 1.4;
+              m.vy += hVy * falloff + dy * invD * falloff * 1.4;
+            }
+          }
+          m.vx = lerp(m.vx, 0.18 * Math.sin(t * 0.4 + m.phase), dt * 0.8);
+          m.vy = lerp(m.vy, -0.14 + 0.10 * Math.cos(t * 0.35 + m.phase), dt * 0.8);
+          m.x = ((m.x + m.vx * dt) % this.worldW + this.worldW) % this.worldW;
+          m.y = ((m.y + m.vy * dt) % this.worldH + this.worldH) % this.worldH;
+        }
+      }
+
+      step(dt) {
+        dt = Math.min(dt, 0.05);
+        this.simTime += dt;
+        this._updateSteering(dt);
+        this._enforceSpineConstraints(dt);
+        this.colors.update(dt, this.simTime, this.omega, this.maxCurvature);
+        this._updateFins(dt);
+        this._updateEnvironment(dt);
+      }
+    }
+
+    class CanvasAsciiRenderer {
+      constructor(cols, rows) {
+        this.resize(cols, rows);
+      }
+
+      resize(cols, rows) {
+        this.cols = cols;
+        this.rows = rows;
+        this.size = cols * rows;
+        this.density = new Float32Array(this.size);
+        this.cr = new Float32Array(this.size);
+        this.cg = new Float32Array(this.size);
+        this.cb = new Float32Array(this.size);
+        this.finTag = new Int32Array(this.size);
+        this.chOverride = new Array(this.size);
+      }
+
+      _clear() {
+        this.density.fill(0);
+        this.cr.fill(0);
+        this.cg.fill(0);
+        this.cb.fill(0);
+        this.finTag.fill(-1);
+        this.chOverride.fill(null);
+      }
+
+      _rasterizeFinTriangle(
+        x0, y0, u0, v0, s0,
+        x1, y1, u1, v1, s1,
+        x2, y2, u2, v2, s2,
+        fin, tagId, stripI, segJ, simTime, colors, overBodySoft
+      ) {
+        const cols = this.cols, rows = this.rows;
+        let minX = Math.floor(Math.min(x0, x1, x2));
+        let maxX = Math.floor(Math.max(x0, x1, x2));
+        let minY = Math.floor(Math.min(y0, y1, y2));
+        let maxY = Math.floor(Math.max(y0, y1, y2));
+
+        if (maxX < 0 || minX >= cols || maxY < 0 || minY >= rows) return;
+        if (minX < 0) minX = 0;
+        if (maxX >= cols) maxX = cols - 1;
+        if (minY < 0) minY = 0;
+        if (maxY >= rows) maxY = rows - 1;
+
+        const denom = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
+        if (Math.abs(denom) < 1e-5) return;
+        const invDenom = 1.0 / denom;
+
+        const dw0dx = (y1 - y2) * invDenom;
+        const dw0dy = (x2 - x1) * invDenom;
+        const dw1dx = (y2 - y0) * invDenom;
+        const dw1dy = (x0 - x2) * invDenom;
+
+        const pxStart = minX + 0.5;
+        const pyStart = minY + 0.5;
+        let w0Row = ((y1 - y2) * (pxStart - x2) + (x2 - x1) * (pyStart - y2)) * invDenom;
+        let w1Row = ((y2 - y0) * (pxStart - x2) + (x0 - x2) * (pyStart - y2)) * invDenom;
+
+        const { density, cr, cg, cb, finTag, chOverride } = this;
+        const finId = fin.finId;
+        const rayFreq = fin.rayCountVisual * TAU;
+        const baseDens = fin.rayDensity;
+        const translucency = fin.translucency;
+        const tipGlow = fin.tipGlow;
+        const tPhase = simTime * 3.4 + finId * 1.3;
+        const lut = colors.lut;
+        const lutSize = colors.lutSize;
+
+        for (let y = minY; y <= maxY; y++) {
+          let w0 = w0Row, w1 = w1Row;
+          const rowOff = y * cols;
+          for (let x = minX; x <= maxX; x++) {
+            const w2 = 1.0 - w0 - w1;
+            if (w0 >= -0.002 && w1 >= -0.002 && w2 >= -0.002) {
+              let u = w0 * u0 + w1 * u1 + w2 * u2;
+              let v = w0 * v0 + w1 * v1 + w2 * v2;
+              if (u < 0.0) u = 0.0; else if (u > 1.0) u = 1.0;
+              if (v < 0.0) v = 0.0;
+
+              const edgeLim = 0.95 + 0.044 * Math.sin(u * 16.0 + tPhase * 0.45);
+              if (v < edgeLim) {
+                let edgeFade = 1.0;
+                if (v > edgeLim - 0.30) {
+                  edgeFade = (edgeLim - v) / 0.30;
+                  edgeFade = edgeFade * edgeFade * (3.0 - 2.0 * edgeFade);
+                }
+
+                const rayC = 0.5 + 0.5 * Math.cos(u * rayFreq);
+                const rayRib = (rayC * rayC) * (0.45 + 0.55 * rayC);
+                const pleat = 0.5 + 0.5 * Math.sin(u * 10.5 + v * 4.8 - tPhase);
+                const radialBody = 1.0 - 0.55 * Math.pow(v, 0.88);
+                let alpha = baseDens * edgeFade * (0.28 * radialBody + 0.48 * rayRib + 0.24 * pleat * radialBody);
+
+                let rimBand = 0.0;
+                if (v > 0.66) {
+                  const rimU = (v - 0.66) / Math.max(0.05, edgeLim - 0.66);
+                  rimBand = Math.sin(rimU * Math.PI) * tipGlow;
+                  alpha += rimBand * 0.18 * edgeFade;
+                }
+
+                if (alpha > 0.042) {
+                  const idx = rowOff + x;
+                  const prevTag = finTag[idx];
+
+                  let sameLocal = false;
+                  if (prevTag >= 0) {
+                    const pFin = Math.floor(prevTag / 10000);
+                    if (pFin === finId) {
+                      const rem = prevTag - pFin * 10000;
+                      const pI = Math.floor(rem / 100);
+                      const pJ = rem - pI * 100;
+                      if (Math.abs(pI - stripI) <= 1 && Math.abs(pJ - segJ) <= 1) {
+                        sameLocal = true;
+                      }
+                    }
+                  }
+
+                  if (!sameLocal || alpha > density[idx]) {
+                    const s = w0 * s0 + w1 * s1 + w2 * s2;
+                    const lIdx = Math.floor(clamp(s, 0.0, 1.0) * lutSize);
+                    const [hBase, hTip, sat, val, waveShim] = lut[lIdx];
+
+                    const tipMix = clamp(v * 0.94 + rimBand * 0.45, 0.0, 1.0);
+                    const diffH = (((hTip - hBase + 0.5) % 1.0) + 1.0) % 1.0 - 0.5;
+                    const h = (((hBase + diffH * tipMix + (pleat - 0.5) * 0.045 + rayRib * 0.025) % 1.0) + 1.0) % 1.0;
+
+                    const shine = clamp(waveShim * (0.50 + 0.50 * pleat) + rimBand * 0.55 + rayRib * 0.16, 0.0, 1.0);
+                    const sCol = clamp(sat * (1.0 - 0.34 * shine), 0.14, 1.0);
+                    const vCol = clamp(
+                      val * (0.58 + 0.28 * edgeFade + 0.26 * rayRib + 0.16 * pleat) + 0.28 * shine,
+                      0.22, 1.0
+                    );
+                    const [r, g, b] = hsvToRgb(h, sCol, vCol);
+
+                    const oldD = density[idx];
+                    if (oldD <= 0.0 || prevTag === -1 || sameLocal) {
+                      density[idx] = alpha;
+                      cr[idx] = r; cg[idx] = g; cb[idx] = b;
+                      finTag[idx] = tagId;
+                      chOverride[idx] = null;
+                    } else if (overBodySoft && prevTag === -2) {
+                      const veilMix = clamp(alpha * 0.42, 0.0, 0.45);
+                      cr[idx] = cr[idx] * (1.0 - veilMix) + r * veilMix;
+                      cg[idx] = cg[idx] * (1.0 - veilMix) + g * veilMix;
+                      cb[idx] = cb[idx] * (1.0 - veilMix) + b * veilMix;
+                      density[idx] = Math.min(1.0, oldD + alpha * 0.10);
+                    } else {
+                      const added = alpha * translucency;
+                      const newD = Math.min(0.92, oldD + added * (1.0 - oldD * 0.48));
+                      const wNew = added / Math.max(1e-4, oldD + added);
+                      const wOld = 1.0 - wNew;
+                      density[idx] = newD;
+                      cr[idx] = Math.min(255.0, cr[idx] * wOld + r * wNew + r * 0.12 * added);
+                      cg[idx] = Math.min(255.0, cg[idx] * wOld + g * wNew + g * 0.12 * added);
+                      cb[idx] = Math.min(255.0, cb[idx] * wOld + b * wNew + b * 0.12 * added);
+                      finTag[idx] = tagId;
+                      chOverride[idx] = null;
+                    }
+                  }
+                }
+              }
+            }
+            w0 += dw0dx;
+            w1 += dw1dx;
+          }
+          w0Row += dw0dy;
+          w1Row += dw1dy;
+        }
+      }
+
+      _drawFin(fin, simTime, colors, overBodySoft = false) {
+        const mCnt = fin.numRays, kCnt = fin.numSegs;
+        const invM = 1.0 / Math.max(1, mCnt - 1);
+        const invK = 1.0 / Math.max(1, kCnt - 1);
+        const baseTag = fin.finId * 10000;
+
+        for (let m = 0; m < mCnt - 1; m++) {
+          const u0 = m * invM, u1 = (m + 1) * invM;
+          const rx0 = fin.px[m], ry0 = fin.py[m], rs0 = fin.ps[m];
+          const rx1 = fin.px[m + 1], ry1 = fin.py[m + 1], rs1 = fin.ps[m + 1];
+
+          for (let k = 0; k < kCnt - 1; k++) {
+            const v0 = k * invK, v1 = (k + 1) * invK;
+            const ax = rx0[k] * 2.0, ay = ry0[k];
+            const bx = rx1[k] * 2.0, by = ry1[k];
+            const cx = rx1[k + 1] * 2.0, cy = ry1[k + 1];
+            const dx = rx0[k + 1] * 2.0, dy = ry0[k + 1];
+            const tag = baseTag + m * 100 + k;
+
+            this._rasterizeFinTriangle(
+              ax, ay, u0, v0, rs0[k],
+              bx, by, u1, v0, rs1[k],
+              cx, cy, u1, v1, rs1[k + 1],
+              fin, tag, m, k, simTime, colors, overBodySoft
+            );
+            this._rasterizeFinTriangle(
+              ax, ay, u0, v0, rs0[k],
+              cx, cy, u1, v1, rs1[k + 1],
+              dx, dy, u0, v1, rs0[k + 1],
+              fin, tag, m, k, simTime, colors, overBodySoft
+            );
+          }
+        }
+      }
+
+      _drawBody(sim) {
+        const cols = this.cols, rows = this.rows;
+        const L = sim.bodyLen;
+        const nSub = 28;
+
+        const ptsX = new Float64Array(nSub);
+        const ptsY = new Float64Array(nSub);
+        const ptsT = new Float64Array(nSub);
+        const ptsR = new Float64Array(nSub);
+        const ptsC = new Float64Array(nSub);
+        for (let i = 0; i < nSub; i++) {
+          const t = i / (nSub - 1);
+          const [x, y, , curv] = sim.sampleSpine(t);
+          ptsX[i] = x; ptsY[i] = y; ptsT[i] = t;
+          ptsR[i] = bodyHalfWidth(t, L);
+          ptsC[i] = Math.abs(curv);
+        }
+
+        const covered = new Map();
+        for (let i = 0; i < nSub - 1; i++) {
+          const ax = ptsX[i], ay = ptsY[i];
+          const bx = ptsX[i + 1], by = ptsY[i + 1];
+          const ra = ptsR[i], rb = ptsR[i + 1];
+          const ta = ptsT[i], tb = ptsT[i + 1];
+          const ca = ptsC[i], cbC = ptsC[i + 1];
+
+          const pad = Math.max(ra, rb) + 0.65;
+          const minX = Math.max(0, Math.floor((Math.min(ax, bx) - pad) * 2.0));
+          const maxX = Math.min(cols - 1, Math.floor((Math.max(ax, bx) + pad) * 2.0));
+          const minY = Math.max(0, Math.floor(Math.min(ay, by) - pad));
+          const maxY = Math.min(rows - 1, Math.floor(Math.max(ay, by) + pad));
+
+          const abx = bx - ax, aby = by - ay;
+          const abLen2 = abx * abx + aby * aby;
+          const invAb2 = abLen2 > 1e-8 ? 1.0 / abLen2 : 0.0;
+
+          for (let y = minY; y <= maxY; y++) {
+            const wy = y + 0.5;
+            const rowOff = y * cols;
+            for (let x = minX; x <= maxX; x++) {
+              const wx = (x + 0.5) * 0.5;
+              const u = clamp(((wx - ax) * abx + (wy - ay) * aby) * invAb2, 0.0, 1.0);
+              const px = ax + abx * u;
+              const py = ay + aby * u;
+              const rad = Math.max(0.18, ra + (rb - ra) * u);
+              const dx = wx - px, dy = wy - py;
+              const dNorm = Math.hypot(dx, dy) / rad;
+              if (dNorm < 1.18) {
+                const idx = rowOff + x;
+                const prev = covered.get(idx);
+                if (!prev || dNorm < prev[0]) {
+                  const sideSign = (abx * dy - aby * dx) >= 0.0 ? 1.0 : -1.0;
+                  covered.set(idx, [dNorm, ta + (tb - ta) * u, ca + (cbC - ca) * u, sideSign]);
+                }
+              }
+            }
+          }
+        }
+
+        const { density, cr, cg, cb, finTag, chOverride } = this;
+        const colors = sim.colors;
+        const tNow = sim.simTime;
+
+        for (const [idx, [dNorm, tBody, cBody, sideSign]] of covered.entries()) {
+          let edgeCov, z;
+          if (dNorm >= 1.0) {
+            edgeCov = clamp((1.18 - dNorm) / 0.18, 0.0, 1.0);
+            z = 0.12 * edgeCov;
+          } else {
+            edgeCov = 1.0;
+            z = Math.sqrt(Math.max(0.0, 1.0 - dNorm * dNorm));
+          }
+
+          const headMass = tBody < 0.35 ? 0.10 : 0.0;
+          const scaleShim = 0.045 * Math.sin(tBody * 44.0 - tNow * 1.2) * Math.cos(dNorm * 7.5);
+          const bodyD = clamp((0.52 + 0.46 * z + headMass + scaleShim) * edgeCov, 0.0, 1.0);
+
+          const sProp = tBody * 0.56;
+          const localShim = clamp(cBody * 3.1 * (0.45 + 0.55 * z), 0.0, 1.0);
+          const hueShift = sideSign * dNorm * 0.032 + (z - 0.5) * 0.025;
+          const valScale = 0.68 + 0.36 * z + scaleShim * 1.4;
+
+          const [r, g, b] = colors.sampleRgb(sProp, tBody * 0.28 + dNorm * 0.18, localShim, hueShift, valScale);
+
+          if (edgeCov >= 0.99 || density[idx] <= 0.0 || finTag[idx] === -1) {
+            density[idx] = bodyD;
+            cr[idx] = r; cg[idx] = g; cb[idx] = b;
+            finTag[idx] = -2;
+            chOverride[idx] = null;
+          } else {
+            density[idx] = Math.max(density[idx], bodyD);
+            cr[idx] = cr[idx] * (1.0 - edgeCov) + r * edgeCov;
+            cg[idx] = cg[idx] * (1.0 - edgeCov) + g * edgeCov;
+            cb[idx] = cb[idx] * (1.0 - edgeCov) + b * edgeCov;
+            finTag[idx] = -2;
+            chOverride[idx] = null;
+          }
+        }
+
+        const [hx, hy, hang] = sim.sampleSpine(0.13);
+        const hw = bodyHalfWidth(0.13, L);
+        if (hw >= 0.60) {
+          const eyeOff = hw * 0.58;
+          for (const side of [-1.0, 1.0]) {
+            const eAng = hang + side * (Math.PI * 0.5);
+            const ex = Math.floor((hx + Math.cos(eAng) * eyeOff) * 2.0);
+            const ey = Math.floor(hy + Math.sin(eAng) * eyeOff);
+            if (ex >= 0 && ex < cols && ey >= 0 && ey < rows) {
+              const eIdx = ey * cols + ex;
+              chOverride[eIdx] = "o";
+              density[eIdx] = 0.96;
+              cr[eIdx] = 255; cg[eIdx] = 248; cb[eIdx] = 225;
+            }
+          }
+        }
+      }
+
+      _drawMotes(sim) {
+        const cols = this.cols, rows = this.rows;
+        const t = sim.simTime;
+        for (const m of sim.motes) {
+          const cx = Math.floor(m.x * 2.0);
+          const cy = Math.floor(m.y);
+          if (cx >= 0 && cx < cols && cy >= 0 && cy < rows) {
+            const idx = cy * cols + cx;
+            if (this.density[idx] <= 0.0) {
+              const tw = 0.55 + 0.45 * Math.sin(t * 1.7 + m.phase);
+              const br = m.brightness * tw;
+              this.density[idx] = 0.08;
+              this.chOverride[idx] = br < 0.65 ? "." : ",";
+              this.cr[idx] = 26 + 36 * br;
+              this.cg[idx] = 48 + 54 * br;
+              this.cb[idx] = 74 + 78 * br;
+            }
+          }
+        }
+      }
+
+      _drawBubbles(sim, bg) {
+        const cols = this.cols, rows = this.rows;
+        for (const b of sim.bubbles) {
+          const cx = Math.floor(b.x * 2.0);
+          const cy = Math.floor(b.y);
+          if (cx < 0 || cx >= cols || cy < 0 || cy >= rows) continue;
+          const idx = cy * cols + cx;
+          if (this.density[idx] > 0.04) continue;
+
+          const lifeFrac = b.age / b.maxAge;
+          const fade =
+            Math.sin(Math.min(1.0, lifeFrac * 5.0) * Math.PI * 0.5) *
+            (1.0 - smoothstep(0.58, 1.0, lifeFrac));
+          if (fade <= 0.08) continue;
+
+          const [rh, gh, bh] = hsvToRgb(b.hue, 0.32, 0.90);
+          const rr = clamp((72 + 0.36 * rh) * fade + bg.r * (1.0 - fade), 0, 255);
+          const gg = clamp((120 + 0.32 * gh) * fade + bg.g * (1.0 - fade), 0, 255);
+          const bb = clamp((158 + 0.27 * bh) * fade + bg.b * (1.0 - fade), 0, 255);
+
+          let ch;
+          if (b.kind === 2 && lifeFrac < 0.50) ch = "o";
+          else if (b.kind >= 1 && lifeFrac < 0.78) ch = "°";
+          else ch = ".";
+
+          this.chOverride[idx] = ch;
+          this.density[idx] = 0.14;
+          this.cr[idx] = rr; this.cg[idx] = gg; this.cb[idx] = bb;
+        }
+      }
+
+      renderToCanvas(ctx, sim, bg, cellW, cellH, padX, padY) {
+        this._clear();
+
+        this._drawMotes(sim);
+        this._drawFin(sim.finPecL, sim.simTime, sim.colors, false);
+        this._drawFin(sim.finPecR, sim.simTime, sim.colors, false);
+        this._drawFin(sim.finAnal, sim.simTime, sim.colors, false);
+        this._drawFin(sim.finCaudal, sim.simTime, sim.colors, false);
+        this._drawBody(sim);
+        this._drawFin(sim.finDorsal, sim.simTime, sim.colors, true);
+        this._drawBubbles(sim, bg);
+
+        ctx.fillStyle = bg.css;
+        ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+
+        const cols = this.cols, rows = this.rows;
+        const { density, cr, cg, cb, chOverride } = this;
+
+        for (let y = 0; y < rows; y++) {
+          const rowOff = y * cols;
+          const py = padY + y * cellH;
+          for (let x = 0; x < cols; x++) {
+            const idx = rowOff + x;
+            const d = density[idx];
+            const ov = chOverride[idx];
+            if (d <= 0.045 && ov === null) continue;
+
+            let ch;
+            if (ov !== null) {
+              ch = ov;
+            } else {
+              const rIdx = Math.min(RAMP_LAST, Math.floor(d * RAMP_LAST + 0.5));
+              if (rIdx <= 0) continue;
+              ch = DENSITY_RAMP[rIdx];
+            }
+
+            const ri = Math.max(0, Math.min(255, cr[idx] | 0));
+            const gi = Math.max(0, Math.min(255, cg[idx] | 0));
+            const bi = Math.max(0, Math.min(255, cb[idx] | 0));
+            ctx.fillStyle = `rgb(${ri},${gi},${bi})`;
+            ctx.fillText(ch, padX + x * cellW, py);
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // Fullscreen Responsive Viewport & Controls
+    // =========================================================================
+    const canvas = document.getElementById("bettaCanvas");
+    const ctx = canvas.getContext("2d", { alpha: false });
+    const colorDot = document.getElementById("colorDot");
+    const paletteLabel = document.getElementById("paletteLabel");
+    const gridInfo = document.getElementById("gridInfo");
+    const hud = document.getElementById("hud");
+    const hint = document.getElementById("hint");
+    const btnTurn = document.getElementById("btnTurn");
+    const btnBg = document.getElementById("btnBg");
+    const btnPause = document.getElementById("btnPause");
+    const btnFs = document.getElementById("btnFs");
+
+    let bgMode = "navy";
+    let paused = false;
+    let fontSize = 13;
+    let cellW = 7.8;
+    let cellH = 15.6;
+    let padX = 8;
+    let padY = 8;
+    let cols = 120;
+    let rows = 38;
+    let lastPaletteIdx = -1;
+
+    let sim = new BettaSimulation(cols * 0.5, rows);
+    let renderer = new CanvasAsciiRenderer(cols, rows);
+
+    function syncViewport() {
+      const vw = Math.max(300, window.innerWidth);
+      const vh = Math.max(260, window.innerHeight);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      // Keep terminal grid crisp & responsive across phones, laptops, and 4K displays
+      fontSize = vw < 560 ? 11 : (vw > 1500 ? 14 : 13);
+      cellW = fontSize * 0.60;
+      cellH = cellW * 2.0;
+
+      const newCols = clamp(Math.floor((vw - 12) / cellW), 44, 210);
+      const newRows = clamp(Math.floor((vh - 12) / cellH), 20, 74);
+      padX = Math.max(4, Math.floor((vw - newCols * cellW) * 0.5));
+      padY = Math.max(4, Math.floor((vh - newRows * cellH) * 0.5));
+
+      canvas.style.width = vw + "px";
+      canvas.style.height = vh + "px";
+      canvas.width = Math.floor(vw * dpr);
+      canvas.height = Math.floor(vh * dpr);
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "DejaVu Sans Mono", monospace`;
+      ctx.textBaseline = "top";
+
+      if (newCols !== cols || newRows !== rows) {
+        cols = newCols;
+        rows = newRows;
+        sim.resize(cols * 0.5, rows);
+        renderer.resize(cols, rows);
+      }
+      gridInfo.textContent = `${cols}×${rows}`;
+    }
+
+    function updatePaletteUI() {
+      const pIdx = sim.colors.paletteIdx;
+      const [r, g, b] = hsvToRgb(sim.colors.curHBase, sim.colors.curSat, sim.colors.curVal);
+      const rgbStr = `rgb(${r | 0},${g | 0},${b | 0})`;
+      colorDot.style.background = rgbStr;
+      colorDot.style.boxShadow = `0 0 10px ${rgbStr}`;
+      if (pIdx !== lastPaletteIdx) {
+        paletteLabel.textContent = BETTA_PALETTE[pIdx].name;
+        lastPaletteIdx = pIdx;
+      }
+    }
+
+    function drawCurrentFrame() {
+      const bg = BG_PRESETS[bgMode];
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "DejaVu Sans Mono", monospace`;
+      ctx.textBaseline = "top";
+      renderer.renderToCanvas(ctx, sim, bg, cellW, cellH, padX, padY);
+      updatePaletteUI();
+    }
+
+    // Subtle HUD auto-dim after inactivity for pure art gallery viewing
+    let hudTimer = null;
+    function wakeHud() {
+      hud.classList.remove("dimmed");
+      if (hudTimer) clearTimeout(hudTimer);
+      hudTimer = setTimeout(() => hud.classList.add("dimmed"), 4500);
+    }
+    setTimeout(() => hint.classList.add("hidden"), 5500);
+    wakeHud();
+
+    btnTurn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      sim.triggerManualTurn();
+      wakeHud();
+      if (paused) drawCurrentFrame();
+    });
+
+    btnBg.addEventListener("click", (e) => {
+      e.stopPropagation();
+      bgMode = bgMode === "navy" ? "black" : "navy";
+      const bg = BG_PRESETS[bgMode];
+      btnBg.textContent = bg.label;
+      document.documentElement.style.background = bg.css;
+      document.body.style.background = bg.css;
+      wakeHud();
+      drawCurrentFrame();
+    });
+
+    btnPause.addEventListener("click", (e) => {
+      e.stopPropagation();
+      paused = !paused;
+      btnPause.textContent = paused ? "再生" : "一時停止";
+      wakeHud();
+    });
+
+    btnFs.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+      wakeHud();
+    });
+
+    canvas.addEventListener("pointerdown", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left - padX;
+      const y = e.clientY - rect.top - padY;
+      const wx = clamp((x / cellW) * 0.5, 2.0, sim.worldW - 2.0);
+      const wy = clamp(y / cellH, 2.0, sim.worldH - 2.0);
+      sim.setLure(wx, wy);
+      hint.classList.add("hidden");
+      wakeHud();
+    });
+
+    window.addEventListener("pointermove", wakeHud, { passive: true });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        e.preventDefault();
+        sim.triggerManualTurn();
+        wakeHud();
+        if (paused) drawCurrentFrame();
+      } else if (e.key === "p" || e.key === "P") {
+        paused = !paused;
+        btnPause.textContent = paused ? "再生" : "一時停止";
+        wakeHud();
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      syncViewport();
+      drawCurrentFrame();
+    });
+
+    syncViewport();
+    for (let i = 0; i < 40; i++) sim.step(1.0 / 30.0);
+    drawCurrentFrame();
+
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000.0));
+      lastTs = now;
+      if (!paused) {
+        sim.step(dt);
+        drawCurrentFrame();
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>
