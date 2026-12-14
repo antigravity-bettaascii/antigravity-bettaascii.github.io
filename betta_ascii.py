@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """
-Luminescent Generative Betta Fish (闘魚) Terminal ASCII Art Animation.
+Luminescent 3D ASCII Betta Fish — Terminal Generative Art Engine.
 
-横向きプロファイル構図のハーフムーン・ベタを、多関節 3D スパイン物理と
-流体追従シルクヒレ格子、3D 陰影＋指向性モノスペース文字（/, \\, :, ;, #, $, @, 8）で
-リアルタイム描画します。
+Simulates an articulated 3D Betta splendens spine with 7 translucent flowing fins
+(caudal, dorsal, anal, twin pelvic, twin pectoral) projected onto a monospace
+terminal grid with 24-bit True Color ANSI rendering against a pitch-black void.
 
-ウォームアンバーゴールドとメタリックブロンズの立体ボディから、
-ディープコバルトブルーと発光エレクトリックシアンの透けるヒレ先へ遷移する
-マルチストップ 24bit True Color シェーダーを漆黒背景（#000000）上に描画します。
-
-標準ライブラリのみ（math, time, sys, shutil, random, signal, argparse）で動作します。
+Features:
+- Perspective 3D swimming motion with S-curve undulation and wide reversals
+- Beat-synced gill-to-fin-tip color waves cycling through 12 curated palettes
+  with an incandescent white-hot wavefront
+- Drifting spark glints (., *, +) along the wake and fin trails
+- Seamless dissolve -> blue seed light -> reform loop transition
+- Zero external dependencies (Python 3 standard library only)
 """
 
 from __future__ import annotations
@@ -22,73 +24,145 @@ import shutil
 import signal
 import sys
 import time
-from collections import deque
+from dataclasses import dataclass
 
 TAU = math.tau
 
-# マルチストップ発光パレット（デフォルト: Amber Gold & Metallic Bronze -> Deep Cobalt -> Electric Cyan）
+# 12 curated luminous color palettes cycled in order on every beat
 PALETTES: list[dict[str, object]] = [
     {
-        "key": "amber-cobalt",
-        "name": "Amber × Cobalt",
-        "shadow":   (72.0, 26.0, 6.0),
-        "bronze":   (206.0, 98.0, 18.0),
-        "amber":    (255.0, 178.0, 36.0),
-        "gold":     (255.0, 236.0, 146.0),
-        "deepBlue": (14.0, 52.0, 188.0),
-        "cobalt":   (22.0, 98.0, 255.0),
-        "electric": (0.0, 224.0, 255.0),
-        "ice":      (148.0, 252.0, 255.0),
+        "key": "electric-magenta",
+        "name": "Electric Blue x Neon Magenta",
+        "shadow": (8.0, 22.0, 74.0),
+        "primary": (20.0, 118.0, 255.0),
+        "highlight": (128.0, 214.0, 255.0),
+        "mid": (128.0, 22.0, 198.0),
+        "secondary": (255.0, 28.0, 196.0),
+        "tip": (255.0, 168.0, 238.0),
     },
     {
-        "key": "solar-copper",
-        "name": "Solar Copper × Cyan",
-        "shadow":   (64.0, 20.0, 6.0),
-        "bronze":   (196.0, 74.0, 16.0),
-        "amber":    (255.0, 150.0, 32.0),
-        "gold":     (255.0, 226.0, 134.0),
-        "deepBlue": (12.0, 44.0, 174.0),
-        "cobalt":   (20.0, 86.0, 245.0),
-        "electric": (22.0, 236.0, 255.0),
-        "ice":      (176.0, 254.0, 255.0),
+        "key": "fiery-amber",
+        "name": "Fiery Orange x Amber Gold",
+        "shadow": (72.0, 18.0, 4.0),
+        "primary": (248.0, 92.0, 14.0),
+        "highlight": (255.0, 186.0, 62.0),
+        "mid": (214.0, 114.0, 14.0),
+        "secondary": (255.0, 196.0, 36.0),
+        "tip": (255.0, 244.0, 166.0),
     },
     {
-        "key": "antique-gold",
-        "name": "Antique Gold × Sapphire",
-        "shadow":   (58.0, 28.0, 6.0),
-        "bronze":   (208.0, 126.0, 22.0),
-        "amber":    (255.0, 204.0, 58.0),
-        "gold":     (255.0, 246.0, 182.0),
-        "deepBlue": (12.0, 40.0, 164.0),
-        "cobalt":   (18.0, 84.0, 236.0),
-        "electric": (0.0, 212.0, 255.0),
-        "ice":      (134.0, 248.0, 255.0),
+        "key": "emerald-lemon",
+        "name": "Emerald Green x Lemon Yellow",
+        "shadow": (6.0, 52.0, 26.0),
+        "primary": (16.0, 198.0, 108.0),
+        "highlight": (114.0, 252.0, 178.0),
+        "mid": (78.0, 192.0, 42.0),
+        "secondary": (244.0, 242.0, 38.0),
+        "tip": (255.0, 255.0, 174.0),
     },
     {
-        "key": "cobalt-gold",
-        "name": "Cobalt × Molten Gold",
-        "shadow":   (12.0, 28.0, 82.0),
-        "bronze":   (24.0, 96.0, 235.0),
-        "amber":    (18.0, 210.0, 255.0),
-        "gold":     (168.0, 250.0, 255.0),
-        "deepBlue": (128.0, 46.0, 12.0),
-        "cobalt":   (210.0, 102.0, 22.0),
-        "electric": (255.0, 186.0, 42.0),
-        "ice":      (255.0, 240.0, 168.0),
+        "key": "cobalt-bronze",
+        "name": "Cobalt Blue x Metallic Bronze",
+        "shadow": (10.0, 26.0, 86.0),
+        "primary": (24.0, 96.0, 248.0),
+        "highlight": (112.0, 184.0, 255.0),
+        "mid": (148.0, 68.0, 22.0),
+        "secondary": (232.0, 146.0, 48.0),
+        "tip": (255.0, 224.0, 144.0),
+    },
+    {
+        "key": "violet-turquoise",
+        "name": "Deep Violet x Turquoise Cyan",
+        "shadow": (36.0, 10.0, 78.0),
+        "primary": (124.0, 44.0, 242.0),
+        "highlight": (194.0, 138.0, 255.0),
+        "mid": (28.0, 108.0, 196.0),
+        "secondary": (16.0, 232.0, 226.0),
+        "tip": (164.0, 255.0, 250.0),
+    },
+    {
+        "key": "crimson-rose",
+        "name": "Crimson Red x Rose Pink",
+        "shadow": (68.0, 8.0, 18.0),
+        "primary": (224.0, 22.0, 54.0),
+        "highlight": (255.0, 118.0, 132.0),
+        "mid": (198.0, 36.0, 104.0),
+        "secondary": (255.0, 98.0, 178.0),
+        "tip": (255.0, 198.0, 228.0),
+    },
+    {
+        "key": "ice-pearl",
+        "name": "Ice Blue x Pearl White",
+        "shadow": (16.0, 48.0, 82.0),
+        "primary": (68.0, 178.0, 255.0),
+        "highlight": (182.0, 232.0, 255.0),
+        "mid": (126.0, 198.0, 248.0),
+        "secondary": (232.0, 246.0, 255.0),
+        "tip": (255.0, 255.0, 255.0),
+    },
+    {
+        "key": "lime-cyan",
+        "name": "Lime Green x Electric Cyan",
+        "shadow": (18.0, 62.0, 10.0),
+        "primary": (112.0, 232.0, 28.0),
+        "highlight": (206.0, 255.0, 120.0),
+        "mid": (18.0, 178.0, 168.0),
+        "secondary": (0.0, 236.0, 255.0),
+        "tip": (166.0, 254.0, 255.0),
+    },
+    {
+        "key": "coral-purple",
+        "name": "Sunset Coral x Purple",
+        "shadow": (74.0, 20.0, 20.0),
+        "primary": (255.0, 106.0, 78.0),
+        "highlight": (255.0, 186.0, 152.0),
+        "mid": (156.0, 42.0, 178.0),
+        "secondary": (174.0, 62.0, 255.0),
+        "tip": (228.0, 176.0, 255.0),
+    },
+    {
+        "key": "jade-champagne",
+        "name": "Jade x Champagne Gold",
+        "shadow": (8.0, 54.0, 42.0),
+        "primary": (22.0, 186.0, 142.0),
+        "highlight": (124.0, 242.0, 206.0),
+        "mid": (156.0, 148.0, 68.0),
+        "secondary": (246.0, 212.0, 124.0),
+        "tip": (255.0, 246.0, 198.0),
+    },
+    {
+        "key": "indigo-sakura",
+        "name": "Indigo x Sakura Pink",
+        "shadow": (18.0, 14.0, 76.0),
+        "primary": (72.0, 66.0, 232.0),
+        "highlight": (148.0, 148.0, 255.0),
+        "mid": (186.0, 86.0, 188.0),
+        "secondary": (255.0, 156.0, 204.0),
+        "tip": (255.0, 224.0, 240.0),
+    },
+    {
+        "key": "platinum-gold",
+        "name": "Platinum Silver x Ice Gold",
+        "shadow": (44.0, 50.0, 62.0),
+        "primary": (168.0, 182.0, 204.0),
+        "highlight": (234.0, 242.0, 252.0),
+        "mid": (184.0, 172.0, 134.0),
+        "secondary": (252.0, 226.0, 154.0),
+        "tip": (255.0, 250.0, 218.0),
     },
 ]
 
 BG_PRESETS: dict[str, tuple[int, int, int]] = {
-    "void":  (0, 0, 0),   # 漆黒（デフォルト）
-    "black": (0, 0, 0),   # 互換エイリアス
-    "abyss": (2, 5, 12),  # 極暗い深海紺
-    "navy":  (3, 6, 15),  # 互換エイリアス
+    "void": (0, 0, 0),
+    "black": (0, 0, 0),
+    "abyss": (2, 5, 12),
 }
 
 BODY_PEAK_GLYPHS = ("@", "8", "$", "@", "#")
 BODY_LIT_GLYPHS = ("8", "$", "#", "@", "8", "$")
 BODY_MID_GLYPHS = ("#", "$", "8", "#", "%", "&")
-BODY_SHADE_GLYPHS = ("#", "=", "+", ";", ":", "*")
+BODY_SHADE_GLYPHS = ("#", "=", "+", "*", ";", ":")
+SPARK_GLYPHS = (".", "*", "+", ":", "'")
 
 
 def clamp(v: float, lo: float, hi: float) -> float:
@@ -124,7 +198,7 @@ def mix_rgb(
 
 def betta_body_profile(t: float, length: float) -> tuple[float, float, float, float]:
     """
-    横向きプロファイル（ハーフムーン・ベタ）の胴体断面プロファイル。
+    Side-profile cross-section of a Halfmoon Betta fish from snout (t=0) to peduncle (t=1).
     Returns: (dorsal_height, ventral_depth, lateral_half_width, snout_lift)
     """
     if t <= 0.0:
@@ -146,7 +220,7 @@ def betta_body_profile(t: float, length: float) -> tuple[float, float, float, fl
 
 
 def pick_directional_glyph(dx: float, dy: float, dense: bool) -> str:
-    """スクリーン座標系の流れ方向ベクトル (dx, dy) に一致するモノスペース文字を選択する。"""
+    """Choose a directional monospace character aligned with screen-space tangent (dx, dy)."""
     adx = abs(dx)
     ady = abs(dy)
     if adx + ady < 1e-5:
@@ -158,8 +232,23 @@ def pick_directional_glyph(dx: float, dy: float, dense: bool) -> str:
     return "/" if (dx * dy < 0.0) else "\\"
 
 
+@dataclass
+class SparkParticle:
+    x: float
+    y: float
+    vx: float
+    vy: float
+    age: float
+    max_age: float
+    phase: float
+    r: float
+    g: float
+    b: float
+    ch: str
+
+
 class FinRibbonMesh3D:
-    """曲線状のたなびきと 3D 波打ちを持つ流体追従ヒレメッシュ。"""
+    """3D fluid-following ribbon mesh with curvilinear silk drape for Betta fins."""
 
     def __init__(
         self,
@@ -177,7 +266,7 @@ class FinRibbonMesh3D:
         tip_glow: float,
         scallop_freq: float = 22.0,
         scallop_amp: float = 0.024,
-        cyan_start: float = 0.28,
+        edge_start: float = 0.28,
         is_pectoral: bool = False,
     ) -> None:
         self.fin_id = fin_id
@@ -194,25 +283,22 @@ class FinRibbonMesh3D:
         self.tip_glow = tip_glow
         self.scallop_freq = scallop_freq
         self.scallop_amp = scallop_amp
-        self.cyan_start = cyan_start
+        self.edge_start = edge_start
         self.is_pectoral = is_pectoral
 
         self.px = [[0.0] * num_segs for _ in range(num_rays)]
         self.py = [[0.0] * num_segs for _ in range(num_rays)]
         self.pz = [[0.0] * num_segs for _ in range(num_rays)]
-        self.ps = [[0.0] * num_segs for _ in range(num_rays)]
         self.initialized = False
 
     def reset_to_pose(self, anchors: list[dict[str, float]]) -> None:
         k_max = self.num_segs - 1
         for m, a in enumerate(anchors):
             seg_len = a["len"] / k_max
-            s_reach = min(1.0 - a["baseS"], 0.48)
             cx, cy, cz = a["x"], a["y"], a["z"]
             self.px[m][0] = cx
             self.py[m][0] = cy
             self.pz[m][0] = cz
-            self.ps[m][0] = a["baseS"]
             for k in range(1, self.num_segs):
                 frac = k / k_max
                 bend = a["bend"] * frac
@@ -226,7 +312,6 @@ class FinRibbonMesh3D:
                 self.px[m][k] = cx
                 self.py[m][k] = cy
                 self.pz[m][k] = cz
-                self.ps[m][k] = clamp(a["baseS"] + frac * s_reach, 0.0, 1.0)
         self.initialized = True
 
     def update(
@@ -253,15 +338,10 @@ class FinRibbonMesh3D:
             rx = self.px[m]
             ry = self.py[m]
             rz = self.pz[m]
-            rs = self.ps[m]
-            rx[0] = a["x"]
-            ry[0] = a["y"]
-            rz[0] = a["z"]
-            rs[0] = a["baseS"]
+            rx[0], ry[0], rz[0] = a["x"], a["y"], a["z"]
 
             seg_len = a["len"] * inv_k
             ray_phase = (m * inv_m) * 6.4 + self.fin_id * 1.9
-            s_reach = min(1.0 - a["baseS"], 0.48)
             adx, ady, adz = a["dx"], a["dy"], a["dz"]
             abx, aby, abz = a["bx"], a["by"], a["bz"]
             anx, any_, anz = a["nx"], a["ny"], a["nz"]
@@ -270,9 +350,8 @@ class FinRibbonMesh3D:
 
             for k in range(1, self.num_segs):
                 frac = k * inv_k
-                rs[k] = clamp(a["baseS"] + frac * s_reach, 0.0, 1.0)
-
                 prev_x, prev_y, prev_z = rx[k - 1], ry[k - 1], rz[k - 1]
+
                 bend = a_bend * frac
                 rdx = adx + abx * bend
                 rdy = ady + aby * bend
@@ -316,9 +395,7 @@ class FinRibbonMesh3D:
                     ry[k] = prev_y + dy * sc
                     rz[k] = prev_z + dz * sc
                 else:
-                    rx[k] = tx
-                    ry[k] = ty
-                    rz[k] = tz
+                    rx[k], ry[k], rz[k] = tx, ty, tz
 
         if self.num_rays >= 3:
             for k in range(2, self.num_segs):
@@ -332,132 +409,147 @@ class FinRibbonMesh3D:
                     self.pz[m][k] += (0.5 * (tzs[m - 1] + tzs[m + 1]) - tzs[m]) * smooth_k
 
 
-class LuminescentColorEngine:
-    """ウォームアンバー／ブロンズ -> ディープコバルト -> エレクトリックシアン発光カラーエンジン。"""
+class BeatColorWaveEngine:
+    """
+    Propagates beat-synced color waves outward from the gills to all 7 fin tips,
+    cycling sequentially through 12 palettes with a white-hot leading wavefront.
+    """
 
-    def __init__(self, palette_idx: int = 0) -> None:
-        self.palette_idx = palette_idx % len(PALETTES)
-        self.cur = PALETTES[self.palette_idx]
-        self.shimmer_energy = 0.0
-        self.wave_duration = 1.65
-        self.history: deque[tuple[float, float]] = deque(maxlen=260)
-        self.history.append((0.0, 0.0))
-        self.lut_size = 64
-        self.shimmer_lut = [0.0] * (self.lut_size + 1)
+    def __init__(self, start_palette: int = 0, beat_interval: float = 3.0) -> None:
+        self.cur_idx = start_palette % len(PALETTES)
+        self.prev_idx = self.cur_idx
+        self.beat_interval = beat_interval
+        self.beat_timer = 0.0
+        self.beats = 1
+        self.wave_radius = 2.0
+        self.wave_speed = 0.92
+        self.wave_width = 0.12
 
-    def pulse_shimmer(self, amount: float = 0.95) -> None:
-        self.shimmer_energy = max(self.shimmer_energy, amount)
+    def trigger_beat(self) -> None:
+        self.prev_idx = self.cur_idx
+        self.cur_idx = (self.cur_idx + 1) % len(PALETTES)
+        self.wave_radius = 0.0
+        self.beats += 1
 
-    def update(self, dt: float, sim_time: float, yaw_rate: float, max_curv: float) -> None:
-        bend_int = clamp((max_curv - 0.04) * 4.2, 0.0, 1.0)
-        turn_int = clamp((abs(yaw_rate) - 0.35) * 0.85, 0.0, 1.0)
-        target = max(bend_int, turn_int)
-        rate = 7.0 if target > self.shimmer_energy else 1.9
-        self.shimmer_energy = lerp(self.shimmer_energy, target, min(1.0, dt * rate))
+    def update(self, dt: float) -> bool:
+        self.beat_timer += dt
+        triggered = False
+        if self.beat_timer >= self.beat_interval:
+            self.beat_timer -= self.beat_interval
+            self.trigger_beat()
+            triggered = True
+        if self.wave_radius < 2.2:
+            self.wave_radius += self.wave_speed * dt
+        return triggered
 
-        self.history.append((sim_time, self.shimmer_energy))
-        cutoff = sim_time - (self.wave_duration + 0.5)
-        while len(self.history) > 2 and self.history[1][0] < cutoff:
-            self.history.popleft()
-
-        for i in range(self.lut_size + 1):
-            qt = sim_time - (i / self.lut_size) * self.wave_duration
-            self.shimmer_lut[i] = self._sample_history(qt)
-
-    def _sample_history(self, qt: float) -> float:
-        hist = self.history
-        if not hist or qt <= hist[0][0]:
-            return hist[0][1]
-        if qt >= hist[-1][0]:
-            return hist[-1][1]
-        lo, hi = 0, len(hist) - 1
-        while lo + 1 < hi:
-            mid = (lo + hi) >> 1
-            if hist[mid][0] <= qt:
-                lo = mid
-            else:
-                hi = mid
-        a, b = hist[lo], hist[hi]
-        span = b[0] - a[0]
-        frac = (qt - a[0]) / span if span > 1e-6 else 0.0
-        return lerp(a[1], b[1], frac)
-
-    def sample_shimmer(self, s: float) -> float:
-        return self.shimmer_lut[int(clamp(s, 0.0, 1.0) * self.lut_size)]
-
-    def sample_body_rgb(
+    def _eval_palette_body(
         self,
-        t_body: float,
+        pal: dict[str, object],
         d_vert: float,
         light: float,
         rim: float,
         scale_glint: float,
-        s_prop: float,
     ) -> tuple[float, float, float]:
-        p = self.cur
-        wave_shim = self.sample_shimmer(s_prop)
-        lv = clamp(light + scale_glint * 0.14 + wave_shim * 0.12, 0.0, 1.0)
-
-        if lv < 0.30:
-            col = mix_rgb(p["shadow"], p["bronze"], lv / 0.30)  # type: ignore[arg-type]
-        elif lv < 0.68:
-            col = mix_rgb(p["bronze"], p["amber"], (lv - 0.30) / 0.38)  # type: ignore[arg-type]
+        lv = clamp(light + scale_glint * 0.14, 0.0, 1.0)
+        if lv < 0.34:
+            col = mix_rgb(pal["shadow"], pal["primary"], lv / 0.34)  # type: ignore[arg-type]
+        elif lv < 0.72:
+            col = mix_rgb(pal["primary"], pal["highlight"], (lv - 0.34) / 0.38)  # type: ignore[arg-type]
         else:
-            col = mix_rgb(p["amber"], p["gold"], (lv - 0.68) / 0.32)  # type: ignore[arg-type]
+            col = mix_rgb(pal["highlight"], pal["tip"], (lv - 0.72) / 0.28)  # type: ignore[arg-type]
 
-        ventral_rim = smoothstep(0.45, 0.98, d_vert) * rim * smoothstep(0.32, 0.72, t_body)
-        blue_mix = clamp(ventral_rim * 0.42 + wave_shim * rim * 0.22, 0.0, 0.52)
-        if blue_mix > 0.01:
-            rim_col = mix_rgb(p["cobalt"], p["electric"], clamp(rim * 0.70 + wave_shim * 0.30, 0.0, 1.0))  # type: ignore[arg-type]
-            col = mix_rgb(col, rim_col, blue_mix)
+        rim_mix = clamp(rim * 0.44 + smoothstep(0.45, 1.0, d_vert) * rim * 0.28, 0.0, 0.62)
+        if rim_mix > 0.01:
+            col = mix_rgb(col, pal["secondary"], rim_mix)  # type: ignore[arg-type]
         return col
 
-    def sample_fin_rgb(
+    def _eval_palette_fin(
         self,
+        pal: dict[str, object],
         v: float,
         ray_rib: float,
         pleat: float,
         rim_band: float,
-        s_prop: float,
-        cyan_start: float,
+        edge_start: float,
     ) -> tuple[float, float, float]:
-        p = self.cur
-        wave_shim = self.sample_shimmer(s_prop)
-        v_adj = v - ray_rib * 0.13
-        warm_end = cyan_start + 0.16
+        v_adj = v - ray_rib * 0.12
+        mid_end = edge_start + 0.20
 
-        if v_adj < cyan_start:
-            wl = clamp(0.30 + 0.48 * ray_rib + 0.24 * pleat + 0.14 * wave_shim, 0.0, 1.0)
-            if wl < 0.44:
-                r, g, b = mix_rgb(p["bronze"], p["amber"], wl / 0.44)  # type: ignore[arg-type]
-            else:
-                r, g, b = mix_rgb(p["amber"], p["gold"], (wl - 0.44) / 0.56)  # type: ignore[arg-type]
-        elif v_adj < warm_end:
-            t = smoothstep(cyan_start, warm_end, v_adj)
-            warm_col = mix_rgb(p["bronze"], p["amber"], clamp(0.35 + 0.55 * ray_rib, 0.0, 1.0))  # type: ignore[arg-type]
-            cool_col = mix_rgb(p["deepBlue"], p["cobalt"], clamp(0.40 + 0.45 * ray_rib + 0.22 * pleat, 0.0, 1.0))  # type: ignore[arg-type]
-            r, g, b = mix_rgb(warm_col, cool_col, t)
-            g *= 1.0 - 0.26 * math.sin(t * math.pi)
+        if v_adj < edge_start:
+            wl = clamp(0.28 + 0.50 * ray_rib + 0.22 * pleat, 0.0, 1.0)
+            r, g, b = mix_rgb(pal["primary"], pal["highlight"], wl)  # type: ignore[arg-type]
+        elif v_adj < mid_end:
+            t = smoothstep(edge_start, mid_end, v_adj)
+            a = mix_rgb(pal["primary"], pal["highlight"], clamp(0.35 + 0.50 * ray_rib, 0.0, 1.0))  # type: ignore[arg-type]
+            b_col = mix_rgb(pal["mid"], pal["secondary"], clamp(0.38 + 0.44 * ray_rib + 0.22 * pleat, 0.0, 1.0))  # type: ignore[arg-type]
+            r, g, b = mix_rgb(a, b_col, t)
         else:
-            edge_prog = smoothstep(warm_end, 0.86, v_adj)
-            cyan_f = clamp(
-                edge_prog * 0.72 + rim_band * 1.08 + ray_rib * edge_prog * 0.36 + wave_shim * 0.24,
-                0.0,
-                1.0,
-            )
-            if cyan_f < 0.30:
-                r, g, b = mix_rgb(p["deepBlue"], p["cobalt"], cyan_f / 0.30)  # type: ignore[arg-type]
-            elif cyan_f < 0.74:
-                r, g, b = mix_rgb(p["cobalt"], p["electric"], (cyan_f - 0.30) / 0.44)  # type: ignore[arg-type]
+            edge_prog = smoothstep(mid_end, 0.88, v_adj)
+            tip_f = clamp(edge_prog * 0.72 + rim_band * 1.05 + ray_rib * edge_prog * 0.32, 0.0, 1.0)
+            if tip_f < 0.32:
+                r, g, b = mix_rgb(pal["mid"], pal["secondary"], tip_f / 0.32)  # type: ignore[arg-type]
+            elif tip_f < 0.76:
+                r, g, b = mix_rgb(pal["secondary"], pal["tip"], (tip_f - 0.32) / 0.44)  # type: ignore[arg-type]
             else:
-                r, g, b = mix_rgb(p["electric"], p["ice"], (cyan_f - 0.74) / 0.26)  # type: ignore[arg-type]
+                r, g, b = mix_rgb(pal["tip"], (255.0, 255.0, 255.0), (tip_f - 0.76) / 0.24)
 
-        lum = clamp(0.56 + 0.36 * ray_rib + 0.20 * pleat + 0.42 * rim_band + 0.16 * wave_shim, 0.36, 1.26)
+        lum = clamp(0.56 + 0.36 * ray_rib + 0.20 * pleat + 0.42 * rim_band, 0.36, 1.24)
         return (clamp(r * lum, 0.0, 255.0), clamp(g * lum, 0.0, 255.0), clamp(b * lum, 0.0, 255.0))
+
+    def sample_body_rgb(
+        self,
+        d_gill: float,
+        d_vert: float,
+        light: float,
+        rim: float,
+        scale_glint: float,
+    ) -> tuple[float, float, float, float]:
+        pal_new = PALETTES[self.cur_idx]
+        pal_old = PALETTES[self.prev_idx]
+        if self.wave_radius >= 1.65 or self.cur_idx == self.prev_idx:
+            r, g, b = self._eval_palette_body(pal_new, d_vert, light, rim, scale_glint)
+            return (r, g, b, 0.0)
+
+        t_blend = 1.0 - smoothstep(self.wave_radius - 0.05, self.wave_radius + 0.05, d_gill)
+        c_old = self._eval_palette_body(pal_old, d_vert, light, rim, scale_glint)
+        c_new = self._eval_palette_body(pal_new, d_vert, light, rim, scale_glint)
+        r, g, b = mix_rgb(c_old, c_new, t_blend)
+
+        dist_front = abs(d_gill - self.wave_radius)
+        hot = max(0.0, 1.0 - dist_front / self.wave_width) ** 2.1 if dist_front < self.wave_width else 0.0
+        if hot > 0.01:
+            r, g, b = mix_rgb((r, g, b), (255.0, 253.0, 248.0), clamp(hot * 0.94, 0.0, 1.0))
+        return (r, g, b, hot)
+
+    def sample_fin_rgb(
+        self,
+        d_gill: float,
+        v: float,
+        ray_rib: float,
+        pleat: float,
+        rim_band: float,
+        edge_start: float,
+    ) -> tuple[float, float, float, float]:
+        pal_new = PALETTES[self.cur_idx]
+        pal_old = PALETTES[self.prev_idx]
+        if self.wave_radius >= 1.65 or self.cur_idx == self.prev_idx:
+            r, g, b = self._eval_palette_fin(pal_new, v, ray_rib, pleat, rim_band, edge_start)
+            return (r, g, b, 0.0)
+
+        t_blend = 1.0 - smoothstep(self.wave_radius - 0.055, self.wave_radius + 0.055, d_gill)
+        c_old = self._eval_palette_fin(pal_old, v, ray_rib, pleat, rim_band, edge_start)
+        c_new = self._eval_palette_fin(pal_new, v, ray_rib, pleat, rim_band, edge_start)
+        r, g, b = mix_rgb(c_old, c_new, t_blend)
+
+        dist_front = abs(d_gill - self.wave_radius)
+        hot = max(0.0, 1.0 - dist_front / self.wave_width) ** 2.0 if dist_front < self.wave_width else 0.0
+        if hot > 0.01:
+            r, g, b = mix_rgb((r, g, b), (255.0, 254.0, 250.0), clamp(hot * 0.96, 0.0, 1.0))
+        return (r, g, b, hot)
 
 
 class BettaSimulation3D:
-    """横向きプロファイルで優雅に泳ぎ、3D 旋回するベタの物理シミュレーション。"""
+    """3D Betta fish simulation with 7 articulated fins, spark trails, and beat color waves."""
 
     NUM_NODES = 18
 
@@ -476,12 +568,11 @@ class BettaSimulation3D:
         self.body_len = self._compute_body_length(world_w, world_h)
         self.seg_len = self.body_len / (self.NUM_NODES - 1)
 
-        self.yaw = 0.03
+        self.yaw = 0.04
         self.yaw_rate = 0.0
         self.pitch = -0.04
         self.facing_dir = 1.0
-
-        self.speed = self.body_len * 0.17
+        self.speed = self.body_len * 0.18
         self.swim_phase = 0.0
         self.wander_a = self.rng.uniform(0.0, TAU)
         self.wander_b = self.rng.uniform(0.0, TAU)
@@ -489,8 +580,8 @@ class BettaSimulation3D:
         self.turning = False
         self.turn_side = 1.0
 
-        head_x = world_w * 0.50 + self.body_len * 0.52
-        head_y = world_h * 0.49
+        head_x = world_w * 0.50 + self.body_len * 0.48
+        head_y = world_h * 0.50
         self.nx = [head_x - i * self.seg_len * math.cos(self.yaw) for i in range(self.NUM_NODES)]
         self.ny = [head_y - i * self.seg_len * math.sin(self.pitch) for i in range(self.NUM_NODES)]
         self.nz = [-i * self.seg_len * math.sin(self.yaw) for i in range(self.NUM_NODES)]
@@ -499,49 +590,56 @@ class BettaSimulation3D:
         self.ncurv = [0.0] * self.NUM_NODES
         self.max_curvature = 0.0
 
-        self.colors = LuminescentColorEngine(palette_idx=palette_idx)
+        self.gill_x = head_x
+        self.gill_y = head_y
+        self.gill_z = 0.0
 
+        self.colors = BeatColorWaveEngine(start_palette=palette_idx, beat_interval=3.0)
+        self.sparks: list[SparkParticle] = []
+        self.spark_acc = 0.0
+
+        # 7 articulated translucent fins in 3D space
         self.fin_caudal = FinRibbonMesh3D(
             fin_id=0, num_rays=26, num_segs=9,
-            ray_density=0.84, wave_freq=4.8, wave_speed=3.1, wave_amp_z=0.88, wave_amp_y=0.36,
+            ray_density=0.84, wave_freq=4.8, wave_speed=3.1, wave_amp_z=0.90, wave_amp_y=0.36,
             stiffness=3.5, ray_count_visual=16.0, translucency=0.88, tip_glow=0.78,
-            scallop_freq=26.0, scallop_amp=0.026, cyan_start=0.28,
+            scallop_freq=26.0, scallop_amp=0.026, edge_start=0.28,
         )
         self.fin_dorsal = FinRibbonMesh3D(
             fin_id=1, num_rays=20, num_segs=8,
-            ray_density=0.82, wave_freq=4.6, wave_speed=3.3, wave_amp_z=0.76, wave_amp_y=0.32,
+            ray_density=0.82, wave_freq=4.6, wave_speed=3.3, wave_amp_z=0.78, wave_amp_y=0.32,
             stiffness=4.2, ray_count_visual=12.0, translucency=0.86, tip_glow=0.74,
-            scallop_freq=20.0, scallop_amp=0.024, cyan_start=0.28,
+            scallop_freq=20.0, scallop_amp=0.024, edge_start=0.28,
         )
         self.fin_anal = FinRibbonMesh3D(
             fin_id=2, num_rays=20, num_segs=8,
-            ray_density=0.82, wave_freq=4.6, wave_speed=3.0, wave_amp_z=0.78, wave_amp_y=0.32,
+            ray_density=0.82, wave_freq=4.6, wave_speed=3.0, wave_amp_z=0.80, wave_amp_y=0.32,
             stiffness=4.1, ray_count_visual=13.0, translucency=0.86, tip_glow=0.74,
-            scallop_freq=22.0, scallop_amp=0.024, cyan_start=0.28,
+            scallop_freq=22.0, scallop_amp=0.024, edge_start=0.28,
         )
         self.fin_pelvic_l = FinRibbonMesh3D(
             fin_id=3, num_rays=6, num_segs=7,
             ray_density=0.78, wave_freq=4.2, wave_speed=3.6, wave_amp_z=0.52, wave_amp_y=0.30,
             stiffness=4.8, ray_count_visual=3.5, translucency=0.82, tip_glow=0.70,
-            scallop_freq=8.0, scallop_amp=0.018, cyan_start=0.34,
+            scallop_freq=8.0, scallop_amp=0.018, edge_start=0.34,
         )
         self.fin_pelvic_r = FinRibbonMesh3D(
             fin_id=4, num_rays=6, num_segs=7,
             ray_density=0.78, wave_freq=4.2, wave_speed=3.6, wave_amp_z=0.52, wave_amp_y=0.30,
             stiffness=4.8, ray_count_visual=3.5, translucency=0.82, tip_glow=0.70,
-            scallop_freq=8.0, scallop_amp=0.018, cyan_start=0.34,
+            scallop_freq=8.0, scallop_amp=0.018, edge_start=0.34,
         )
         self.fin_pec_l = FinRibbonMesh3D(
             fin_id=5, num_rays=8, num_segs=5,
             ray_density=0.58, wave_freq=4.0, wave_speed=4.8, wave_amp_z=0.42, wave_amp_y=0.22,
             stiffness=8.2, ray_count_visual=6.5, translucency=0.68, tip_glow=0.62,
-            scallop_freq=12.0, scallop_amp=0.022, cyan_start=0.40, is_pectoral=True,
+            scallop_freq=12.0, scallop_amp=0.022, edge_start=0.40, is_pectoral=True,
         )
         self.fin_pec_r = FinRibbonMesh3D(
             fin_id=6, num_rays=8, num_segs=5,
             ray_density=0.58, wave_freq=4.0, wave_speed=4.8, wave_amp_z=0.42, wave_amp_y=0.22,
             stiffness=8.2, ray_count_visual=6.5, translucency=0.68, tip_glow=0.62,
-            scallop_freq=12.0, scallop_amp=0.022, cyan_start=0.40, is_pectoral=True,
+            scallop_freq=12.0, scallop_amp=0.022, edge_start=0.40, is_pectoral=True,
         )
         self.all_fins = (
             self.fin_caudal,
@@ -556,7 +654,7 @@ class BettaSimulation3D:
 
     @staticmethod
     def _compute_body_length(world_w: float, world_h: float) -> float:
-        return clamp(min(world_w * 0.31, world_h * 0.42), 7.5, 42.0)
+        return clamp(min(world_w * 0.31, world_h * 0.43), 8.0, 44.0)
 
     def resize(self, new_w: float, new_h: float) -> None:
         if abs(new_w - self.world_w) < 0.2 and abs(new_h - self.world_h) < 0.2:
@@ -570,7 +668,7 @@ class BettaSimulation3D:
         for i in range(self.NUM_NODES):
             self.nx[i] *= sx
             self.ny[i] *= sy
-        self.nx[0] = clamp(self.nx[0], new_w * 0.28, new_w * 0.72)
+        self.nx[0] = clamp(self.nx[0], new_w * 0.24, new_w * 0.76)
         self.ny[0] = clamp(self.ny[0], new_h * 0.28, new_h * 0.72)
         self._enforce_spine_constraints(0.0)
         for fin in self.all_fins:
@@ -602,31 +700,28 @@ class BettaSimulation3D:
     def _update_steering(self, dt: float) -> None:
         t = self.sim_time
         hx, hy = self.nx[0], self.ny[0]
-        right_turn_x = min(self.world_w * 0.72, self.world_w - self.body_len * 0.55)
-        left_turn_x = max(self.world_w * 0.28, self.body_len * 0.55)
+        right_turn_x = min(self.world_w * 0.75, self.world_w - self.body_len * 0.48)
+        left_turn_x = max(self.world_w * 0.25, self.body_len * 0.48)
 
         self.turn_cooldown -= dt
         if not self.turning:
             if self.facing_dir > 0 and hx > right_turn_x:
                 self.facing_dir = -1.0
-                self.turn_side = 1.0 if self.rng.random() < 0.65 else -1.0
+                self.turn_side = 1.0 if self.rng.random() < 0.6 else -1.0
                 self.turning = True
-                self.turn_cooldown = 9.0
-                self.colors.pulse_shimmer(0.95)
+                self.turn_cooldown = 8.5
             elif self.facing_dir < 0 and hx < left_turn_x:
                 self.facing_dir = 1.0
-                self.turn_side = 1.0 if self.rng.random() < 0.65 else -1.0
+                self.turn_side = 1.0 if self.rng.random() < 0.6 else -1.0
                 self.turning = True
-                self.turn_cooldown = 9.0
-                self.colors.pulse_shimmer(0.95)
-            elif self.turn_cooldown <= 0.0 and self.world_w * 0.38 < hx < self.world_w * 0.62:
+                self.turn_cooldown = 8.5
+            elif self.turn_cooldown <= 0.0 and self.world_w * 0.34 < hx < self.world_w * 0.66:
                 self.facing_dir = -self.facing_dir
                 self.turn_side = -self.turn_side
                 self.turning = True
-                self.turn_cooldown = 11.0 + self.rng.uniform(0.0, 5.0)
-                self.colors.pulse_shimmer(0.90)
+                self.turn_cooldown = 10.5 + self.rng.uniform(0.0, 4.5)
 
-        micro_yaw = 0.05 * math.sin(t * 0.48 + self.wander_a)
+        micro_yaw = 0.08 * math.sin(t * 0.52 + self.wander_a)
         desired_yaw = (0.0 if self.facing_dir > 0 else math.pi) + micro_yaw
         yaw_diff = wrap_angle(desired_yaw - self.yaw)
         if self.turning and abs(yaw_diff) > 1.7:
@@ -634,39 +729,38 @@ class BettaSimulation3D:
         if self.turning and abs(yaw_diff) < 0.14:
             self.turning = False
 
-        max_rate = 1.45 if self.turning else 0.62
-        target_rate = clamp(yaw_diff * 1.42, -max_rate, max_rate)
+        max_rate = 1.50 if self.turning else 0.68
+        target_rate = clamp(yaw_diff * 1.45, -max_rate, max_rate)
         self.yaw_rate = lerp(self.yaw_rate, target_rate, min(1.0, dt * 3.4))
         self.yaw = wrap_angle(self.yaw + self.yaw_rate * dt)
 
         desired_y = self.world_h * (
-            0.49 + 0.07 * math.sin(t * 0.34 + self.wander_b) + 0.025 * math.cos(t * 0.72 + self.wander_a)
+            0.50 + 0.09 * math.sin(t * 0.36 + self.wander_b) + 0.03 * math.cos(t * 0.74 + self.wander_a)
         )
-        target_pitch = clamp((desired_y - hy) * 0.05, -0.26, 0.26)
+        target_pitch = clamp((desired_y - hy) * 0.055, -0.28, 0.28)
         self.pitch = lerp(self.pitch, target_pitch, min(1.0, dt * 2.2))
 
-        glide_pulse = 1.0 + 0.13 * math.sin(self.swim_phase)
-        turn_factor = 0.72 if self.turning else 1.0
-        target_speed = self.body_len * 0.15 * glide_pulse * turn_factor
+        glide_pulse = 1.0 + 0.14 * math.sin(self.swim_phase)
+        turn_factor = 0.74 if self.turning else 1.0
+        target_speed = self.body_len * 0.17 * glide_pulse * turn_factor
         self.speed = lerp(self.speed, target_speed, min(1.0, dt * 2.4))
-        self.swim_phase += dt * (2.2 + 0.65 * clamp(self.speed / max(1.0, self.body_len * 0.18), 0.6, 1.5))
+        self.swim_phase += dt * (2.3 + 0.65 * clamp(self.speed / max(1.0, self.body_len * 0.18), 0.6, 1.5))
 
         cp = math.cos(self.pitch)
         fx, fy, fz = math.cos(self.yaw) * cp, math.sin(self.pitch), math.sin(self.yaw) * cp
-
         ideal_head_x = self.world_w * 0.50 + self.facing_dir * self.body_len * 0.42
-        center_pull_x = clamp((ideal_head_x - hx) * 0.12, -self.body_len * 0.10, self.body_len * 0.10)
+        center_pull_x = clamp((ideal_head_x - hx) * 0.10, -self.body_len * 0.09, self.body_len * 0.09)
 
-        self.nx[0] = clamp(self.nx[0] + (fx * self.speed + center_pull_x) * dt, self.world_w * 0.20, self.world_w * 0.80)
-        self.ny[0] = clamp(self.ny[0] + fy * self.speed * dt, self.world_h * 0.26, self.world_h * 0.74)
-        self.nz[0] = lerp(self.nz[0] + fz * self.speed * dt, 0.0, min(1.0, dt * 0.55))
+        self.nx[0] = clamp(self.nx[0] + (fx * self.speed + center_pull_x) * dt, self.world_w * 0.18, self.world_w * 0.82)
+        self.ny[0] = clamp(self.ny[0] + fy * self.speed * dt, self.world_h * 0.24, self.world_h * 0.76)
+        self.nz[0] = lerp(self.nz[0] + fz * self.speed * dt, 0.0, min(1.0, dt * 0.48))
         self.nyaw[0] = self.yaw
         self.npitch[0] = self.pitch
 
     def _enforce_spine_constraints(self, dt: float) -> None:
         seg_len = self.seg_len
         n = self.NUM_NODES
-        wave_amp = 0.064
+        wave_amp = 0.072
         max_curv = 0.0
 
         for i in range(1, n):
@@ -677,8 +771,8 @@ class BettaSimulation3D:
             if dt > 0.0:
                 p_yaw = self.nyaw[i - 1]
                 lat_x, lat_z = -math.sin(p_yaw), math.cos(p_yaw)
-                wave_push = math.sin(self.swim_phase - i * 0.42) * wave_amp * (frac ** 1.32) * seg_len * (dt * 24.0)
-                vert_push = math.sin(self.swim_phase * 0.50 - i * 0.34) * 0.016 * (frac ** 1.25) * seg_len * (dt * 20.0)
+                wave_push = math.sin(self.swim_phase - i * 0.44) * wave_amp * (frac ** 1.30) * seg_len * (dt * 24.0)
+                vert_push = math.sin(self.swim_phase * 0.52 - i * 0.34) * 0.018 * (frac ** 1.25) * seg_len * (dt * 20.0)
                 cx += lat_x * wave_push
                 cz += lat_z * wave_push
                 cy += vert_push
@@ -689,7 +783,7 @@ class BettaSimulation3D:
             cur_back_yaw = math.atan2(bz, bx) if horiz > 1e-6 else parent_back_yaw
             rel_yaw = wrap_angle(cur_back_yaw - parent_back_yaw)
 
-            max_bend = 0.082 + 0.145 * (frac ** 0.88)
+            max_bend = 0.088 + 0.155 * (frac ** 0.88)
             clamped_yaw = clamp(rel_yaw, -max_bend, max_bend)
             final_back_yaw = wrap_angle(parent_back_yaw + clamped_yaw)
 
@@ -710,11 +804,13 @@ class BettaSimulation3D:
 
         self.ncurv[0] = self.ncurv[1] * 0.5
         self.max_curvature = max_curv
+        gx, gy, gz, _, _, _ = self.sample_spine(0.24)
+        self.gill_x, self.gill_y, self.gill_z = gx, gy, gz
 
     def _update_fins(self, dt: float) -> None:
         L = self.body_len
         t = self.sim_time
-        flare = 1.0 + 0.12 * clamp(self.max_curvature * 4.0, 0.0, 1.0)
+        flare = 1.0 + 0.13 * clamp(self.max_curvature * 4.0, 0.0, 1.0)
         flow_boost = 0.94 + 0.34 * clamp(self.speed / max(1.0, L * 0.18), 0.6, 1.5)
 
         # 1. Halfmoon Caudal Veil
@@ -749,7 +845,6 @@ class BettaSimulation3D:
                 "nx": lx, "ny": ly, "nz": lz,
                 "tx": -ux, "ty": -uy, "tz": -uz,
                 "len": L * halfmoon_arc * fine_ripple * (0.96 + 0.05 * flare),
-                "baseS": 0.52,
             })
         self.fin_caudal.update(caudal_anchors, dt, t, flow_boost)
 
@@ -781,7 +876,6 @@ class BettaSimulation3D:
                 "nx": lx, "ny": ly, "nz": lz,
                 "tx": -fx, "ty": -fy, "tz": -fz,
                 "len": L * (0.28 + 0.68 * arch) * flare,
-                "baseS": spine_t * 0.50,
             })
         self.fin_dorsal.update(dorsal_anchors, dt, t + 0.9, flow_boost)
 
@@ -813,11 +907,10 @@ class BettaSimulation3D:
                 "nx": lx, "ny": ly, "nz": lz,
                 "tx": -fx, "ty": -fy, "tz": -fz,
                 "len": L * (0.30 + 0.66 * arch) * flare,
-                "baseS": spine_t * 0.50,
             })
         self.fin_anal.update(anal_anchors, dt, t + 2.1, flow_boost)
 
-        # 4. Twin Pelvic Throat Ribbons
+        # 4 & 5. Twin Pelvic Throat Ribbons
         for fin, side in ((self.fin_pelvic_l, 1.0), (self.fin_pelvic_r, -1.0)):
             mv = fin.num_rays
             p_anchors: list[dict[str, float]] = []
@@ -845,11 +938,10 @@ class BettaSimulation3D:
                     "nx": lx, "ny": ly, "nz": lz,
                     "tx": -fx, "ty": -fy, "tz": -fz,
                     "len": L * (0.58 - 0.28 * (u ** 1.15)),
-                    "baseS": 0.18,
                 })
             fin.update(p_anchors, dt, t + (0.3 if side > 0 else 1.4), flow_boost)
 
-        # 5. Translucent Pectoral Wings
+        # 6 & 7. Translucent Pectoral Wings
         px, py, pz, p_yaw, p_pitch, _ = self.sample_spine(0.29)
         fx, fy, fz, ux, uy, uz, lx, ly, lz = self._spine_frame(p_yaw, p_pitch)
         _, h_dn, h_lat, _ = betta_body_profile(0.29, L)
@@ -878,21 +970,59 @@ class BettaSimulation3D:
                     "nx": ux, "ny": uy, "nz": uz,
                     "tx": lx * side, "ty": ly * side, "tz": lz * side,
                     "len": L * (0.36 - 0.10 * c * c),
-                    "baseS": 0.18,
                 })
             fin.update(pec_anchors, dt, t + (0.0 if side > 0 else 1.1), 0.92)
+
+    def _update_sparks(self, dt: float, beat_triggered: bool) -> None:
+        pal = PALETTES[self.colors.cur_idx]
+        spawn_rate = 18.0 + (26.0 if self.turning else 0.0)
+        self.spark_acc += dt * spawn_rate + (12.0 if beat_triggered else 0.0)
+        while self.spark_acc >= 1.0 and len(self.sparks) < 96:
+            self.spark_acc -= 1.0
+            fin = self.rng.choice((self.fin_caudal, self.fin_dorsal, self.fin_anal))
+            m = self.rng.randrange(fin.num_rays)
+            k = self.rng.randrange(max(1, fin.num_segs - 3), fin.num_segs)
+            col = pal["tip"] if self.rng.random() < 0.65 else pal["highlight"]  # type: ignore[index]
+            self.sparks.append(
+                SparkParticle(
+                    x=fin.px[m][k] + self.rng.uniform(-0.8, 0.8),
+                    y=fin.py[m][k] + self.rng.uniform(-0.8, 0.8),
+                    vx=self.rng.uniform(-1.6, 1.6),
+                    vy=self.rng.uniform(-1.4, 0.6),
+                    age=0.0,
+                    max_age=self.rng.uniform(0.9, 2.2),
+                    phase=self.rng.uniform(0.0, TAU),
+                    r=col[0],
+                    g=col[1],
+                    b=col[2],
+                    ch=self.rng.choice(SPARK_GLYPHS),
+                )
+            )
+
+        alive: list[SparkParticle] = []
+        for s in self.sparks:
+            s.age += dt
+            if s.age >= s.max_age:
+                continue
+            s.x += s.vx * dt
+            s.y += s.vy * dt
+            s.vx *= math.exp(-1.4 * dt)
+            s.vy *= math.exp(-1.2 * dt)
+            alive.append(s)
+        self.sparks = alive
 
     def step(self, dt: float) -> None:
         dt = min(dt, 0.05)
         self.sim_time += dt
         self._update_steering(dt)
         self._enforce_spine_constraints(dt)
-        self.colors.update(dt, self.sim_time, self.yaw_rate, self.max_curvature)
+        beat_hit = self.colors.update(dt)
         self._update_fins(dt)
+        self._update_sparks(dt, beat_hit)
 
 
 class AsciiRenderer:
-    """24bit True Color 指向性モノスペース文字レンダラー（ダブルバッファ＋RLE出力）。"""
+    """24-bit True Color directional monospace renderer with synchronized ANSI output."""
 
     CELL_ASPECT = 2.0
 
@@ -932,16 +1062,16 @@ class AsciiRenderer:
 
     def _rasterize_fin_triangle(
         self,
-        x0: float, y0: float, z0: float, u0: float, v0: float, s0: float,
-        x1: float, y1: float, z1: float, u1: float, v1: float, s1: float,
-        x2: float, y2: float, z2: float, u2: float, v2: float, s2: float,
+        x0: float, y0: float, z0: float, u0: float, v0: float, d0: float,
+        x1: float, y1: float, z1: float, u1: float, v1: float, d1: float,
+        x2: float, y2: float, z2: float, u2: float, v2: float, d2: float,
         flow_dx: float, flow_dy: float,
         fin: FinRibbonMesh3D,
         tag_id: int,
         strip_i: int,
         seg_j: int,
         sim_time: float,
-        colors: LuminescentColorEngine,
+        colors: BeatColorWaveEngine,
     ) -> None:
         cols, rows = self.cols, self.rows
         min_x = max(0, int(min(x0, x1, x2)))
@@ -978,7 +1108,7 @@ class AsciiRenderer:
         tip_glow = fin.tip_glow
         scallop_freq = fin.scallop_freq
         scallop_amp = fin.scallop_amp
-        cyan_start = fin.cyan_start
+        edge_start = fin.edge_start
         is_pec = fin.is_pectoral
         t_phase = sim_time * 2.6 + fin_id * 1.4
         cos_fn, sin_fn = math.cos, math.sin
@@ -1028,31 +1158,29 @@ class AsciiRenderer:
                                             same_local = True
 
                                 if not same_local or alpha > density[idx]:
-                                    s = w0 * s0 + w1 * s1 + w2 * s2
-                                    r, g, b = colors.sample_fin_rgb(v, ray_rib, pleat, rim_band, s, cyan_start)
-                                    cell_kind = 3 if rim_band > 0.24 else (2 if ray_rib > 0.45 else 1)
+                                    d_gill = w0 * d0 + w1 * d1 + w2 * d2
+                                    r, g, b, hot = colors.sample_fin_rgb(d_gill, v, ray_rib, pleat, rim_band, edge_start)
+                                    alpha_eff = min(1.0, alpha + hot * 0.28)
+                                    cell_kind = 3 if (rim_band > 0.24 or hot > 0.45) else (2 if ray_rib > 0.45 else 1)
                                     old_d = density[idx]
 
                                     if old_d <= 0.0 or prev_tag == -1 or same_local:
-                                        density[idx] = alpha
+                                        density[idx] = alpha_eff
                                         zbuf[idx] = z
                                         cr[idx] = r; cg[idx] = g; cb[idx] = b
                                         dir_x[idx] = flow_dx; dir_y[idx] = flow_dy
-                                        light[idx] = clamp(0.32 + 0.44 * ray_rib + 0.24 * pleat + 0.30 * rim_band, 0.0, 1.0)
+                                        light[idx] = clamp(0.32 + 0.44 * ray_rib + 0.24 * pleat + 0.30 * rim_band + 0.35 * hot, 0.0, 1.0)
                                         kind[idx] = cell_kind
                                         fin_tag[idx] = tag_id
                                         ch_override[idx] = 0
                                     elif prev_tag == -2:
-                                        vm = clamp(alpha * (0.58 if is_pec else 0.46), 0.0, 0.62)
+                                        vm = clamp(alpha_eff * (0.58 if is_pec else 0.46), 0.0, 0.62)
                                         cr[idx] = min(255.0, cr[idx] * (1.0 - vm * 0.50) + r * vm)
                                         cg[idx] = min(255.0, cg[idx] * (1.0 - vm * 0.50) + g * vm)
                                         cb[idx] = min(255.0, cb[idx] * (1.0 - vm * 0.50) + b * vm)
-                                        density[idx] = min(1.0, old_d + alpha * 0.14)
-                                        if is_pec and ray_rib > 0.58 and ch_override[idx] == 0:
-                                            dir_x[idx] = flow_dx; dir_y[idx] = flow_dy
-                                            kind[idx] = 2
+                                        density[idx] = min(1.0, old_d + alpha_eff * 0.14)
                                     else:
-                                        added = alpha * translucency
+                                        added = alpha_eff * translucency
                                         new_d = min(0.98, old_d + added * (1.0 - old_d * 0.40))
                                         fb = 1.22 if z > zbuf[idx] else 0.84
                                         w_new = (added * fb) / max(1e-4, old_d + added * fb)
@@ -1072,39 +1200,47 @@ class AsciiRenderer:
             w0_row += dw0_dy
             w1_row += dw1_dy
 
-    def _draw_fin(self, fin: FinRibbonMesh3D, sim_time: float, colors: LuminescentColorEngine) -> None:
+    def _draw_fin(self, fin: FinRibbonMesh3D, sim: BettaSimulation3D) -> None:
         m_cnt, k_cnt = fin.num_rays, fin.num_segs
         inv_m = 1.0 / max(1, m_cnt - 1)
         inv_k = 1.0 / max(1, k_cnt - 1)
         aspect = self.CELL_ASPECT
         inv_aspect = 1.0 / aspect
         base_tag = fin.fin_id * 10000
+        gx, gy, gz = sim.gill_x, sim.gill_y, sim.gill_z
+        inv_reach = 1.0 / max(1.0, sim.body_len * 1.85)
 
         for m in range(m_cnt - 1):
             u0, u1 = m * inv_m, (m + 1) * inv_m
-            rx0, ry0, rz0, rs0 = fin.px[m], fin.py[m], fin.pz[m], fin.ps[m]
-            rx1, ry1, rz1, rs1 = fin.px[m + 1], fin.py[m + 1], fin.pz[m + 1], fin.ps[m + 1]
+            rx0, ry0, rz0 = fin.px[m], fin.py[m], fin.pz[m]
+            rx1, ry1, rz1 = fin.px[m + 1], fin.py[m + 1], fin.pz[m + 1]
             for k in range(k_cnt - 1):
                 v0, v1 = k * inv_k, (k + 1) * inv_k
                 ax, ay, az = rx0[k] * aspect, ry0[k], rz0[k]
                 bx, by, bz = rx1[k] * aspect, ry1[k], rz1[k]
                 cx, cy, cz = rx1[k + 1] * aspect, ry1[k + 1], rz1[k + 1]
                 dx, dy, dz = rx0[k + 1] * aspect, ry0[k + 1], rz0[k + 1]
+
+                da = math.sqrt((rx0[k] - gx) ** 2 + (ry0[k] - gy) ** 2 + (rz0[k] - gz) ** 2) * inv_reach
+                db = math.sqrt((rx1[k] - gx) ** 2 + (ry1[k] - gy) ** 2 + (rz1[k] - gz) ** 2) * inv_reach
+                dc = math.sqrt((rx1[k + 1] - gx) ** 2 + (ry1[k + 1] - gy) ** 2 + (rz1[k + 1] - gz) ** 2) * inv_reach
+                dd = math.sqrt((rx0[k + 1] - gx) ** 2 + (ry0[k + 1] - gy) ** 2 + (rz0[k + 1] - gz) ** 2) * inv_reach
+
                 flow_dx = ((dx - ax) + (cx - bx)) * 0.5 * inv_aspect
                 flow_dy = ((dy - ay) + (cy - by)) * 0.5
                 tag = base_tag + m * 100 + k
 
                 self._rasterize_fin_triangle(
-                    ax, ay, az, u0, v0, rs0[k],
-                    bx, by, bz, u1, v0, rs1[k],
-                    cx, cy, cz, u1, v1, rs1[k + 1],
-                    flow_dx, flow_dy, fin, tag, m, k, sim_time, colors,
+                    ax, ay, az, u0, v0, da,
+                    bx, by, bz, u1, v0, db,
+                    cx, cy, cz, u1, v1, dc,
+                    flow_dx, flow_dy, fin, tag, m, k, sim.sim_time, sim.colors,
                 )
                 self._rasterize_fin_triangle(
-                    ax, ay, az, u0, v0, rs0[k],
-                    cx, cy, cz, u1, v1, rs1[k + 1],
-                    dx, dy, dz, u0, v1, rs0[k + 1],
-                    flow_dx, flow_dy, fin, tag, m, k, sim_time, colors,
+                    ax, ay, az, u0, v0, da,
+                    cx, cy, cz, u1, v1, dc,
+                    dx, dy, dz, u0, v1, dd,
+                    flow_dx, flow_dy, fin, tag, m, k, sim.sim_time, sim.colors,
                 )
 
     def _draw_body(self, sim: BettaSimulation3D) -> None:
@@ -1113,6 +1249,8 @@ class AsciiRenderer:
         n_sub = 34
         aspect = self.CELL_ASPECT
         inv_aspect = 1.0 / aspect
+        gx, gy, gz = sim.gill_x, sim.gill_y, sim.gill_z
+        inv_reach = 1.0 / max(1.0, L * 1.85)
 
         pts: list[tuple[float, float, float, float, float, float, float, float]] = []
         for i in range(n_sub):
@@ -1184,23 +1322,17 @@ class AsciiRenderer:
                                 0.0,
                                 1.0,
                             )
-                            gill_arc = 0.265 - 0.052 * d_vert * d_vert
-                            is_gill = 0.20 < t_body < 0.285 and -0.52 < d_vert < 0.66 and abs(t_body - gill_arc) < 0.011
-                            is_gsh = 0.21 < t_body < 0.305 and -0.48 < d_vert < 0.62 and abs(t_body - (gill_arc + 0.018)) < 0.012
                             shade = clamp(0.28 + 0.52 * ndotl + 0.36 * spec + 0.14 * scale_g, 0.10, 1.0)
-                            if is_gill:
-                                shade = clamp(shade + 0.26, 0.0, 1.0)
-                            if is_gsh:
-                                shade = clamp(shade * 0.52, 0.08, 1.0)
-                            body_d = clamp((0.54 + 0.46 * z_surf + 0.08 * scale_g) * edge_cov, 0.0, 1.0)
-                            r, g, b = colors.sample_body_rgb(t_body, d_vert, shade, rim, scale_g, t_body * 0.52)
+                            d_gill = math.sqrt((wx - gx) ** 2 + (wy - gy) ** 2 + (world_z - gz) ** 2) * inv_reach
+                            r, g, b, hot = colors.sample_body_rgb(d_gill, d_vert, shade, rim, scale_g)
+                            body_d = clamp((0.54 + 0.46 * z_surf + 0.08 * scale_g + 0.25 * hot) * edge_cov, 0.0, 1.0)
 
                             if edge_cov >= 0.96 or density[idx] <= 0.0:
                                 density[idx] = body_d
                                 zbuf[idx] = world_z
                                 cr[idx] = r; cg[idx] = g; cb[idx] = b
                                 dir_x[idx] = tan_x; dir_y[idx] = tan_y
-                                light[idx] = shade
+                                light[idx] = clamp(shade + hot * 0.35, 0.0, 1.0)
                                 kind[idx] = 4
                                 fin_tag[idx] = -2
                                 ch_override[idx] = 0
@@ -1215,7 +1347,7 @@ class AsciiRenderer:
                                 kind[idx] = 4
                                 fin_tag[idx] = -2
 
-        # 横向きプロファイルの瞳（手前側のみ描画）
+        # Viewer-facing sculptural profile eye
         ex0, ey0, ez0, e_yaw, e_pitch, _ = sim.sample_spine(0.13)
         _, _, _, ux, uy, uz, lx, ly, lz = sim._spine_frame(e_yaw, e_pitch)
         e_up, _, e_lat, e_lift = betta_body_profile(0.13, L)
@@ -1226,20 +1358,42 @@ class AsciiRenderer:
                 wx = ex0 + ux * (e_up * 0.22 - e_lift) + lx * (side * e_lat * 0.78)
                 wy = ey0 + uy * (e_up * 0.22 - e_lift) + ly * (side * e_lat * 0.78)
                 wz = ez0 + uz * (e_up * 0.22 - e_lift) + lz * (side * e_lat * 0.96)
-                gx, gy = int(round(wx * aspect)), int(round(wy))
-                if 1 <= gx < cols - 1 and 1 <= gy < rows - 1:
+                egx, egy = int(round(wx * aspect)), int(round(wy))
+                if 1 <= egx < cols - 1 and 1 <= egy < rows - 1:
                     for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-                        r_idx = (gy + oy) * cols + (gx + ox)
+                        r_idx = (egy + oy) * cols + (egx + ox)
                         cr[r_idx] *= 0.28; cg[r_idx] *= 0.28; cb[r_idx] *= 0.28
                         ch_override[r_idx] = ord(":")
                         kind[r_idx] = 5
-                    e_idx = gy * cols + gx
+                    e_idx = egy * cols + egx
                     ch_override[e_idx] = ord("@")
                     density[e_idx] = 1.0
                     zbuf[e_idx] = wz + 0.8
                     light[e_idx] = 1.0
                     kind[e_idx] = 5
-                    cr[e_idx] = 255.0; cg[e_idx] = 246.0; cb[e_idx] = 198.0
+                    cr[e_idx] = 255.0; cg[e_idx] = 248.0; cb[e_idx] = 220.0
+
+    def _draw_sparks(self, sim: BettaSimulation3D) -> None:
+        cols, rows = self.cols, self.rows
+        aspect = self.CELL_ASPECT
+        t = sim.sim_time
+        for s in sim.sparks:
+            cx = int(s.x * aspect)
+            cy = int(s.y)
+            if 0 <= cx < cols and 0 <= cy < rows:
+                idx = cy * cols + cx
+                if self.density[idx] > 0.10:
+                    continue
+                life = s.age / s.max_age
+                twinkle = 0.55 + 0.45 * math.sin(t * 9.0 + s.phase)
+                fade = math.sin(min(1.0, life * 4.5) * math.pi * 0.5) * (1.0 - smoothstep(0.55, 1.0, life)) * twinkle
+                if fade < 0.08:
+                    continue
+                self.ch_override[idx] = ord(s.ch)
+                self.density[idx] = 0.16 * fade
+                self.cr[idx] = s.r * fade
+                self.cg[idx] = s.g * fade
+                self.cb[idx] = s.b * fade
 
     def _choose_glyph(self, idx: int, x: int, y: int) -> str:
         ov = self.ch_override[idx]
@@ -1292,7 +1446,8 @@ class AsciiRenderer:
         self._clear()
         self._draw_body(sim)
         for fin in sim.all_fins:
-            self._draw_fin(fin, sim.sim_time, sim.colors)
+            self._draw_fin(fin, sim)
+        self._draw_sparks(sim)
 
         cols, rows = self.cols, self.rows
         density, cr, cg, cb, ch_override = self.density, self.cr, self.cg, self.cb, self.ch_override
@@ -1332,13 +1487,13 @@ class AsciiRenderer:
 
 
 def run_animation(
-    fps: float = 28.0,
+    fps: float = 30.0,
     bg_mode: str = "void",
-    palette_key: str = "amber-cobalt",
+    palette_key: str = "electric-magenta",
     seed: int | None = None,
     max_frames: int | None = None,
 ) -> None:
-    """フルスクリーン・ダブルバッファリングで発光ベタ ASCII アニメーションを実行する。"""
+    """Run the fullscreen double-buffered 24-bit True Color ASCII Betta animation."""
     bg_rgb = BG_PRESETS.get(bg_mode, BG_PRESETS["void"])
     palette_idx = next((i for i, p in enumerate(PALETTES) if p["key"] == palette_key), 0)
     frame_interval = 1.0 / max(1.0, fps)
@@ -1401,23 +1556,23 @@ def run_animation(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="漆黒空間に発光する横向きプロファイルのベタ（闘魚）ジェネレーティブ ASCII アート"
+        description="Real-time 3D luminescent ASCII Betta fish animation with 12 beat-synced palettes"
     )
-    parser.add_argument("--fps", type=float, default=28.0, help="目標フレームレート（デフォルト: 28）")
+    parser.add_argument("--fps", type=float, default=30.0, help="Target frame rate (default: 30)")
     parser.add_argument(
         "--bg",
         choices=tuple(BG_PRESETS.keys()),
         default="void",
-        help="背景色プリセット: void/black（漆黒・デフォルト）または abyss/navy（極暗い紺色）",
+        help="Background preset: void/black (pitch black, default) or abyss",
     )
     parser.add_argument(
         "--palette",
         choices=tuple(str(p["key"]) for p in PALETTES),
-        default="amber-cobalt",
-        help="発光カラーパレット（デフォルト: amber-cobalt）",
+        default="electric-magenta",
+        help="Starting color palette key (default: electric-magenta)",
     )
-    parser.add_argument("--ascii-only", action="store_true", help="互換オプション（常に厳密な7bit ASCII文字のみで描画）")
-    parser.add_argument("--seed", type=int, default=None, help="乱数シード（再現用・省略可）")
+    parser.add_argument("--ascii-only", action="store_true", help="Compatibility flag (pure 7-bit ASCII always enabled)")
+    parser.add_argument("--seed", type=int, default=None, help="Optional RNG seed for reproducible motion")
     return parser.parse_args(argv)
 
 

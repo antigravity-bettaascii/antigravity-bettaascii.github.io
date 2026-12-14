@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -8,21 +8,18 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Betta ASCII" />
-  <title>Betta ASCII — Luminescent Generative Betta Fish</title>
-  <meta name="description" content="Vertical split-screen dark-mode generative Betta fish ASCII art studio: top two-thirds glowing 3D profile Betta with minimal glowing timer and metadata counters, bottom third softly scrolling Python source in a sleek dark code editor." />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23000000'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='18' fill='%23ffb838'%3E%40%3C/text%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%23000000'/%3E%3Ctext x='90' y='118' text-anchor='middle' font-family='monospace' font-weight='700' font-size='96' fill='%23ffb838'%3E%40%3C/text%3E%3C/svg%3E" />
+  <title>Betta ASCII — 3D Luminescent Generative Betta Fish</title>
+  <meta name="description" content="Real-time 3D ASCII art animation of a graceful betta fish swimming in pitch-black space with 7 articulated fins, 12 beat-synced color waves, white-hot wavefronts, spark glints, and seamless dissolve-and-reform loop." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23000000'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='18' fill='%2328c8ff'%3E%40%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%23000000'/%3E%3Ctext x='90' y='118' text-anchor='middle' font-family='monospace' font-weight='700' font-size='96' fill='%2328c8ff'%3E%40%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
       --split-top: 66.6667%;
       --void-bg: #000000;
       --editor-bg: #06080d;
       --editor-bar: #0a0d14;
-      --border-hairline: rgba(130, 170, 230, 0.14);
-      --amber: #ffbe46;
-      --bronze: #cf7d38;
-      --cobalt: #4b8bff;
-      --cyan: #2ae8ff;
+      --accent-primary: #36c6ff;
+      --accent-secondary: #ff4fd8;
       --text-main: #d8e4f2;
       --text-dim: rgba(164, 186, 214, 0.50);
     }
@@ -103,8 +100,8 @@
       margin-left: -17px;
       margin-top: -17px;
       border-radius: 50%;
-      border: 1px solid rgba(42, 232, 255, 0.72);
-      box-shadow: 0 0 12px rgba(42, 232, 255, 0.45), inset 0 0 8px rgba(255, 190, 70, 0.25);
+      border: 1px solid rgba(90, 232, 255, 0.78);
+      box-shadow: 0 0 14px rgba(90, 232, 255, 0.48), inset 0 0 8px rgba(255, 255, 255, 0.25);
       pointer-events: none;
       opacity: 0;
       transform: scale(0.35);
@@ -116,12 +113,12 @@
     }
 
     @keyframes ripple-burst {
-      0%   { opacity: 0.85; transform: scale(0.32); }
+      0%   { opacity: 0.88; transform: scale(0.32); }
       100% { opacity: 0;    transform: scale(1.65); }
     }
 
     /* =====================================================================
-       Minimal Glowing Timer & Metadata Counters Overlay (Top 2/3 Stage)
+       Top-Left Elapsed Time Overlay & Top-Right Palette Badge
        ===================================================================== */
     .telemetry-top {
       position: absolute;
@@ -131,7 +128,7 @@
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
       pointer-events: none;
       z-index: 6;
       user-select: none;
@@ -140,7 +137,7 @@
     .timer-block {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 2px;
     }
 
     .timer-row {
@@ -153,133 +150,136 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: var(--amber);
-      box-shadow: 0 0 8px rgba(255, 190, 70, 0.95), 0 0 16px rgba(255, 165, 36, 0.55);
-      animation: pulse-dot 2.4s ease-in-out infinite;
+      background: var(--accent-primary);
+      box-shadow: 0 0 8px var(--accent-primary), 0 0 16px var(--accent-secondary);
+      animation: pulse-dot 2.2s ease-in-out infinite;
       flex-shrink: 0;
     }
 
     @keyframes pulse-dot {
-      0%, 100% { opacity: 0.95; transform: scale(1); }
-      50% { opacity: 0.48; transform: scale(0.86); }
+      0%, 100% { opacity: 0.96; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.84); }
     }
 
     .glow-timer {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 600;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       font-variant-numeric: tabular-nums;
-      color: #ffe3a3;
+      color: #eef8ff;
       text-shadow:
-        0 0 8px rgba(255, 186, 56, 0.65),
-        0 0 18px rgba(255, 148, 28, 0.30);
+        0 0 8px rgba(100, 215, 255, 0.62),
+        0 0 18px rgba(56, 146, 255, 0.30);
     }
 
     .timer-sub {
-      font-size: 10px;
-      letter-spacing: 0.14em;
+      font-size: 9.5px;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: rgba(182, 204, 232, 0.44);
+      color: rgba(182, 204, 232, 0.42);
       padding-left: 14px;
     }
 
-    .meta-counters {
+    .top-right-meta {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-      gap: 14px;
-      font-size: 10.5px;
-      letter-spacing: 0.06em;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .meta-item {
-      display: flex;
-      align-items: baseline;
-      gap: 5px;
-      white-space: nowrap;
-    }
-
-    .meta-key {
-      color: rgba(154, 178, 208, 0.44);
-      font-size: 9.5px;
-      letter-spacing: 0.11em;
-    }
-
-    .meta-val {
-      color: #a8f4ff;
-      font-weight: 600;
-      text-shadow:
-        0 0 7px rgba(36, 232, 255, 0.52),
-        0 0 14px rgba(24, 118, 255, 0.28);
-    }
-
-    .meta-val.warm {
-      color: #ffd57e;
-      text-shadow:
-        0 0 7px rgba(255, 182, 52, 0.52),
-        0 0 14px rgba(208, 102, 20, 0.25);
-    }
-
-    /* Subtle Bottom Stage Controls Bar (melts cleanly above the split seam) */
-    .stage-footer {
-      position: absolute;
-      left: 18px;
-      right: 18px;
-      bottom: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
       gap: 10px;
-      z-index: 6;
-      user-select: none;
-      pointer-events: none;
-      transition: opacity 0.45s ease;
-    }
-
-    .stage-footer.dimmed {
-      opacity: 0.24;
-    }
-
-    .stage-footer:hover,
-    .stage-footer:focus-within {
-      opacity: 1;
-    }
-
-    .palette-chip {
-      display: flex;
-      align-items: center;
-      gap: 7px;
       font-size: 10.5px;
       letter-spacing: 0.05em;
-      color: rgba(235, 224, 202, 0.72);
+      font-variant-numeric: tabular-nums;
+      color: rgba(212, 228, 248, 0.78);
     }
 
     .swatch {
-      width: 14px;
+      width: 16px;
       height: 6px;
       border-radius: 1.5px;
-      background: linear-gradient(90deg, #ffd25a 0%, #c85c14 38%, #154ae6 72%, #00eeff 100%);
-      box-shadow: 0 0 8px rgba(0, 238, 255, 0.45);
+      background: linear-gradient(90deg, #1476ff 0%, #ff1cc4 100%);
+      box-shadow: 0 0 9px rgba(130, 180, 255, 0.50);
+      flex-shrink: 0;
+    }
+
+    .grid-pill {
+      color: rgba(162, 188, 220, 0.56);
+      font-size: 10px;
+    }
+
+    .phase-badge {
+      color: #7ee8ff;
+      text-shadow: 0 0 8px rgba(72, 214, 255, 0.6);
+      font-size: 9.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* =====================================================================
+       Bottom Minimal Terminal Status Bar (beats, fins, colours, sparks, letters, fps)
+       ===================================================================== */
+    .terminal-bar {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 6;
+      user-select: none;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .status-readout {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 11px;
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      color: rgba(186, 206, 232, 0.68);
+    }
+
+    .stat-pair {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .stat-k {
+      color: rgba(146, 172, 204, 0.48);
+    }
+
+    .stat-v {
+      color: #c8f4ff;
+      font-weight: 600;
+      text-shadow: 0 0 7px rgba(64, 212, 255, 0.42);
+    }
+
+    .stat-v.warm {
+      color: #ffe09a;
+      text-shadow: 0 0 7px rgba(255, 196, 86, 0.44);
     }
 
     .stage-actions {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
       pointer-events: auto;
+      flex-shrink: 0;
     }
 
     .micro-btn {
       appearance: none;
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      background: rgba(8, 10, 16, 0.62);
-      color: rgba(214, 226, 242, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(7, 9, 15, 0.68);
+      color: rgba(214, 228, 246, 0.80);
       border-radius: 3px;
       padding: 2.5px 7px;
       font-family: inherit;
-      font-size: 10px;
+      font-size: 9.5px;
       letter-spacing: 0.05em;
       line-height: 1.35;
       cursor: pointer;
@@ -288,8 +288,8 @@
     }
 
     .micro-btn:hover {
-      background: rgba(255, 255, 255, 0.10);
-      border-color: rgba(42, 232, 255, 0.36);
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(96, 224, 255, 0.42);
       color: #ffffff;
     }
 
@@ -298,7 +298,7 @@
     }
 
     /* =====================================================================
-       Interactive Split Divider Seam (Extended Touch Hit Area for Mobile)
+       Interactive Split Divider Seam (Extended Touch Hit Area)
        ===================================================================== */
     .split-divider {
       position: relative;
@@ -321,9 +321,8 @@
       background: linear-gradient(
         90deg,
         rgba(255, 255, 255, 0.05) 0%,
-        rgba(255, 184, 58, 0.28) 32%,
-        rgba(34, 114, 255, 0.32) 56%,
-        rgba(0, 232, 255, 0.30) 76%,
+        rgba(56, 170, 255, 0.34) 34%,
+        rgba(255, 86, 210, 0.30) 64%,
         rgba(255, 255, 255, 0.05) 100%
       );
     }
@@ -346,7 +345,7 @@
     .split-divider:hover .split-grip,
     .split-divider.dragging .split-grip {
       width: 56px;
-      background: rgba(42, 232, 255, 0.78);
+      background: rgba(72, 228, 255, 0.80);
     }
 
     /* =====================================================================
@@ -386,19 +385,18 @@
       display: flex;
       align-items: center;
       gap: 5px;
-      opacity: 0.55;
+      opacity: 0.6;
     }
 
     .win-dots span {
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: rgba(170, 190, 218, 0.28);
     }
 
-    .win-dots span:nth-child(1) { background: rgba(255, 178, 56, 0.55); }
-    .win-dots span:nth-child(2) { background: rgba(42, 138, 255, 0.55); }
-    .win-dots span:nth-child(3) { background: rgba(28, 232, 255, 0.55); }
+    .win-dots span:nth-child(1) { background: rgba(255, 178, 56, 0.58); }
+    .win-dots span:nth-child(2) { background: rgba(42, 138, 255, 0.58); }
+    .win-dots span:nth-child(3) { background: rgba(28, 232, 255, 0.58); }
 
     .active-tab {
       display: flex;
@@ -409,7 +407,7 @@
       background: var(--editor-bg);
       border-left: 1px solid rgba(255, 255, 255, 0.06);
       border-right: 1px solid rgba(255, 255, 255, 0.06);
-      border-top: 1px solid rgba(255, 186, 56, 0.55);
+      border-top: 1px solid rgba(64, 198, 255, 0.58);
       color: #e9eff8;
       font-weight: 500;
       white-space: nowrap;
@@ -417,8 +415,8 @@
 
     .tab-badge {
       font-size: 9px;
-      color: var(--amber);
-      opacity: 0.9;
+      color: #66d4ff;
+      opacity: 0.92;
     }
 
     .editor-meta {
@@ -467,20 +465,18 @@
       touch-action: none;
     }
 
-    /* Subtle active focus band inside the code editor */
     .code-focus-band {
       position: absolute;
       left: 0;
       right: 0;
       top: 38%;
       height: 19px;
-      background: linear-gradient(90deg, rgba(255, 184, 58, 0.06) 0%, rgba(28, 128, 255, 0.055) 45%, rgba(0, 228, 255, 0.03) 100%);
-      border-left: 2px solid rgba(42, 232, 255, 0.55);
+      background: linear-gradient(90deg, rgba(44, 168, 255, 0.07) 0%, rgba(164, 72, 255, 0.05) 55%, rgba(0, 228, 255, 0.02) 100%);
+      border-left: 2px solid rgba(64, 220, 255, 0.62);
       pointer-events: none;
       z-index: 2;
     }
 
-    /* Soft dark fade masks top & bottom */
     .code-viewport::before,
     .code-viewport::after {
       content: "";
@@ -507,11 +503,6 @@
       will-change: transform;
       padding: 0;
       margin: 0;
-    }
-
-    .code-block {
-      margin: 0;
-      padding: 0;
     }
 
     .code-line {
@@ -541,7 +532,6 @@
       text-overflow: ellipsis;
     }
 
-    /* Bespoke Amber-Bronze / Cobalt-Cyan Dark Editor Syntax Theme */
     .tok-kw   { color: #66a3ff; font-weight: 500; }
     .tok-def  { color: #ffcf66; font-weight: 600; }
     .tok-cls  { color: #ffe094; font-weight: 600; }
@@ -555,58 +545,42 @@
     /* =====================================================================
        Smartphone & Tablet Portrait Responsive Polish
        ===================================================================== */
-    @media (max-width: 760px) {
+    @media (max-width: 820px) {
       .telemetry-top {
         left: max(12px, env(safe-area-inset-left, 12px));
         right: max(12px, env(safe-area-inset-right, 12px));
         top: max(10px, env(safe-area-inset-top, 10px));
-        gap: 10px;
+        gap: 8px;
       }
       .glow-timer {
-        font-size: 14px;
-        letter-spacing: 0.06em;
+        font-size: 13.5px;
       }
-      .timer-sub {
-        font-size: 8.5px;
-        letter-spacing: 0.10em;
-      }
-      .meta-counters {
-        display: grid;
-        grid-template-columns: repeat(2, auto);
-        column-gap: 10px;
-        row-gap: 3px;
-        justify-items: end;
-        font-size: 9.5px;
-      }
-      .meta-key {
-        font-size: 8.5px;
-      }
-      .meta-hide-mobile,
+      .timer-sub,
+      .palette-name-top,
       .editor-meta-hide-sm {
         display: none;
       }
-      .stage-footer {
+      .terminal-bar {
         left: max(10px, env(safe-area-inset-left, 10px));
         right: max(10px, env(safe-area-inset-right, 10px));
-        bottom: 9px;
+        bottom: 8px;
+        flex-direction: column;
+        align-items: stretch;
         gap: 6px;
       }
-      .stage-footer.dimmed {
-        opacity: 0.70;
-      }
-      .palette-label-text {
-        display: none;
+      .status-readout {
+        justify-content: space-between;
+        gap: 6px 8px;
+        font-size: 9px;
       }
       .stage-actions {
-        gap: 4px;
-        flex: 1 1 auto;
         justify-content: flex-end;
+        gap: 4px;
       }
       .micro-btn {
-        min-height: 27px;
-        padding: 4px 7.5px;
-        font-size: 9.5px;
-        letter-spacing: 0.04em;
+        min-height: 26px;
+        padding: 3.5px 6.5px;
+        font-size: 9px;
       }
       .split-grip {
         width: 44px;
@@ -633,10 +607,6 @@
         gap: 8px;
         font-size: 9.5px;
       }
-      .scroll-toggle {
-        min-height: 20px;
-        padding: 2px 7px;
-      }
       .code-line {
         font-size: 10px;
         height: 16px;
@@ -653,116 +623,71 @@
       }
     }
 
-    @media (max-width: 390px) {
-      .micro-btn {
-        padding: 4px 6px;
-        font-size: 9px;
-      }
-      .glow-timer {
-        font-size: 13px;
-      }
-      .timer-sub {
-        display: none;
-      }
-    }
-
-    /* Compact Mobile Landscape Support */
     @media (max-height: 460px) and (orientation: landscape) {
-      .telemetry-top {
-        top: 6px;
-      }
-      .timer-sub {
-        display: none;
-      }
-      .glow-timer {
-        font-size: 12.5px;
-      }
-      .stage-footer {
-        bottom: 6px;
-      }
-      .editor-pane {
-        min-height: 82px;
-      }
-      .editor-header {
-        flex: 0 0 22px;
-      }
-      .active-tab {
-        height: 22px;
-      }
-      .code-line {
-        font-size: 9.5px;
-        height: 14px;
-        line-height: 14px;
-      }
-      .code-focus-band {
-        height: 14px;
-      }
+      .telemetry-top { top: 6px; }
+      .glow-timer { font-size: 12.5px; }
+      .terminal-bar { bottom: 5px; flex-direction: row; }
+      .editor-pane { min-height: 82px; }
+      .editor-header { flex: 0 0 22px; }
+      .active-tab { height: 22px; }
+      .code-line { font-size: 9.5px; height: 14px; line-height: 14px; }
+      .code-focus-band { height: 14px; }
     }
   </style>
 </head>
 <body>
   <main id="studio" class="studio">
-    <h1 class="sr-only">Betta ASCII — Luminescent Generative Betta Fish &amp; Live Python Script</h1>
+    <h1 class="sr-only">Betta ASCII — 3D Luminescent Generative Betta Fish</h1>
 
-    <!-- Top Two-Thirds: Glowing ASCII Betta Canvas + Minimal Glowing Timer & Metadata -->
-    <section id="stagePane" class="stage-pane" aria-label="Animated ASCII Betta Fish Stage">
-      <canvas id="bettaCanvas" aria-label="Glowing ASCII art illustration of a graceful betta fish swimming in profile"></canvas>
+    <!-- Top Two-Thirds: High-Resolution 3D ASCII Betta Stage -->
+    <section id="stagePane" class="stage-pane" aria-label="Animated 3D ASCII Betta Fish Stage">
+      <canvas id="bettaCanvas" aria-label="Real-time glowing 3D ASCII art illustration of a betta fish swimming gracefully"></canvas>
       <div id="tapRipple" class="tap-ripple" aria-hidden="true"></div>
 
-      <header class="telemetry-top" aria-label="Live Telemetry">
+      <header class="telemetry-top" aria-label="Elapsed Time and Palette">
         <div class="timer-block">
           <div class="timer-row">
-            <span class="live-dot" aria-hidden="true"></span>
-            <time id="glowTimer" class="glow-timer">00:00:00.00</time>
+            <span id="liveDot" class="live-dot" aria-hidden="true"></span>
+            <time id="glowTimer" class="glow-timer">t 0.00s</time>
           </div>
-          <div class="timer-sub">BETTA.ASCII // 3D PROFILE</div>
+          <div class="timer-sub">BETTA.ASCII // 3D TERMINAL SHADER</div>
         </div>
 
-        <div class="meta-counters" aria-label="Metadata Counters">
-          <div class="meta-item">
-            <span class="meta-key">FPS</span>
-            <span id="metaFps" class="meta-val">60</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-key">GRID</span>
-            <span id="metaGrid" class="meta-val">230×52</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-key">GLYPHS</span>
-            <span id="metaGlyphs" class="meta-val warm">0</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-key">YAW</span>
-            <span id="metaYaw" class="meta-val">+000°</span>
-          </div>
-          <div class="meta-item meta-hide-mobile">
-            <span class="meta-key">FRAME</span>
-            <span id="metaFrame" class="meta-val warm">000001</span>
-          </div>
+        <div class="top-right-meta">
+          <span id="phaseBadge" class="phase-badge"></span>
+          <span id="colorSwatch" class="swatch" aria-hidden="true"></span>
+          <span id="paletteNameTop" class="palette-name-top">Electric Blue × Neon Magenta</span>
+          <span id="gridPill" class="grid-pill">310×68</span>
         </div>
       </header>
 
-      <div id="stageFooter" class="stage-footer" role="toolbar" aria-label="Animation Controls">
-        <div class="palette-chip">
-          <span id="colorSwatch" class="swatch" aria-hidden="true"></span>
-          <span id="paletteLabel" class="palette-label-text">Amber × Cobalt</span>
+      <footer class="terminal-bar" role="toolbar" aria-label="Terminal Telemetry and Controls">
+        <div class="status-readout" aria-label="Simulation Status">
+          <span class="stat-pair"><span class="stat-k">beats</span><span id="statBeats" class="stat-v warm">01</span></span>
+          <span class="stat-pair"><span class="stat-k">fins</span><span id="statFins" class="stat-v">7</span></span>
+          <span class="stat-pair"><span class="stat-k">colours</span><span id="statColours" class="stat-v warm">1/12</span></span>
+          <span class="stat-pair"><span class="stat-k">sparks</span><span id="statSparks" class="stat-v">0</span></span>
+          <span class="stat-pair"><span class="stat-k">letters</span><span id="statLetters" class="stat-v warm">0</span></span>
+          <span class="stat-pair"><span id="statRun" class="stat-v">running 60 fps</span></span>
         </div>
+
         <div class="stage-actions">
-          <button id="btnTurn" class="micro-btn" type="button" title="Graceful 3D turn & shimmer (Space / Double-tap)">TURN</button>
-          <button id="btnPalette" class="micro-btn" type="button" title="Cycle luminescent palettes (C)">COLOR</button>
-          <button id="btnGlow" class="micro-btn" type="button" title="Toggle bloom intensity / CRT (G)">GLOW: HIGH</button>
-          <button id="btnPause" class="micro-btn" type="button" title="Pause / Resume simulation (P)">PAUSE</button>
-          <button id="btnSplit" class="micro-btn" type="button" title="Toggle Split / Full Art View (E)">2:1</button>
+          <button id="btnTurn" class="micro-btn" type="button" title="Wide 3D turn & reversal (Space / Double-tap)">TURN</button>
+          <button id="btnBeat" class="micro-btn" type="button" title="Trigger beat color wave (C)">BEAT</button>
+          <button id="btnLoop" class="micro-btn" type="button" title="Trigger dissolve & reform loop (L)">LOOP</button>
+          <button id="btnGlow" class="micro-btn" type="button" title="Cycle glow intensity / CRT (G)">GLOW</button>
+          <button id="btnPause" class="micro-btn" type="button" title="Pause / Resume (P)">PAUSE</button>
+          <button id="btnSplit" class="micro-btn" type="button" title="Toggle 2:1 Split / Full Art (E)">2:1</button>
         </div>
-      </div>
+      </footer>
     </section>
 
-    <!-- Interactive Hairline Split Divider -->
+    <!-- Draggable Hairline Split Divider -->
     <div id="splitDivider" class="split-divider" role="separator" aria-orientation="horizontal" title="Drag to resize · Double-click to reset 2:1">
       <span class="split-grip" aria-hidden="true"></span>
     </div>
 
-    <!-- Bottom One-Third: Sleek Dark Code Editor with Softly Scrolling Python Script -->
+    <!-- Bottom One-Third: Sleek Dark Code Editor Softly Scrolling Pure-English Python -->
     <section id="editorPane" class="editor-pane" aria-label="Scrolling Python Source Code Editor">
       <div class="editor-header">
         <div class="editor-tabs">
@@ -776,33 +701,35 @@
         </div>
         <div class="editor-meta">
           <span class="editor-meta-hide-sm">Python 3.12 · 24-bit ANSI</span>
-          <span id="editorLineMeta" class="editor-ln">LN 001 / 001</span>
+          <span id="editorLineMeta" class="editor-ln">LN 0001 / 0001</span>
           <button id="btnScroll" class="scroll-toggle" type="button" title="Toggle soft code auto-scroll (S)">AUTO</button>
         </div>
       </div>
 
-      <div id="codeViewport" class="code-viewport" title="Wheel to scrub · Hover pauses lightly or click AUTO">
+      <div id="codeViewport" class="code-viewport" title="Scroll or swipe vertically to inspect Python source">
         <div class="code-focus-band" aria-hidden="true"></div>
         <div id="codeTrack" class="code-track"></div>
       </div>
     </section>
   </main>
 
-  <!-- Authentic betta_ascii.py Source Embedded for Zero-CDN Sleek Dark Editor -->
+  <!-- Pure-English betta_ascii.py Source Embedded for Zero-CDN Dark Editor -->
   <script type="text/plain" id="pythonSource">
 #!/usr/bin/env python3
 """
-Luminescent Generative Betta Fish (闘魚) Terminal ASCII Art Animation.
+Luminescent 3D ASCII Betta Fish — Terminal Generative Art Engine.
 
-横向きプロファイル構図のハーフムーン・ベタを、多関節 3D スパイン物理と
-流体追従シルクヒレ格子、3D 陰影＋指向性モノスペース文字（/, \\, :, ;, #, $, @, 8）で
-リアルタイム描画します。
+Simulates an articulated 3D Betta splendens spine with 7 translucent flowing fins
+(caudal, dorsal, anal, twin pelvic, twin pectoral) projected onto a monospace
+terminal grid with 24-bit True Color ANSI rendering against a pitch-black void.
 
-ウォームアンバーゴールドとメタリックブロンズの立体ボディから、
-ディープコバルトブルーと発光エレクトリックシアンの透けるヒレ先へ遷移する
-マルチストップ 24bit True Color シェーダーを漆黒背景（#000000）上に描画します。
-
-標準ライブラリのみ（math, time, sys, shutil, random, signal, argparse）で動作します。
+Features:
+- Perspective 3D swimming motion with S-curve undulation and wide reversals
+- Beat-synced gill-to-fin-tip color waves cycling through 12 curated palettes
+  with an incandescent white-hot wavefront
+- Drifting spark glints (., *, +) along the wake and fin trails
+- Seamless dissolve -> blue seed light -> reform loop transition
+- Zero external dependencies (Python 3 standard library only)
 """
 
 from __future__ import annotations
@@ -814,73 +741,145 @@ import shutil
 import signal
 import sys
 import time
-from collections import deque
+from dataclasses import dataclass
 
 TAU = math.tau
 
-# マルチストップ発光パレット（デフォルト: Amber Gold & Metallic Bronze -> Deep Cobalt -> Electric Cyan）
+# 12 curated luminous color palettes cycled in order on every beat
 PALETTES: list[dict[str, object]] = [
     {
-        "key": "amber-cobalt",
-        "name": "Amber × Cobalt",
-        "shadow":   (72.0, 26.0, 6.0),
-        "bronze":   (206.0, 98.0, 18.0),
-        "amber":    (255.0, 178.0, 36.0),
-        "gold":     (255.0, 236.0, 146.0),
-        "deepBlue": (14.0, 52.0, 188.0),
-        "cobalt":   (22.0, 98.0, 255.0),
-        "electric": (0.0, 224.0, 255.0),
-        "ice":      (148.0, 252.0, 255.0),
+        "key": "electric-magenta",
+        "name": "Electric Blue x Neon Magenta",
+        "shadow": (8.0, 22.0, 74.0),
+        "primary": (20.0, 118.0, 255.0),
+        "highlight": (128.0, 214.0, 255.0),
+        "mid": (128.0, 22.0, 198.0),
+        "secondary": (255.0, 28.0, 196.0),
+        "tip": (255.0, 168.0, 238.0),
     },
     {
-        "key": "solar-copper",
-        "name": "Solar Copper × Cyan",
-        "shadow":   (64.0, 20.0, 6.0),
-        "bronze":   (196.0, 74.0, 16.0),
-        "amber":    (255.0, 150.0, 32.0),
-        "gold":     (255.0, 226.0, 134.0),
-        "deepBlue": (12.0, 44.0, 174.0),
-        "cobalt":   (20.0, 86.0, 245.0),
-        "electric": (22.0, 236.0, 255.0),
-        "ice":      (176.0, 254.0, 255.0),
+        "key": "fiery-amber",
+        "name": "Fiery Orange x Amber Gold",
+        "shadow": (72.0, 18.0, 4.0),
+        "primary": (248.0, 92.0, 14.0),
+        "highlight": (255.0, 186.0, 62.0),
+        "mid": (214.0, 114.0, 14.0),
+        "secondary": (255.0, 196.0, 36.0),
+        "tip": (255.0, 244.0, 166.0),
     },
     {
-        "key": "antique-gold",
-        "name": "Antique Gold × Sapphire",
-        "shadow":   (58.0, 28.0, 6.0),
-        "bronze":   (208.0, 126.0, 22.0),
-        "amber":    (255.0, 204.0, 58.0),
-        "gold":     (255.0, 246.0, 182.0),
-        "deepBlue": (12.0, 40.0, 164.0),
-        "cobalt":   (18.0, 84.0, 236.0),
-        "electric": (0.0, 212.0, 255.0),
-        "ice":      (134.0, 248.0, 255.0),
+        "key": "emerald-lemon",
+        "name": "Emerald Green x Lemon Yellow",
+        "shadow": (6.0, 52.0, 26.0),
+        "primary": (16.0, 198.0, 108.0),
+        "highlight": (114.0, 252.0, 178.0),
+        "mid": (78.0, 192.0, 42.0),
+        "secondary": (244.0, 242.0, 38.0),
+        "tip": (255.0, 255.0, 174.0),
     },
     {
-        "key": "cobalt-gold",
-        "name": "Cobalt × Molten Gold",
-        "shadow":   (12.0, 28.0, 82.0),
-        "bronze":   (24.0, 96.0, 235.0),
-        "amber":    (18.0, 210.0, 255.0),
-        "gold":     (168.0, 250.0, 255.0),
-        "deepBlue": (128.0, 46.0, 12.0),
-        "cobalt":   (210.0, 102.0, 22.0),
-        "electric": (255.0, 186.0, 42.0),
-        "ice":      (255.0, 240.0, 168.0),
+        "key": "cobalt-bronze",
+        "name": "Cobalt Blue x Metallic Bronze",
+        "shadow": (10.0, 26.0, 86.0),
+        "primary": (24.0, 96.0, 248.0),
+        "highlight": (112.0, 184.0, 255.0),
+        "mid": (148.0, 68.0, 22.0),
+        "secondary": (232.0, 146.0, 48.0),
+        "tip": (255.0, 224.0, 144.0),
+    },
+    {
+        "key": "violet-turquoise",
+        "name": "Deep Violet x Turquoise Cyan",
+        "shadow": (36.0, 10.0, 78.0),
+        "primary": (124.0, 44.0, 242.0),
+        "highlight": (194.0, 138.0, 255.0),
+        "mid": (28.0, 108.0, 196.0),
+        "secondary": (16.0, 232.0, 226.0),
+        "tip": (164.0, 255.0, 250.0),
+    },
+    {
+        "key": "crimson-rose",
+        "name": "Crimson Red x Rose Pink",
+        "shadow": (68.0, 8.0, 18.0),
+        "primary": (224.0, 22.0, 54.0),
+        "highlight": (255.0, 118.0, 132.0),
+        "mid": (198.0, 36.0, 104.0),
+        "secondary": (255.0, 98.0, 178.0),
+        "tip": (255.0, 198.0, 228.0),
+    },
+    {
+        "key": "ice-pearl",
+        "name": "Ice Blue x Pearl White",
+        "shadow": (16.0, 48.0, 82.0),
+        "primary": (68.0, 178.0, 255.0),
+        "highlight": (182.0, 232.0, 255.0),
+        "mid": (126.0, 198.0, 248.0),
+        "secondary": (232.0, 246.0, 255.0),
+        "tip": (255.0, 255.0, 255.0),
+    },
+    {
+        "key": "lime-cyan",
+        "name": "Lime Green x Electric Cyan",
+        "shadow": (18.0, 62.0, 10.0),
+        "primary": (112.0, 232.0, 28.0),
+        "highlight": (206.0, 255.0, 120.0),
+        "mid": (18.0, 178.0, 168.0),
+        "secondary": (0.0, 236.0, 255.0),
+        "tip": (166.0, 254.0, 255.0),
+    },
+    {
+        "key": "coral-purple",
+        "name": "Sunset Coral x Purple",
+        "shadow": (74.0, 20.0, 20.0),
+        "primary": (255.0, 106.0, 78.0),
+        "highlight": (255.0, 186.0, 152.0),
+        "mid": (156.0, 42.0, 178.0),
+        "secondary": (174.0, 62.0, 255.0),
+        "tip": (228.0, 176.0, 255.0),
+    },
+    {
+        "key": "jade-champagne",
+        "name": "Jade x Champagne Gold",
+        "shadow": (8.0, 54.0, 42.0),
+        "primary": (22.0, 186.0, 142.0),
+        "highlight": (124.0, 242.0, 206.0),
+        "mid": (156.0, 148.0, 68.0),
+        "secondary": (246.0, 212.0, 124.0),
+        "tip": (255.0, 246.0, 198.0),
+    },
+    {
+        "key": "indigo-sakura",
+        "name": "Indigo x Sakura Pink",
+        "shadow": (18.0, 14.0, 76.0),
+        "primary": (72.0, 66.0, 232.0),
+        "highlight": (148.0, 148.0, 255.0),
+        "mid": (186.0, 86.0, 188.0),
+        "secondary": (255.0, 156.0, 204.0),
+        "tip": (255.0, 224.0, 240.0),
+    },
+    {
+        "key": "platinum-gold",
+        "name": "Platinum Silver x Ice Gold",
+        "shadow": (44.0, 50.0, 62.0),
+        "primary": (168.0, 182.0, 204.0),
+        "highlight": (234.0, 242.0, 252.0),
+        "mid": (184.0, 172.0, 134.0),
+        "secondary": (252.0, 226.0, 154.0),
+        "tip": (255.0, 250.0, 218.0),
     },
 ]
 
 BG_PRESETS: dict[str, tuple[int, int, int]] = {
-    "void":  (0, 0, 0),   # 漆黒（デフォルト）
-    "black": (0, 0, 0),   # 互換エイリアス
-    "abyss": (2, 5, 12),  # 極暗い深海紺
-    "navy":  (3, 6, 15),  # 互換エイリアス
+    "void": (0, 0, 0),
+    "black": (0, 0, 0),
+    "abyss": (2, 5, 12),
 }
 
 BODY_PEAK_GLYPHS = ("@", "8", "$", "@", "#")
 BODY_LIT_GLYPHS = ("8", "$", "#", "@", "8", "$")
 BODY_MID_GLYPHS = ("#", "$", "8", "#", "%", "&")
-BODY_SHADE_GLYPHS = ("#", "=", "+", ";", ":", "*")
+BODY_SHADE_GLYPHS = ("#", "=", "+", "*", ";", ":")
+SPARK_GLYPHS = (".", "*", "+", ":", "'")
 
 
 def clamp(v: float, lo: float, hi: float) -> float:
@@ -916,7 +915,7 @@ def mix_rgb(
 
 def betta_body_profile(t: float, length: float) -> tuple[float, float, float, float]:
     """
-    横向きプロファイル（ハーフムーン・ベタ）の胴体断面プロファイル。
+    Side-profile cross-section of a Halfmoon Betta fish from snout (t=0) to peduncle (t=1).
     Returns: (dorsal_height, ventral_depth, lateral_half_width, snout_lift)
     """
     if t <= 0.0:
@@ -938,7 +937,7 @@ def betta_body_profile(t: float, length: float) -> tuple[float, float, float, fl
 
 
 def pick_directional_glyph(dx: float, dy: float, dense: bool) -> str:
-    """スクリーン座標系の流れ方向ベクトル (dx, dy) に一致するモノスペース文字を選択する。"""
+    """Choose a directional monospace character aligned with screen-space tangent (dx, dy)."""
     adx = abs(dx)
     ady = abs(dy)
     if adx + ady < 1e-5:
@@ -950,8 +949,23 @@ def pick_directional_glyph(dx: float, dy: float, dense: bool) -> str:
     return "/" if (dx * dy < 0.0) else "\\"
 
 
+@dataclass
+class SparkParticle:
+    x: float
+    y: float
+    vx: float
+    vy: float
+    age: float
+    max_age: float
+    phase: float
+    r: float
+    g: float
+    b: float
+    ch: str
+
+
 class FinRibbonMesh3D:
-    """曲線状のたなびきと 3D 波打ちを持つ流体追従ヒレメッシュ。"""
+    """3D fluid-following ribbon mesh with curvilinear silk drape for Betta fins."""
 
     def __init__(
         self,
@@ -969,7 +983,7 @@ class FinRibbonMesh3D:
         tip_glow: float,
         scallop_freq: float = 22.0,
         scallop_amp: float = 0.024,
-        cyan_start: float = 0.28,
+        edge_start: float = 0.28,
         is_pectoral: bool = False,
     ) -> None:
         self.fin_id = fin_id
@@ -986,25 +1000,22 @@ class FinRibbonMesh3D:
         self.tip_glow = tip_glow
         self.scallop_freq = scallop_freq
         self.scallop_amp = scallop_amp
-        self.cyan_start = cyan_start
+        self.edge_start = edge_start
         self.is_pectoral = is_pectoral
 
         self.px = [[0.0] * num_segs for _ in range(num_rays)]
         self.py = [[0.0] * num_segs for _ in range(num_rays)]
         self.pz = [[0.0] * num_segs for _ in range(num_rays)]
-        self.ps = [[0.0] * num_segs for _ in range(num_rays)]
         self.initialized = False
 
     def reset_to_pose(self, anchors: list[dict[str, float]]) -> None:
         k_max = self.num_segs - 1
         for m, a in enumerate(anchors):
             seg_len = a["len"] / k_max
-            s_reach = min(1.0 - a["baseS"], 0.48)
             cx, cy, cz = a["x"], a["y"], a["z"]
             self.px[m][0] = cx
             self.py[m][0] = cy
             self.pz[m][0] = cz
-            self.ps[m][0] = a["baseS"]
             for k in range(1, self.num_segs):
                 frac = k / k_max
                 bend = a["bend"] * frac
@@ -1018,7 +1029,6 @@ class FinRibbonMesh3D:
                 self.px[m][k] = cx
                 self.py[m][k] = cy
                 self.pz[m][k] = cz
-                self.ps[m][k] = clamp(a["baseS"] + frac * s_reach, 0.0, 1.0)
         self.initialized = True
 
     def update(
@@ -1045,15 +1055,10 @@ class FinRibbonMesh3D:
             rx = self.px[m]
             ry = self.py[m]
             rz = self.pz[m]
-            rs = self.ps[m]
-            rx[0] = a["x"]
-            ry[0] = a["y"]
-            rz[0] = a["z"]
-            rs[0] = a["baseS"]
+            rx[0], ry[0], rz[0] = a["x"], a["y"], a["z"]
 
             seg_len = a["len"] * inv_k
             ray_phase = (m * inv_m) * 6.4 + self.fin_id * 1.9
-            s_reach = min(1.0 - a["baseS"], 0.48)
             adx, ady, adz = a["dx"], a["dy"], a["dz"]
             abx, aby, abz = a["bx"], a["by"], a["bz"]
             anx, any_, anz = a["nx"], a["ny"], a["nz"]
@@ -1062,9 +1067,8 @@ class FinRibbonMesh3D:
 
             for k in range(1, self.num_segs):
                 frac = k * inv_k
-                rs[k] = clamp(a["baseS"] + frac * s_reach, 0.0, 1.0)
-
                 prev_x, prev_y, prev_z = rx[k - 1], ry[k - 1], rz[k - 1]
+
                 bend = a_bend * frac
                 rdx = adx + abx * bend
                 rdy = ady + aby * bend
@@ -1108,9 +1112,7 @@ class FinRibbonMesh3D:
                     ry[k] = prev_y + dy * sc
                     rz[k] = prev_z + dz * sc
                 else:
-                    rx[k] = tx
-                    ry[k] = ty
-                    rz[k] = tz
+                    rx[k], ry[k], rz[k] = tx, ty, tz
 
         if self.num_rays >= 3:
             for k in range(2, self.num_segs):
@@ -1124,132 +1126,147 @@ class FinRibbonMesh3D:
                     self.pz[m][k] += (0.5 * (tzs[m - 1] + tzs[m + 1]) - tzs[m]) * smooth_k
 
 
-class LuminescentColorEngine:
-    """ウォームアンバー／ブロンズ -> ディープコバルト -> エレクトリックシアン発光カラーエンジン。"""
+class BeatColorWaveEngine:
+    """
+    Propagates beat-synced color waves outward from the gills to all 7 fin tips,
+    cycling sequentially through 12 palettes with a white-hot leading wavefront.
+    """
 
-    def __init__(self, palette_idx: int = 0) -> None:
-        self.palette_idx = palette_idx % len(PALETTES)
-        self.cur = PALETTES[self.palette_idx]
-        self.shimmer_energy = 0.0
-        self.wave_duration = 1.65
-        self.history: deque[tuple[float, float]] = deque(maxlen=260)
-        self.history.append((0.0, 0.0))
-        self.lut_size = 64
-        self.shimmer_lut = [0.0] * (self.lut_size + 1)
+    def __init__(self, start_palette: int = 0, beat_interval: float = 3.0) -> None:
+        self.cur_idx = start_palette % len(PALETTES)
+        self.prev_idx = self.cur_idx
+        self.beat_interval = beat_interval
+        self.beat_timer = 0.0
+        self.beats = 1
+        self.wave_radius = 2.0
+        self.wave_speed = 0.92
+        self.wave_width = 0.12
 
-    def pulse_shimmer(self, amount: float = 0.95) -> None:
-        self.shimmer_energy = max(self.shimmer_energy, amount)
+    def trigger_beat(self) -> None:
+        self.prev_idx = self.cur_idx
+        self.cur_idx = (self.cur_idx + 1) % len(PALETTES)
+        self.wave_radius = 0.0
+        self.beats += 1
 
-    def update(self, dt: float, sim_time: float, yaw_rate: float, max_curv: float) -> None:
-        bend_int = clamp((max_curv - 0.04) * 4.2, 0.0, 1.0)
-        turn_int = clamp((abs(yaw_rate) - 0.35) * 0.85, 0.0, 1.0)
-        target = max(bend_int, turn_int)
-        rate = 7.0 if target > self.shimmer_energy else 1.9
-        self.shimmer_energy = lerp(self.shimmer_energy, target, min(1.0, dt * rate))
+    def update(self, dt: float) -> bool:
+        self.beat_timer += dt
+        triggered = False
+        if self.beat_timer >= self.beat_interval:
+            self.beat_timer -= self.beat_interval
+            self.trigger_beat()
+            triggered = True
+        if self.wave_radius < 2.2:
+            self.wave_radius += self.wave_speed * dt
+        return triggered
 
-        self.history.append((sim_time, self.shimmer_energy))
-        cutoff = sim_time - (self.wave_duration + 0.5)
-        while len(self.history) > 2 and self.history[1][0] < cutoff:
-            self.history.popleft()
-
-        for i in range(self.lut_size + 1):
-            qt = sim_time - (i / self.lut_size) * self.wave_duration
-            self.shimmer_lut[i] = self._sample_history(qt)
-
-    def _sample_history(self, qt: float) -> float:
-        hist = self.history
-        if not hist or qt <= hist[0][0]:
-            return hist[0][1]
-        if qt >= hist[-1][0]:
-            return hist[-1][1]
-        lo, hi = 0, len(hist) - 1
-        while lo + 1 < hi:
-            mid = (lo + hi) >> 1
-            if hist[mid][0] <= qt:
-                lo = mid
-            else:
-                hi = mid
-        a, b = hist[lo], hist[hi]
-        span = b[0] - a[0]
-        frac = (qt - a[0]) / span if span > 1e-6 else 0.0
-        return lerp(a[1], b[1], frac)
-
-    def sample_shimmer(self, s: float) -> float:
-        return self.shimmer_lut[int(clamp(s, 0.0, 1.0) * self.lut_size)]
-
-    def sample_body_rgb(
+    def _eval_palette_body(
         self,
-        t_body: float,
+        pal: dict[str, object],
         d_vert: float,
         light: float,
         rim: float,
         scale_glint: float,
-        s_prop: float,
     ) -> tuple[float, float, float]:
-        p = self.cur
-        wave_shim = self.sample_shimmer(s_prop)
-        lv = clamp(light + scale_glint * 0.14 + wave_shim * 0.12, 0.0, 1.0)
-
-        if lv < 0.30:
-            col = mix_rgb(p["shadow"], p["bronze"], lv / 0.30)  # type: ignore[arg-type]
-        elif lv < 0.68:
-            col = mix_rgb(p["bronze"], p["amber"], (lv - 0.30) / 0.38)  # type: ignore[arg-type]
+        lv = clamp(light + scale_glint * 0.14, 0.0, 1.0)
+        if lv < 0.34:
+            col = mix_rgb(pal["shadow"], pal["primary"], lv / 0.34)  # type: ignore[arg-type]
+        elif lv < 0.72:
+            col = mix_rgb(pal["primary"], pal["highlight"], (lv - 0.34) / 0.38)  # type: ignore[arg-type]
         else:
-            col = mix_rgb(p["amber"], p["gold"], (lv - 0.68) / 0.32)  # type: ignore[arg-type]
+            col = mix_rgb(pal["highlight"], pal["tip"], (lv - 0.72) / 0.28)  # type: ignore[arg-type]
 
-        ventral_rim = smoothstep(0.45, 0.98, d_vert) * rim * smoothstep(0.32, 0.72, t_body)
-        blue_mix = clamp(ventral_rim * 0.42 + wave_shim * rim * 0.22, 0.0, 0.52)
-        if blue_mix > 0.01:
-            rim_col = mix_rgb(p["cobalt"], p["electric"], clamp(rim * 0.70 + wave_shim * 0.30, 0.0, 1.0))  # type: ignore[arg-type]
-            col = mix_rgb(col, rim_col, blue_mix)
+        rim_mix = clamp(rim * 0.44 + smoothstep(0.45, 1.0, d_vert) * rim * 0.28, 0.0, 0.62)
+        if rim_mix > 0.01:
+            col = mix_rgb(col, pal["secondary"], rim_mix)  # type: ignore[arg-type]
         return col
 
-    def sample_fin_rgb(
+    def _eval_palette_fin(
         self,
+        pal: dict[str, object],
         v: float,
         ray_rib: float,
         pleat: float,
         rim_band: float,
-        s_prop: float,
-        cyan_start: float,
+        edge_start: float,
     ) -> tuple[float, float, float]:
-        p = self.cur
-        wave_shim = self.sample_shimmer(s_prop)
-        v_adj = v - ray_rib * 0.13
-        warm_end = cyan_start + 0.16
+        v_adj = v - ray_rib * 0.12
+        mid_end = edge_start + 0.20
 
-        if v_adj < cyan_start:
-            wl = clamp(0.30 + 0.48 * ray_rib + 0.24 * pleat + 0.14 * wave_shim, 0.0, 1.0)
-            if wl < 0.44:
-                r, g, b = mix_rgb(p["bronze"], p["amber"], wl / 0.44)  # type: ignore[arg-type]
-            else:
-                r, g, b = mix_rgb(p["amber"], p["gold"], (wl - 0.44) / 0.56)  # type: ignore[arg-type]
-        elif v_adj < warm_end:
-            t = smoothstep(cyan_start, warm_end, v_adj)
-            warm_col = mix_rgb(p["bronze"], p["amber"], clamp(0.35 + 0.55 * ray_rib, 0.0, 1.0))  # type: ignore[arg-type]
-            cool_col = mix_rgb(p["deepBlue"], p["cobalt"], clamp(0.40 + 0.45 * ray_rib + 0.22 * pleat, 0.0, 1.0))  # type: ignore[arg-type]
-            r, g, b = mix_rgb(warm_col, cool_col, t)
-            g *= 1.0 - 0.26 * math.sin(t * math.pi)
+        if v_adj < edge_start:
+            wl = clamp(0.28 + 0.50 * ray_rib + 0.22 * pleat, 0.0, 1.0)
+            r, g, b = mix_rgb(pal["primary"], pal["highlight"], wl)  # type: ignore[arg-type]
+        elif v_adj < mid_end:
+            t = smoothstep(edge_start, mid_end, v_adj)
+            a = mix_rgb(pal["primary"], pal["highlight"], clamp(0.35 + 0.50 * ray_rib, 0.0, 1.0))  # type: ignore[arg-type]
+            b_col = mix_rgb(pal["mid"], pal["secondary"], clamp(0.38 + 0.44 * ray_rib + 0.22 * pleat, 0.0, 1.0))  # type: ignore[arg-type]
+            r, g, b = mix_rgb(a, b_col, t)
         else:
-            edge_prog = smoothstep(warm_end, 0.86, v_adj)
-            cyan_f = clamp(
-                edge_prog * 0.72 + rim_band * 1.08 + ray_rib * edge_prog * 0.36 + wave_shim * 0.24,
-                0.0,
-                1.0,
-            )
-            if cyan_f < 0.30:
-                r, g, b = mix_rgb(p["deepBlue"], p["cobalt"], cyan_f / 0.30)  # type: ignore[arg-type]
-            elif cyan_f < 0.74:
-                r, g, b = mix_rgb(p["cobalt"], p["electric"], (cyan_f - 0.30) / 0.44)  # type: ignore[arg-type]
+            edge_prog = smoothstep(mid_end, 0.88, v_adj)
+            tip_f = clamp(edge_prog * 0.72 + rim_band * 1.05 + ray_rib * edge_prog * 0.32, 0.0, 1.0)
+            if tip_f < 0.32:
+                r, g, b = mix_rgb(pal["mid"], pal["secondary"], tip_f / 0.32)  # type: ignore[arg-type]
+            elif tip_f < 0.76:
+                r, g, b = mix_rgb(pal["secondary"], pal["tip"], (tip_f - 0.32) / 0.44)  # type: ignore[arg-type]
             else:
-                r, g, b = mix_rgb(p["electric"], p["ice"], (cyan_f - 0.74) / 0.26)  # type: ignore[arg-type]
+                r, g, b = mix_rgb(pal["tip"], (255.0, 255.0, 255.0), (tip_f - 0.76) / 0.24)
 
-        lum = clamp(0.56 + 0.36 * ray_rib + 0.20 * pleat + 0.42 * rim_band + 0.16 * wave_shim, 0.36, 1.26)
+        lum = clamp(0.56 + 0.36 * ray_rib + 0.20 * pleat + 0.42 * rim_band, 0.36, 1.24)
         return (clamp(r * lum, 0.0, 255.0), clamp(g * lum, 0.0, 255.0), clamp(b * lum, 0.0, 255.0))
+
+    def sample_body_rgb(
+        self,
+        d_gill: float,
+        d_vert: float,
+        light: float,
+        rim: float,
+        scale_glint: float,
+    ) -> tuple[float, float, float, float]:
+        pal_new = PALETTES[self.cur_idx]
+        pal_old = PALETTES[self.prev_idx]
+        if self.wave_radius >= 1.65 or self.cur_idx == self.prev_idx:
+            r, g, b = self._eval_palette_body(pal_new, d_vert, light, rim, scale_glint)
+            return (r, g, b, 0.0)
+
+        t_blend = 1.0 - smoothstep(self.wave_radius - 0.05, self.wave_radius + 0.05, d_gill)
+        c_old = self._eval_palette_body(pal_old, d_vert, light, rim, scale_glint)
+        c_new = self._eval_palette_body(pal_new, d_vert, light, rim, scale_glint)
+        r, g, b = mix_rgb(c_old, c_new, t_blend)
+
+        dist_front = abs(d_gill - self.wave_radius)
+        hot = max(0.0, 1.0 - dist_front / self.wave_width) ** 2.1 if dist_front < self.wave_width else 0.0
+        if hot > 0.01:
+            r, g, b = mix_rgb((r, g, b), (255.0, 253.0, 248.0), clamp(hot * 0.94, 0.0, 1.0))
+        return (r, g, b, hot)
+
+    def sample_fin_rgb(
+        self,
+        d_gill: float,
+        v: float,
+        ray_rib: float,
+        pleat: float,
+        rim_band: float,
+        edge_start: float,
+    ) -> tuple[float, float, float, float]:
+        pal_new = PALETTES[self.cur_idx]
+        pal_old = PALETTES[self.prev_idx]
+        if self.wave_radius >= 1.65 or self.cur_idx == self.prev_idx:
+            r, g, b = self._eval_palette_fin(pal_new, v, ray_rib, pleat, rim_band, edge_start)
+            return (r, g, b, 0.0)
+
+        t_blend = 1.0 - smoothstep(self.wave_radius - 0.055, self.wave_radius + 0.055, d_gill)
+        c_old = self._eval_palette_fin(pal_old, v, ray_rib, pleat, rim_band, edge_start)
+        c_new = self._eval_palette_fin(pal_new, v, ray_rib, pleat, rim_band, edge_start)
+        r, g, b = mix_rgb(c_old, c_new, t_blend)
+
+        dist_front = abs(d_gill - self.wave_radius)
+        hot = max(0.0, 1.0 - dist_front / self.wave_width) ** 2.0 if dist_front < self.wave_width else 0.0
+        if hot > 0.01:
+            r, g, b = mix_rgb((r, g, b), (255.0, 254.0, 250.0), clamp(hot * 0.96, 0.0, 1.0))
+        return (r, g, b, hot)
 
 
 class BettaSimulation3D:
-    """横向きプロファイルで優雅に泳ぎ、3D 旋回するベタの物理シミュレーション。"""
+    """3D Betta fish simulation with 7 articulated fins, spark trails, and beat color waves."""
 
     NUM_NODES = 18
 
@@ -1268,12 +1285,11 @@ class BettaSimulation3D:
         self.body_len = self._compute_body_length(world_w, world_h)
         self.seg_len = self.body_len / (self.NUM_NODES - 1)
 
-        self.yaw = 0.03
+        self.yaw = 0.04
         self.yaw_rate = 0.0
         self.pitch = -0.04
         self.facing_dir = 1.0
-
-        self.speed = self.body_len * 0.17
+        self.speed = self.body_len * 0.18
         self.swim_phase = 0.0
         self.wander_a = self.rng.uniform(0.0, TAU)
         self.wander_b = self.rng.uniform(0.0, TAU)
@@ -1281,8 +1297,8 @@ class BettaSimulation3D:
         self.turning = False
         self.turn_side = 1.0
 
-        head_x = world_w * 0.50 + self.body_len * 0.52
-        head_y = world_h * 0.49
+        head_x = world_w * 0.50 + self.body_len * 0.48
+        head_y = world_h * 0.50
         self.nx = [head_x - i * self.seg_len * math.cos(self.yaw) for i in range(self.NUM_NODES)]
         self.ny = [head_y - i * self.seg_len * math.sin(self.pitch) for i in range(self.NUM_NODES)]
         self.nz = [-i * self.seg_len * math.sin(self.yaw) for i in range(self.NUM_NODES)]
@@ -1291,49 +1307,56 @@ class BettaSimulation3D:
         self.ncurv = [0.0] * self.NUM_NODES
         self.max_curvature = 0.0
 
-        self.colors = LuminescentColorEngine(palette_idx=palette_idx)
+        self.gill_x = head_x
+        self.gill_y = head_y
+        self.gill_z = 0.0
 
+        self.colors = BeatColorWaveEngine(start_palette=palette_idx, beat_interval=3.0)
+        self.sparks: list[SparkParticle] = []
+        self.spark_acc = 0.0
+
+        # 7 articulated translucent fins in 3D space
         self.fin_caudal = FinRibbonMesh3D(
             fin_id=0, num_rays=26, num_segs=9,
-            ray_density=0.84, wave_freq=4.8, wave_speed=3.1, wave_amp_z=0.88, wave_amp_y=0.36,
+            ray_density=0.84, wave_freq=4.8, wave_speed=3.1, wave_amp_z=0.90, wave_amp_y=0.36,
             stiffness=3.5, ray_count_visual=16.0, translucency=0.88, tip_glow=0.78,
-            scallop_freq=26.0, scallop_amp=0.026, cyan_start=0.28,
+            scallop_freq=26.0, scallop_amp=0.026, edge_start=0.28,
         )
         self.fin_dorsal = FinRibbonMesh3D(
             fin_id=1, num_rays=20, num_segs=8,
-            ray_density=0.82, wave_freq=4.6, wave_speed=3.3, wave_amp_z=0.76, wave_amp_y=0.32,
+            ray_density=0.82, wave_freq=4.6, wave_speed=3.3, wave_amp_z=0.78, wave_amp_y=0.32,
             stiffness=4.2, ray_count_visual=12.0, translucency=0.86, tip_glow=0.74,
-            scallop_freq=20.0, scallop_amp=0.024, cyan_start=0.28,
+            scallop_freq=20.0, scallop_amp=0.024, edge_start=0.28,
         )
         self.fin_anal = FinRibbonMesh3D(
             fin_id=2, num_rays=20, num_segs=8,
-            ray_density=0.82, wave_freq=4.6, wave_speed=3.0, wave_amp_z=0.78, wave_amp_y=0.32,
+            ray_density=0.82, wave_freq=4.6, wave_speed=3.0, wave_amp_z=0.80, wave_amp_y=0.32,
             stiffness=4.1, ray_count_visual=13.0, translucency=0.86, tip_glow=0.74,
-            scallop_freq=22.0, scallop_amp=0.024, cyan_start=0.28,
+            scallop_freq=22.0, scallop_amp=0.024, edge_start=0.28,
         )
         self.fin_pelvic_l = FinRibbonMesh3D(
             fin_id=3, num_rays=6, num_segs=7,
             ray_density=0.78, wave_freq=4.2, wave_speed=3.6, wave_amp_z=0.52, wave_amp_y=0.30,
             stiffness=4.8, ray_count_visual=3.5, translucency=0.82, tip_glow=0.70,
-            scallop_freq=8.0, scallop_amp=0.018, cyan_start=0.34,
+            scallop_freq=8.0, scallop_amp=0.018, edge_start=0.34,
         )
         self.fin_pelvic_r = FinRibbonMesh3D(
             fin_id=4, num_rays=6, num_segs=7,
             ray_density=0.78, wave_freq=4.2, wave_speed=3.6, wave_amp_z=0.52, wave_amp_y=0.30,
             stiffness=4.8, ray_count_visual=3.5, translucency=0.82, tip_glow=0.70,
-            scallop_freq=8.0, scallop_amp=0.018, cyan_start=0.34,
+            scallop_freq=8.0, scallop_amp=0.018, edge_start=0.34,
         )
         self.fin_pec_l = FinRibbonMesh3D(
             fin_id=5, num_rays=8, num_segs=5,
             ray_density=0.58, wave_freq=4.0, wave_speed=4.8, wave_amp_z=0.42, wave_amp_y=0.22,
             stiffness=8.2, ray_count_visual=6.5, translucency=0.68, tip_glow=0.62,
-            scallop_freq=12.0, scallop_amp=0.022, cyan_start=0.40, is_pectoral=True,
+            scallop_freq=12.0, scallop_amp=0.022, edge_start=0.40, is_pectoral=True,
         )
         self.fin_pec_r = FinRibbonMesh3D(
             fin_id=6, num_rays=8, num_segs=5,
             ray_density=0.58, wave_freq=4.0, wave_speed=4.8, wave_amp_z=0.42, wave_amp_y=0.22,
             stiffness=8.2, ray_count_visual=6.5, translucency=0.68, tip_glow=0.62,
-            scallop_freq=12.0, scallop_amp=0.022, cyan_start=0.40, is_pectoral=True,
+            scallop_freq=12.0, scallop_amp=0.022, edge_start=0.40, is_pectoral=True,
         )
         self.all_fins = (
             self.fin_caudal,
@@ -1348,7 +1371,7 @@ class BettaSimulation3D:
 
     @staticmethod
     def _compute_body_length(world_w: float, world_h: float) -> float:
-        return clamp(min(world_w * 0.31, world_h * 0.42), 7.5, 42.0)
+        return clamp(min(world_w * 0.31, world_h * 0.43), 8.0, 44.0)
 
     def resize(self, new_w: float, new_h: float) -> None:
         if abs(new_w - self.world_w) < 0.2 and abs(new_h - self.world_h) < 0.2:
@@ -1362,7 +1385,7 @@ class BettaSimulation3D:
         for i in range(self.NUM_NODES):
             self.nx[i] *= sx
             self.ny[i] *= sy
-        self.nx[0] = clamp(self.nx[0], new_w * 0.28, new_w * 0.72)
+        self.nx[0] = clamp(self.nx[0], new_w * 0.24, new_w * 0.76)
         self.ny[0] = clamp(self.ny[0], new_h * 0.28, new_h * 0.72)
         self._enforce_spine_constraints(0.0)
         for fin in self.all_fins:
@@ -1394,31 +1417,28 @@ class BettaSimulation3D:
     def _update_steering(self, dt: float) -> None:
         t = self.sim_time
         hx, hy = self.nx[0], self.ny[0]
-        right_turn_x = min(self.world_w * 0.72, self.world_w - self.body_len * 0.55)
-        left_turn_x = max(self.world_w * 0.28, self.body_len * 0.55)
+        right_turn_x = min(self.world_w * 0.75, self.world_w - self.body_len * 0.48)
+        left_turn_x = max(self.world_w * 0.25, self.body_len * 0.48)
 
         self.turn_cooldown -= dt
         if not self.turning:
             if self.facing_dir > 0 and hx > right_turn_x:
                 self.facing_dir = -1.0
-                self.turn_side = 1.0 if self.rng.random() < 0.65 else -1.0
+                self.turn_side = 1.0 if self.rng.random() < 0.6 else -1.0
                 self.turning = True
-                self.turn_cooldown = 9.0
-                self.colors.pulse_shimmer(0.95)
+                self.turn_cooldown = 8.5
             elif self.facing_dir < 0 and hx < left_turn_x:
                 self.facing_dir = 1.0
-                self.turn_side = 1.0 if self.rng.random() < 0.65 else -1.0
+                self.turn_side = 1.0 if self.rng.random() < 0.6 else -1.0
                 self.turning = True
-                self.turn_cooldown = 9.0
-                self.colors.pulse_shimmer(0.95)
-            elif self.turn_cooldown <= 0.0 and self.world_w * 0.38 < hx < self.world_w * 0.62:
+                self.turn_cooldown = 8.5
+            elif self.turn_cooldown <= 0.0 and self.world_w * 0.34 < hx < self.world_w * 0.66:
                 self.facing_dir = -self.facing_dir
                 self.turn_side = -self.turn_side
                 self.turning = True
-                self.turn_cooldown = 11.0 + self.rng.uniform(0.0, 5.0)
-                self.colors.pulse_shimmer(0.90)
+                self.turn_cooldown = 10.5 + self.rng.uniform(0.0, 4.5)
 
-        micro_yaw = 0.05 * math.sin(t * 0.48 + self.wander_a)
+        micro_yaw = 0.08 * math.sin(t * 0.52 + self.wander_a)
         desired_yaw = (0.0 if self.facing_dir > 0 else math.pi) + micro_yaw
         yaw_diff = wrap_angle(desired_yaw - self.yaw)
         if self.turning and abs(yaw_diff) > 1.7:
@@ -1426,39 +1446,38 @@ class BettaSimulation3D:
         if self.turning and abs(yaw_diff) < 0.14:
             self.turning = False
 
-        max_rate = 1.45 if self.turning else 0.62
-        target_rate = clamp(yaw_diff * 1.42, -max_rate, max_rate)
+        max_rate = 1.50 if self.turning else 0.68
+        target_rate = clamp(yaw_diff * 1.45, -max_rate, max_rate)
         self.yaw_rate = lerp(self.yaw_rate, target_rate, min(1.0, dt * 3.4))
         self.yaw = wrap_angle(self.yaw + self.yaw_rate * dt)
 
         desired_y = self.world_h * (
-            0.49 + 0.07 * math.sin(t * 0.34 + self.wander_b) + 0.025 * math.cos(t * 0.72 + self.wander_a)
+            0.50 + 0.09 * math.sin(t * 0.36 + self.wander_b) + 0.03 * math.cos(t * 0.74 + self.wander_a)
         )
-        target_pitch = clamp((desired_y - hy) * 0.05, -0.26, 0.26)
+        target_pitch = clamp((desired_y - hy) * 0.055, -0.28, 0.28)
         self.pitch = lerp(self.pitch, target_pitch, min(1.0, dt * 2.2))
 
-        glide_pulse = 1.0 + 0.13 * math.sin(self.swim_phase)
-        turn_factor = 0.72 if self.turning else 1.0
-        target_speed = self.body_len * 0.15 * glide_pulse * turn_factor
+        glide_pulse = 1.0 + 0.14 * math.sin(self.swim_phase)
+        turn_factor = 0.74 if self.turning else 1.0
+        target_speed = self.body_len * 0.17 * glide_pulse * turn_factor
         self.speed = lerp(self.speed, target_speed, min(1.0, dt * 2.4))
-        self.swim_phase += dt * (2.2 + 0.65 * clamp(self.speed / max(1.0, self.body_len * 0.18), 0.6, 1.5))
+        self.swim_phase += dt * (2.3 + 0.65 * clamp(self.speed / max(1.0, self.body_len * 0.18), 0.6, 1.5))
 
         cp = math.cos(self.pitch)
         fx, fy, fz = math.cos(self.yaw) * cp, math.sin(self.pitch), math.sin(self.yaw) * cp
-
         ideal_head_x = self.world_w * 0.50 + self.facing_dir * self.body_len * 0.42
-        center_pull_x = clamp((ideal_head_x - hx) * 0.12, -self.body_len * 0.10, self.body_len * 0.10)
+        center_pull_x = clamp((ideal_head_x - hx) * 0.10, -self.body_len * 0.09, self.body_len * 0.09)
 
-        self.nx[0] = clamp(self.nx[0] + (fx * self.speed + center_pull_x) * dt, self.world_w * 0.20, self.world_w * 0.80)
-        self.ny[0] = clamp(self.ny[0] + fy * self.speed * dt, self.world_h * 0.26, self.world_h * 0.74)
-        self.nz[0] = lerp(self.nz[0] + fz * self.speed * dt, 0.0, min(1.0, dt * 0.55))
+        self.nx[0] = clamp(self.nx[0] + (fx * self.speed + center_pull_x) * dt, self.world_w * 0.18, self.world_w * 0.82)
+        self.ny[0] = clamp(self.ny[0] + fy * self.speed * dt, self.world_h * 0.24, self.world_h * 0.76)
+        self.nz[0] = lerp(self.nz[0] + fz * self.speed * dt, 0.0, min(1.0, dt * 0.48))
         self.nyaw[0] = self.yaw
         self.npitch[0] = self.pitch
 
     def _enforce_spine_constraints(self, dt: float) -> None:
         seg_len = self.seg_len
         n = self.NUM_NODES
-        wave_amp = 0.064
+        wave_amp = 0.072
         max_curv = 0.0
 
         for i in range(1, n):
@@ -1469,8 +1488,8 @@ class BettaSimulation3D:
             if dt > 0.0:
                 p_yaw = self.nyaw[i - 1]
                 lat_x, lat_z = -math.sin(p_yaw), math.cos(p_yaw)
-                wave_push = math.sin(self.swim_phase - i * 0.42) * wave_amp * (frac ** 1.32) * seg_len * (dt * 24.0)
-                vert_push = math.sin(self.swim_phase * 0.50 - i * 0.34) * 0.016 * (frac ** 1.25) * seg_len * (dt * 20.0)
+                wave_push = math.sin(self.swim_phase - i * 0.44) * wave_amp * (frac ** 1.30) * seg_len * (dt * 24.0)
+                vert_push = math.sin(self.swim_phase * 0.52 - i * 0.34) * 0.018 * (frac ** 1.25) * seg_len * (dt * 20.0)
                 cx += lat_x * wave_push
                 cz += lat_z * wave_push
                 cy += vert_push
@@ -1481,7 +1500,7 @@ class BettaSimulation3D:
             cur_back_yaw = math.atan2(bz, bx) if horiz > 1e-6 else parent_back_yaw
             rel_yaw = wrap_angle(cur_back_yaw - parent_back_yaw)
 
-            max_bend = 0.082 + 0.145 * (frac ** 0.88)
+            max_bend = 0.088 + 0.155 * (frac ** 0.88)
             clamped_yaw = clamp(rel_yaw, -max_bend, max_bend)
             final_back_yaw = wrap_angle(parent_back_yaw + clamped_yaw)
 
@@ -1502,11 +1521,13 @@ class BettaSimulation3D:
 
         self.ncurv[0] = self.ncurv[1] * 0.5
         self.max_curvature = max_curv
+        gx, gy, gz, _, _, _ = self.sample_spine(0.24)
+        self.gill_x, self.gill_y, self.gill_z = gx, gy, gz
 
     def _update_fins(self, dt: float) -> None:
         L = self.body_len
         t = self.sim_time
-        flare = 1.0 + 0.12 * clamp(self.max_curvature * 4.0, 0.0, 1.0)
+        flare = 1.0 + 0.13 * clamp(self.max_curvature * 4.0, 0.0, 1.0)
         flow_boost = 0.94 + 0.34 * clamp(self.speed / max(1.0, L * 0.18), 0.6, 1.5)
 
         # 1. Halfmoon Caudal Veil
@@ -1541,7 +1562,6 @@ class BettaSimulation3D:
                 "nx": lx, "ny": ly, "nz": lz,
                 "tx": -ux, "ty": -uy, "tz": -uz,
                 "len": L * halfmoon_arc * fine_ripple * (0.96 + 0.05 * flare),
-                "baseS": 0.52,
             })
         self.fin_caudal.update(caudal_anchors, dt, t, flow_boost)
 
@@ -1573,7 +1593,6 @@ class BettaSimulation3D:
                 "nx": lx, "ny": ly, "nz": lz,
                 "tx": -fx, "ty": -fy, "tz": -fz,
                 "len": L * (0.28 + 0.68 * arch) * flare,
-                "baseS": spine_t * 0.50,
             })
         self.fin_dorsal.update(dorsal_anchors, dt, t + 0.9, flow_boost)
 
@@ -1605,11 +1624,10 @@ class BettaSimulation3D:
                 "nx": lx, "ny": ly, "nz": lz,
                 "tx": -fx, "ty": -fy, "tz": -fz,
                 "len": L * (0.30 + 0.66 * arch) * flare,
-                "baseS": spine_t * 0.50,
             })
         self.fin_anal.update(anal_anchors, dt, t + 2.1, flow_boost)
 
-        # 4. Twin Pelvic Throat Ribbons
+        # 4 & 5. Twin Pelvic Throat Ribbons
         for fin, side in ((self.fin_pelvic_l, 1.0), (self.fin_pelvic_r, -1.0)):
             mv = fin.num_rays
             p_anchors: list[dict[str, float]] = []
@@ -1637,11 +1655,10 @@ class BettaSimulation3D:
                     "nx": lx, "ny": ly, "nz": lz,
                     "tx": -fx, "ty": -fy, "tz": -fz,
                     "len": L * (0.58 - 0.28 * (u ** 1.15)),
-                    "baseS": 0.18,
                 })
             fin.update(p_anchors, dt, t + (0.3 if side > 0 else 1.4), flow_boost)
 
-        # 5. Translucent Pectoral Wings
+        # 6 & 7. Translucent Pectoral Wings
         px, py, pz, p_yaw, p_pitch, _ = self.sample_spine(0.29)
         fx, fy, fz, ux, uy, uz, lx, ly, lz = self._spine_frame(p_yaw, p_pitch)
         _, h_dn, h_lat, _ = betta_body_profile(0.29, L)
@@ -1670,21 +1687,59 @@ class BettaSimulation3D:
                     "nx": ux, "ny": uy, "nz": uz,
                     "tx": lx * side, "ty": ly * side, "tz": lz * side,
                     "len": L * (0.36 - 0.10 * c * c),
-                    "baseS": 0.18,
                 })
             fin.update(pec_anchors, dt, t + (0.0 if side > 0 else 1.1), 0.92)
+
+    def _update_sparks(self, dt: float, beat_triggered: bool) -> None:
+        pal = PALETTES[self.colors.cur_idx]
+        spawn_rate = 18.0 + (26.0 if self.turning else 0.0)
+        self.spark_acc += dt * spawn_rate + (12.0 if beat_triggered else 0.0)
+        while self.spark_acc >= 1.0 and len(self.sparks) < 96:
+            self.spark_acc -= 1.0
+            fin = self.rng.choice((self.fin_caudal, self.fin_dorsal, self.fin_anal))
+            m = self.rng.randrange(fin.num_rays)
+            k = self.rng.randrange(max(1, fin.num_segs - 3), fin.num_segs)
+            col = pal["tip"] if self.rng.random() < 0.65 else pal["highlight"]  # type: ignore[index]
+            self.sparks.append(
+                SparkParticle(
+                    x=fin.px[m][k] + self.rng.uniform(-0.8, 0.8),
+                    y=fin.py[m][k] + self.rng.uniform(-0.8, 0.8),
+                    vx=self.rng.uniform(-1.6, 1.6),
+                    vy=self.rng.uniform(-1.4, 0.6),
+                    age=0.0,
+                    max_age=self.rng.uniform(0.9, 2.2),
+                    phase=self.rng.uniform(0.0, TAU),
+                    r=col[0],
+                    g=col[1],
+                    b=col[2],
+                    ch=self.rng.choice(SPARK_GLYPHS),
+                )
+            )
+
+        alive: list[SparkParticle] = []
+        for s in self.sparks:
+            s.age += dt
+            if s.age >= s.max_age:
+                continue
+            s.x += s.vx * dt
+            s.y += s.vy * dt
+            s.vx *= math.exp(-1.4 * dt)
+            s.vy *= math.exp(-1.2 * dt)
+            alive.append(s)
+        self.sparks = alive
 
     def step(self, dt: float) -> None:
         dt = min(dt, 0.05)
         self.sim_time += dt
         self._update_steering(dt)
         self._enforce_spine_constraints(dt)
-        self.colors.update(dt, self.sim_time, self.yaw_rate, self.max_curvature)
+        beat_hit = self.colors.update(dt)
         self._update_fins(dt)
+        self._update_sparks(dt, beat_hit)
 
 
 class AsciiRenderer:
-    """24bit True Color 指向性モノスペース文字レンダラー（ダブルバッファ＋RLE出力）。"""
+    """24-bit True Color directional monospace renderer with synchronized ANSI output."""
 
     CELL_ASPECT = 2.0
 
@@ -1724,16 +1779,16 @@ class AsciiRenderer:
 
     def _rasterize_fin_triangle(
         self,
-        x0: float, y0: float, z0: float, u0: float, v0: float, s0: float,
-        x1: float, y1: float, z1: float, u1: float, v1: float, s1: float,
-        x2: float, y2: float, z2: float, u2: float, v2: float, s2: float,
+        x0: float, y0: float, z0: float, u0: float, v0: float, d0: float,
+        x1: float, y1: float, z1: float, u1: float, v1: float, d1: float,
+        x2: float, y2: float, z2: float, u2: float, v2: float, d2: float,
         flow_dx: float, flow_dy: float,
         fin: FinRibbonMesh3D,
         tag_id: int,
         strip_i: int,
         seg_j: int,
         sim_time: float,
-        colors: LuminescentColorEngine,
+        colors: BeatColorWaveEngine,
     ) -> None:
         cols, rows = self.cols, self.rows
         min_x = max(0, int(min(x0, x1, x2)))
@@ -1770,7 +1825,7 @@ class AsciiRenderer:
         tip_glow = fin.tip_glow
         scallop_freq = fin.scallop_freq
         scallop_amp = fin.scallop_amp
-        cyan_start = fin.cyan_start
+        edge_start = fin.edge_start
         is_pec = fin.is_pectoral
         t_phase = sim_time * 2.6 + fin_id * 1.4
         cos_fn, sin_fn = math.cos, math.sin
@@ -1820,31 +1875,29 @@ class AsciiRenderer:
                                             same_local = True
 
                                 if not same_local or alpha > density[idx]:
-                                    s = w0 * s0 + w1 * s1 + w2 * s2
-                                    r, g, b = colors.sample_fin_rgb(v, ray_rib, pleat, rim_band, s, cyan_start)
-                                    cell_kind = 3 if rim_band > 0.24 else (2 if ray_rib > 0.45 else 1)
+                                    d_gill = w0 * d0 + w1 * d1 + w2 * d2
+                                    r, g, b, hot = colors.sample_fin_rgb(d_gill, v, ray_rib, pleat, rim_band, edge_start)
+                                    alpha_eff = min(1.0, alpha + hot * 0.28)
+                                    cell_kind = 3 if (rim_band > 0.24 or hot > 0.45) else (2 if ray_rib > 0.45 else 1)
                                     old_d = density[idx]
 
                                     if old_d <= 0.0 or prev_tag == -1 or same_local:
-                                        density[idx] = alpha
+                                        density[idx] = alpha_eff
                                         zbuf[idx] = z
                                         cr[idx] = r; cg[idx] = g; cb[idx] = b
                                         dir_x[idx] = flow_dx; dir_y[idx] = flow_dy
-                                        light[idx] = clamp(0.32 + 0.44 * ray_rib + 0.24 * pleat + 0.30 * rim_band, 0.0, 1.0)
+                                        light[idx] = clamp(0.32 + 0.44 * ray_rib + 0.24 * pleat + 0.30 * rim_band + 0.35 * hot, 0.0, 1.0)
                                         kind[idx] = cell_kind
                                         fin_tag[idx] = tag_id
                                         ch_override[idx] = 0
                                     elif prev_tag == -2:
-                                        vm = clamp(alpha * (0.58 if is_pec else 0.46), 0.0, 0.62)
+                                        vm = clamp(alpha_eff * (0.58 if is_pec else 0.46), 0.0, 0.62)
                                         cr[idx] = min(255.0, cr[idx] * (1.0 - vm * 0.50) + r * vm)
                                         cg[idx] = min(255.0, cg[idx] * (1.0 - vm * 0.50) + g * vm)
                                         cb[idx] = min(255.0, cb[idx] * (1.0 - vm * 0.50) + b * vm)
-                                        density[idx] = min(1.0, old_d + alpha * 0.14)
-                                        if is_pec and ray_rib > 0.58 and ch_override[idx] == 0:
-                                            dir_x[idx] = flow_dx; dir_y[idx] = flow_dy
-                                            kind[idx] = 2
+                                        density[idx] = min(1.0, old_d + alpha_eff * 0.14)
                                     else:
-                                        added = alpha * translucency
+                                        added = alpha_eff * translucency
                                         new_d = min(0.98, old_d + added * (1.0 - old_d * 0.40))
                                         fb = 1.22 if z > zbuf[idx] else 0.84
                                         w_new = (added * fb) / max(1e-4, old_d + added * fb)
@@ -1864,39 +1917,47 @@ class AsciiRenderer:
             w0_row += dw0_dy
             w1_row += dw1_dy
 
-    def _draw_fin(self, fin: FinRibbonMesh3D, sim_time: float, colors: LuminescentColorEngine) -> None:
+    def _draw_fin(self, fin: FinRibbonMesh3D, sim: BettaSimulation3D) -> None:
         m_cnt, k_cnt = fin.num_rays, fin.num_segs
         inv_m = 1.0 / max(1, m_cnt - 1)
         inv_k = 1.0 / max(1, k_cnt - 1)
         aspect = self.CELL_ASPECT
         inv_aspect = 1.0 / aspect
         base_tag = fin.fin_id * 10000
+        gx, gy, gz = sim.gill_x, sim.gill_y, sim.gill_z
+        inv_reach = 1.0 / max(1.0, sim.body_len * 1.85)
 
         for m in range(m_cnt - 1):
             u0, u1 = m * inv_m, (m + 1) * inv_m
-            rx0, ry0, rz0, rs0 = fin.px[m], fin.py[m], fin.pz[m], fin.ps[m]
-            rx1, ry1, rz1, rs1 = fin.px[m + 1], fin.py[m + 1], fin.pz[m + 1], fin.ps[m + 1]
+            rx0, ry0, rz0 = fin.px[m], fin.py[m], fin.pz[m]
+            rx1, ry1, rz1 = fin.px[m + 1], fin.py[m + 1], fin.pz[m + 1]
             for k in range(k_cnt - 1):
                 v0, v1 = k * inv_k, (k + 1) * inv_k
                 ax, ay, az = rx0[k] * aspect, ry0[k], rz0[k]
                 bx, by, bz = rx1[k] * aspect, ry1[k], rz1[k]
                 cx, cy, cz = rx1[k + 1] * aspect, ry1[k + 1], rz1[k + 1]
                 dx, dy, dz = rx0[k + 1] * aspect, ry0[k + 1], rz0[k + 1]
+
+                da = math.sqrt((rx0[k] - gx) ** 2 + (ry0[k] - gy) ** 2 + (rz0[k] - gz) ** 2) * inv_reach
+                db = math.sqrt((rx1[k] - gx) ** 2 + (ry1[k] - gy) ** 2 + (rz1[k] - gz) ** 2) * inv_reach
+                dc = math.sqrt((rx1[k + 1] - gx) ** 2 + (ry1[k + 1] - gy) ** 2 + (rz1[k + 1] - gz) ** 2) * inv_reach
+                dd = math.sqrt((rx0[k + 1] - gx) ** 2 + (ry0[k + 1] - gy) ** 2 + (rz0[k + 1] - gz) ** 2) * inv_reach
+
                 flow_dx = ((dx - ax) + (cx - bx)) * 0.5 * inv_aspect
                 flow_dy = ((dy - ay) + (cy - by)) * 0.5
                 tag = base_tag + m * 100 + k
 
                 self._rasterize_fin_triangle(
-                    ax, ay, az, u0, v0, rs0[k],
-                    bx, by, bz, u1, v0, rs1[k],
-                    cx, cy, cz, u1, v1, rs1[k + 1],
-                    flow_dx, flow_dy, fin, tag, m, k, sim_time, colors,
+                    ax, ay, az, u0, v0, da,
+                    bx, by, bz, u1, v0, db,
+                    cx, cy, cz, u1, v1, dc,
+                    flow_dx, flow_dy, fin, tag, m, k, sim.sim_time, sim.colors,
                 )
                 self._rasterize_fin_triangle(
-                    ax, ay, az, u0, v0, rs0[k],
-                    cx, cy, cz, u1, v1, rs1[k + 1],
-                    dx, dy, dz, u0, v1, rs0[k + 1],
-                    flow_dx, flow_dy, fin, tag, m, k, sim_time, colors,
+                    ax, ay, az, u0, v0, da,
+                    cx, cy, cz, u1, v1, dc,
+                    dx, dy, dz, u0, v1, dd,
+                    flow_dx, flow_dy, fin, tag, m, k, sim.sim_time, sim.colors,
                 )
 
     def _draw_body(self, sim: BettaSimulation3D) -> None:
@@ -1905,6 +1966,8 @@ class AsciiRenderer:
         n_sub = 34
         aspect = self.CELL_ASPECT
         inv_aspect = 1.0 / aspect
+        gx, gy, gz = sim.gill_x, sim.gill_y, sim.gill_z
+        inv_reach = 1.0 / max(1.0, L * 1.85)
 
         pts: list[tuple[float, float, float, float, float, float, float, float]] = []
         for i in range(n_sub):
@@ -1976,23 +2039,17 @@ class AsciiRenderer:
                                 0.0,
                                 1.0,
                             )
-                            gill_arc = 0.265 - 0.052 * d_vert * d_vert
-                            is_gill = 0.20 < t_body < 0.285 and -0.52 < d_vert < 0.66 and abs(t_body - gill_arc) < 0.011
-                            is_gsh = 0.21 < t_body < 0.305 and -0.48 < d_vert < 0.62 and abs(t_body - (gill_arc + 0.018)) < 0.012
                             shade = clamp(0.28 + 0.52 * ndotl + 0.36 * spec + 0.14 * scale_g, 0.10, 1.0)
-                            if is_gill:
-                                shade = clamp(shade + 0.26, 0.0, 1.0)
-                            if is_gsh:
-                                shade = clamp(shade * 0.52, 0.08, 1.0)
-                            body_d = clamp((0.54 + 0.46 * z_surf + 0.08 * scale_g) * edge_cov, 0.0, 1.0)
-                            r, g, b = colors.sample_body_rgb(t_body, d_vert, shade, rim, scale_g, t_body * 0.52)
+                            d_gill = math.sqrt((wx - gx) ** 2 + (wy - gy) ** 2 + (world_z - gz) ** 2) * inv_reach
+                            r, g, b, hot = colors.sample_body_rgb(d_gill, d_vert, shade, rim, scale_g)
+                            body_d = clamp((0.54 + 0.46 * z_surf + 0.08 * scale_g + 0.25 * hot) * edge_cov, 0.0, 1.0)
 
                             if edge_cov >= 0.96 or density[idx] <= 0.0:
                                 density[idx] = body_d
                                 zbuf[idx] = world_z
                                 cr[idx] = r; cg[idx] = g; cb[idx] = b
                                 dir_x[idx] = tan_x; dir_y[idx] = tan_y
-                                light[idx] = shade
+                                light[idx] = clamp(shade + hot * 0.35, 0.0, 1.0)
                                 kind[idx] = 4
                                 fin_tag[idx] = -2
                                 ch_override[idx] = 0
@@ -2007,7 +2064,7 @@ class AsciiRenderer:
                                 kind[idx] = 4
                                 fin_tag[idx] = -2
 
-        # 横向きプロファイルの瞳（手前側のみ描画）
+        # Viewer-facing sculptural profile eye
         ex0, ey0, ez0, e_yaw, e_pitch, _ = sim.sample_spine(0.13)
         _, _, _, ux, uy, uz, lx, ly, lz = sim._spine_frame(e_yaw, e_pitch)
         e_up, _, e_lat, e_lift = betta_body_profile(0.13, L)
@@ -2018,20 +2075,42 @@ class AsciiRenderer:
                 wx = ex0 + ux * (e_up * 0.22 - e_lift) + lx * (side * e_lat * 0.78)
                 wy = ey0 + uy * (e_up * 0.22 - e_lift) + ly * (side * e_lat * 0.78)
                 wz = ez0 + uz * (e_up * 0.22 - e_lift) + lz * (side * e_lat * 0.96)
-                gx, gy = int(round(wx * aspect)), int(round(wy))
-                if 1 <= gx < cols - 1 and 1 <= gy < rows - 1:
+                egx, egy = int(round(wx * aspect)), int(round(wy))
+                if 1 <= egx < cols - 1 and 1 <= egy < rows - 1:
                     for ox, oy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
-                        r_idx = (gy + oy) * cols + (gx + ox)
+                        r_idx = (egy + oy) * cols + (egx + ox)
                         cr[r_idx] *= 0.28; cg[r_idx] *= 0.28; cb[r_idx] *= 0.28
                         ch_override[r_idx] = ord(":")
                         kind[r_idx] = 5
-                    e_idx = gy * cols + gx
+                    e_idx = egy * cols + egx
                     ch_override[e_idx] = ord("@")
                     density[e_idx] = 1.0
                     zbuf[e_idx] = wz + 0.8
                     light[e_idx] = 1.0
                     kind[e_idx] = 5
-                    cr[e_idx] = 255.0; cg[e_idx] = 246.0; cb[e_idx] = 198.0
+                    cr[e_idx] = 255.0; cg[e_idx] = 248.0; cb[e_idx] = 220.0
+
+    def _draw_sparks(self, sim: BettaSimulation3D) -> None:
+        cols, rows = self.cols, self.rows
+        aspect = self.CELL_ASPECT
+        t = sim.sim_time
+        for s in sim.sparks:
+            cx = int(s.x * aspect)
+            cy = int(s.y)
+            if 0 <= cx < cols and 0 <= cy < rows:
+                idx = cy * cols + cx
+                if self.density[idx] > 0.10:
+                    continue
+                life = s.age / s.max_age
+                twinkle = 0.55 + 0.45 * math.sin(t * 9.0 + s.phase)
+                fade = math.sin(min(1.0, life * 4.5) * math.pi * 0.5) * (1.0 - smoothstep(0.55, 1.0, life)) * twinkle
+                if fade < 0.08:
+                    continue
+                self.ch_override[idx] = ord(s.ch)
+                self.density[idx] = 0.16 * fade
+                self.cr[idx] = s.r * fade
+                self.cg[idx] = s.g * fade
+                self.cb[idx] = s.b * fade
 
     def _choose_glyph(self, idx: int, x: int, y: int) -> str:
         ov = self.ch_override[idx]
@@ -2084,7 +2163,8 @@ class AsciiRenderer:
         self._clear()
         self._draw_body(sim)
         for fin in sim.all_fins:
-            self._draw_fin(fin, sim.sim_time, sim.colors)
+            self._draw_fin(fin, sim)
+        self._draw_sparks(sim)
 
         cols, rows = self.cols, self.rows
         density, cr, cg, cb, ch_override = self.density, self.cr, self.cg, self.cb, self.ch_override
@@ -2124,13 +2204,13 @@ class AsciiRenderer:
 
 
 def run_animation(
-    fps: float = 28.0,
+    fps: float = 30.0,
     bg_mode: str = "void",
-    palette_key: str = "amber-cobalt",
+    palette_key: str = "electric-magenta",
     seed: int | None = None,
     max_frames: int | None = None,
 ) -> None:
-    """フルスクリーン・ダブルバッファリングで発光ベタ ASCII アニメーションを実行する。"""
+    """Run the fullscreen double-buffered 24-bit True Color ASCII Betta animation."""
     bg_rgb = BG_PRESETS.get(bg_mode, BG_PRESETS["void"])
     palette_idx = next((i for i, p in enumerate(PALETTES) if p["key"] == palette_key), 0)
     frame_interval = 1.0 / max(1.0, fps)
@@ -2193,23 +2273,23 @@ def run_animation(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="漆黒空間に発光する横向きプロファイルのベタ（闘魚）ジェネレーティブ ASCII アート"
+        description="Real-time 3D luminescent ASCII Betta fish animation with 12 beat-synced palettes"
     )
-    parser.add_argument("--fps", type=float, default=28.0, help="目標フレームレート（デフォルト: 28）")
+    parser.add_argument("--fps", type=float, default=30.0, help="Target frame rate (default: 30)")
     parser.add_argument(
         "--bg",
         choices=tuple(BG_PRESETS.keys()),
         default="void",
-        help="背景色プリセット: void/black（漆黒・デフォルト）または abyss/navy（極暗い紺色）",
+        help="Background preset: void/black (pitch black, default) or abyss",
     )
     parser.add_argument(
         "--palette",
         choices=tuple(str(p["key"]) for p in PALETTES),
-        default="amber-cobalt",
-        help="発光カラーパレット（デフォルト: amber-cobalt）",
+        default="electric-magenta",
+        help="Starting color palette key (default: electric-magenta)",
     )
-    parser.add_argument("--ascii-only", action="store_true", help="互換オプション（常に厳密な7bit ASCII文字のみで描画）")
-    parser.add_argument("--seed", type=int, default=None, help="乱数シード（再現用・省略可）")
+    parser.add_argument("--ascii-only", action="store_true", help="Compatibility flag (pure 7-bit ASCII always enabled)")
+    parser.add_argument("--seed", type=int, default=None, help="Optional RNG seed for reproducible motion")
     return parser.parse_args(argv)
 
 
@@ -2228,68 +2308,91 @@ if __name__ == "__main__":
     "use strict";
 
     // =========================================================================
-    // Curated Luminescent Palettes
-    // Default: Warm Amber Gold & Metallic Bronze -> Deep Cobalt Blue -> Electric Cyan
+    // 12 Curated Beat-Synced Luminescent Color Palettes (Exact Sequence)
     // =========================================================================
     const TAU = Math.PI * 2;
+    const PERSPECTIVE_FOV = 115.0;
 
     const PALETTES = [
       {
-        name: "Amber × Cobalt",
-        swatch: "linear-gradient(90deg, #ffd25a 0%, #c85c14 38%, #154ae6 72%, #00eeff 100%)",
-        shadow:   [72, 26, 6],
-        bronze:   [206, 98, 18],
-        amber:    [255, 178, 36],
-        gold:     [255, 236, 146],
-        deepBlue: [14, 52, 188],
-        cobalt:   [22, 98, 255],
-        electric: [0, 224, 255],
-        ice:      [148, 252, 255],
+        name: "Electric Blue × Neon Magenta",
+        shadow: [8, 22, 74], primary: [20, 118, 255], highlight: [128, 214, 255],
+        mid: [128, 22, 198], secondary: [255, 28, 196], tip: [255, 168, 238],
       },
       {
-        name: "Solar Copper × Cyan",
-        swatch: "linear-gradient(90deg, #ffbe42 0%, #b84212 40%, #103cd4 74%, #2cf4ff 100%)",
-        shadow:   [64, 20, 6],
-        bronze:   [196, 74, 16],
-        amber:    [255, 150, 32],
-        gold:     [255, 226, 134],
-        deepBlue: [12, 44, 174],
-        cobalt:   [20, 86, 245],
-        electric: [22, 236, 255],
-        ice:      [176, 254, 255],
+        name: "Fiery Orange × Amber Gold",
+        shadow: [72, 18, 4], primary: [248, 92, 14], highlight: [255, 186, 62],
+        mid: [214, 114, 14], secondary: [255, 196, 36], tip: [255, 244, 166],
       },
       {
-        name: "Antique Gold × Sapphire",
-        swatch: "linear-gradient(90deg, #ffe27a 0%, #d48c18 40%, #1444c8 74%, #00d8ff 100%)",
-        shadow:   [58, 28, 6],
-        bronze:   [208, 126, 22],
-        amber:    [255, 204, 58],
-        gold:     [255, 246, 182],
-        deepBlue: [12, 40, 164],
-        cobalt:   [18, 84, 236],
-        electric: [0, 212, 255],
-        ice:      [134, 248, 255],
+        name: "Emerald Green × Lemon Yellow",
+        shadow: [6, 52, 26], primary: [16, 198, 108], highlight: [114, 252, 178],
+        mid: [78, 192, 42], secondary: [244, 242, 38], tip: [255, 255, 174],
       },
       {
-        name: "Cobalt × Molten Gold",
-        swatch: "linear-gradient(90deg, #00eaff 0%, #1a64f0 40%, #c86016 74%, #ffd45e 100%)",
-        shadow:   [12, 28, 82],
-        bronze:   [24, 96, 235],
-        amber:    [18, 210, 255],
-        gold:     [168, 250, 255],
-        deepBlue: [128, 46, 12],
-        cobalt:   [210, 102, 22],
-        electric: [255, 186, 42],
-        ice:      [255, 240, 168],
+        name: "Cobalt Blue × Metallic Bronze",
+        shadow: [10, 26, 86], primary: [24, 96, 248], highlight: [112, 184, 255],
+        mid: [148, 68, 22], secondary: [232, 146, 48], tip: [255, 224, 144],
+      },
+      {
+        name: "Deep Violet × Turquoise Cyan",
+        shadow: [36, 10, 78], primary: [124, 44, 242], highlight: [194, 138, 255],
+        mid: [28, 108, 196], secondary: [16, 232, 226], tip: [164, 255, 250],
+      },
+      {
+        name: "Crimson Red × Rose Pink",
+        shadow: [68, 8, 18], primary: [224, 22, 54], highlight: [255, 118, 132],
+        mid: [198, 36, 104], secondary: [255, 98, 178], tip: [255, 198, 228],
+      },
+      {
+        name: "Ice Blue × Pearl White",
+        shadow: [16, 48, 82], primary: [68, 178, 255], highlight: [182, 232, 255],
+        mid: [126, 198, 248], secondary: [232, 246, 255], tip: [255, 255, 255],
+      },
+      {
+        name: "Lime Green × Electric Cyan",
+        shadow: [18, 62, 10], primary: [112, 232, 28], highlight: [206, 255, 120],
+        mid: [18, 178, 168], secondary: [0, 236, 255], tip: [166, 254, 255],
+      },
+      {
+        name: "Sunset Coral × Purple",
+        shadow: [74, 20, 20], primary: [255, 106, 78], highlight: [255, 186, 152],
+        mid: [156, 42, 178], secondary: [174, 62, 255], tip: [228, 176, 255],
+      },
+      {
+        name: "Jade × Champagne Gold",
+        shadow: [8, 54, 42], primary: [22, 186, 142], highlight: [124, 242, 206],
+        mid: [156, 148, 68], secondary: [246, 212, 124], tip: [255, 246, 198],
+      },
+      {
+        name: "Indigo × Sakura Pink",
+        shadow: [18, 14, 76], primary: [72, 66, 232], highlight: [148, 148, 255],
+        mid: [186, 86, 188], secondary: [255, 156, 204], tip: [255, 224, 240],
+      },
+      {
+        name: "Platinum Silver × Ice Gold",
+        shadow: [44, 50, 62], primary: [168, 182, 204], highlight: [234, 242, 252],
+        mid: [184, 172, 134], secondary: [252, 226, 154], tip: [255, 250, 218],
       },
     ];
 
     const GLOW_MODES = [
-      { name: "HIGH", wide: 0.86, mid: 0.78, tight: 0.42, coreBoost: 1.12, crt: false },
-      { name: "CRT",  wide: 0.90, mid: 0.82, tight: 0.46, coreBoost: 1.14, crt: true  },
-      { name: "SOFT", wide: 0.46, mid: 0.42, tight: 0.22, coreBoost: 1.04, crt: false },
-      { name: "RAW",  wide: 0.00, mid: 0.00, tight: 0.00, coreBoost: 1.00, crt: false },
+      { name: "HIGH", wide: 0.78, tight: 0.72, coreBoost: 1.12, crt: false },
+      { name: "CRT",  wide: 0.84, tight: 0.78, coreBoost: 1.14, crt: true  },
+      { name: "SOFT", wide: 0.42, tight: 0.38, coreBoost: 1.04, crt: false },
+      { name: "RAW",  wide: 0.00, tight: 0.00, coreBoost: 1.00, crt: false },
     ];
+
+    // Fast ASCII character lookup table (avoids per-cell string allocations)
+    const ASCII_CHAR = new Array(128);
+    for (let i = 0; i < 128; i++) ASCII_CHAR[i] = String.fromCharCode(i);
+
+    const BODY_PEAK_CODES  = [64, 56, 36, 64, 35];          // @ 8 $ @ #
+    const BODY_LIT_CODES   = [56, 36, 35, 64, 56, 36];      // 8 $ # @ 8 $
+    const BODY_MID_CODES   = [35, 36, 56, 35, 37, 42];      // # $ 8 # % *
+    const BODY_SHADE_CODES = [35, 61, 43, 42, 59, 58];      // # = + * ; :
+    const SPARK_CODES      = [46, 42, 43, 58, 39];          // . * + : '
+    const DISSOLVE_DECAY   = [64, 35, 36, 42, 43, 59, 58, 46]; // @ # $ * + ; : .
 
     function clamp(v, lo, hi) {
       return v < lo ? lo : (v > hi ? hi : v);
@@ -2316,6 +2419,10 @@ if __name__ == "__main__":
       return out;
     }
 
+    function rgbCss(c) {
+      return `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
+    }
+
     // =========================================================================
     // Show Halfmoon Betta Profile Body Geometry (Side View)
     // =========================================================================
@@ -2340,7 +2447,7 @@ if __name__ == "__main__":
     }
 
     // =========================================================================
-    // 3D Flowing Silk Fin Ribbon Mesh
+    // 3D Fluid Silk Fin Ribbon Mesh
     // =========================================================================
     class FinRibbonMesh3D {
       constructor(cfg) {
@@ -2358,13 +2465,12 @@ if __name__ == "__main__":
         this.tipGlow = cfg.tipGlow;
         this.scallopFreq = cfg.scallopFreq || 22.0;
         this.scallopAmp = cfg.scallopAmp || 0.024;
-        this.cyanStart = cfg.cyanStart !== undefined ? cfg.cyanStart : 0.28;
+        this.edgeStart = cfg.edgeStart !== undefined ? cfg.edgeStart : 0.28;
         this.isPectoral = !!cfg.isPectoral;
 
         this.px = Array.from({ length: this.numRays }, () => new Float64Array(this.numSegs));
         this.py = Array.from({ length: this.numRays }, () => new Float64Array(this.numSegs));
         this.pz = Array.from({ length: this.numRays }, () => new Float64Array(this.numSegs));
-        this.ps = Array.from({ length: this.numRays }, () => new Float64Array(this.numSegs));
         this.initialized = false;
       }
 
@@ -2373,12 +2479,10 @@ if __name__ == "__main__":
         for (let m = 0; m < this.numRays; m++) {
           const a = anchors[m];
           const segLen = a.len / kMax;
-          const sReach = Math.min(1.0 - a.baseS, 0.48);
           let cx = a.x, cy = a.y, cz = a.z;
           this.px[m][0] = cx;
           this.py[m][0] = cy;
           this.pz[m][0] = cz;
-          this.ps[m][0] = a.baseS;
           for (let k = 1; k < this.numSegs; k++) {
             const frac = k / kMax;
             const bend = a.bend * frac;
@@ -2392,7 +2496,6 @@ if __name__ == "__main__":
             this.px[m][k] = cx;
             this.py[m][k] = cy;
             this.pz[m][k] = cz;
-            this.ps[m][k] = clamp(a.baseS + frac * sReach, 0.0, 1.0);
           }
         }
         this.initialized = true;
@@ -2412,23 +2515,14 @@ if __name__ == "__main__":
           const rx = this.px[m];
           const ry = this.py[m];
           const rz = this.pz[m];
-          const rs = this.ps[m];
-          rx[0] = a.x;
-          ry[0] = a.y;
-          rz[0] = a.z;
-          rs[0] = a.baseS;
+          rx[0] = a.x; ry[0] = a.y; rz[0] = a.z;
 
           const segLen = a.len * invK;
           const rayPhase = (m * invM) * 6.4 + this.finId * 1.9;
-          const sReach = Math.min(1.0 - a.baseS, 0.48);
 
           for (let k = 1; k < this.numSegs; k++) {
             const frac = k * invK;
-            rs[k] = clamp(a.baseS + frac * sReach, 0.0, 1.0);
-
-            const prevX = rx[k - 1];
-            const prevY = ry[k - 1];
-            const prevZ = rz[k - 1];
+            const prevX = rx[k - 1], prevY = ry[k - 1], prevZ = rz[k - 1];
 
             const bend = a.bend * frac;
             let rdx = a.dx + a.bx * bend;
@@ -2459,9 +2553,7 @@ if __name__ == "__main__":
             const cy = ry[k] + (ty - ry[k]) * blend;
             const cz = rz[k] + (tz - rz[k]) * blend;
 
-            const dx = cx - prevX;
-            const dy = cy - prevY;
-            const dz = cz - prevZ;
+            const dx = cx - prevX, dy = cy - prevY, dz = cz - prevZ;
             const dist = Math.hypot(dx, dy, dz);
             if (dist > 1e-6) {
               const sc = segLen / dist;
@@ -2469,9 +2561,7 @@ if __name__ == "__main__":
               ry[k] = prevY + dy * sc;
               rz[k] = prevZ + dz * sc;
             } else {
-              rx[k] = tx;
-              ry[k] = ty;
-              rz[k] = tz;
+              rx[k] = tx; ry[k] = ty; rz[k] = tz;
             }
           }
         }
@@ -2498,175 +2588,143 @@ if __name__ == "__main__":
     }
 
     // =========================================================================
-    // Multi-Stop Luminescent Color Engine
+    // Beat-Synced Gill-Origin Color Wave Engine (12 Palettes + White-Hot Front)
     // =========================================================================
-    class LuminescentColorEngine {
+    const WHITE_HOT = [255, 254, 250];
+    const SEED_BLUE = [56, 186, 255];
+
+    class BeatColorWaveEngine {
       constructor() {
-        this.paletteIdx = 0;
-        this.fromIdx = 0;
-        this.transT = 1.0;
-        this.transDuration = 1.05;
+        this.curIdx = 0;
+        this.prevIdx = 0;
+        this.beatInterval = 2.85;
+        this.beatTimer = 0.0;
+        this.beats = 1;
+        this.waveRadius = 2.2;
+        this.waveSpeed = 0.92;
+        this.waveWidth = 0.125;
 
-        this.cur = this._clonePalette(PALETTES[0]);
-        this.shimmerEnergy = 0.0;
-        this.waveDuration = 1.65;
-        this.history = [[0.0, 0.0]];
-        this.lutSize = 64;
-        this.shimmerLut = new Float32Array(this.lutSize + 1);
+        this._tmpA = [0, 0, 0];
+        this._tmpB = [0, 0, 0];
+        this._tmpC = [0, 0, 0];
+        this._tmpD = [0, 0, 0];
       }
 
-      _clonePalette(p) {
-        return {
-          shadow:   p.shadow.slice(),
-          bronze:   p.bronze.slice(),
-          amber:    p.amber.slice(),
-          gold:     p.gold.slice(),
-          deepBlue: p.deepBlue.slice(),
-          cobalt:   p.cobalt.slice(),
-          electric: p.electric.slice(),
-          ice:      p.ice.slice(),
-        };
+      triggerBeat() {
+        this.prevIdx = this.curIdx;
+        this.curIdx = (this.curIdx + 1) % PALETTES.length;
+        this.waveRadius = 0.0;
+        this.beatTimer = 0.0;
+        this.beats++;
       }
 
-      cyclePalette() {
-        this.fromIdx = this.paletteIdx;
-        this.paletteIdx = (this.paletteIdx + 1) % PALETTES.length;
-        this.transT = 0.0;
-        this.shimmerEnergy = Math.max(this.shimmerEnergy, 0.85);
-      }
-
-      pulseShimmer(amount = 0.95) {
-        this.shimmerEnergy = Math.max(this.shimmerEnergy, amount);
-      }
-
-      update(dt, simTime, yawRate, maxCurv) {
-        if (this.transT < 1.0) {
-          this.transT = Math.min(1.0, this.transT + dt / this.transDuration);
-          const e = this.transT * this.transT * (3.0 - 2.0 * this.transT);
-          const a = PALETTES[this.fromIdx];
-          const b = PALETTES[this.paletteIdx];
-          for (const key of ["shadow", "bronze", "amber", "gold", "deepBlue", "cobalt", "electric", "ice"]) {
-            mixRgb(a[key], b[key], e, this.cur[key]);
+      update(dt, allowAutoBeat) {
+        let hit = false;
+        if (allowAutoBeat) {
+          this.beatTimer += dt;
+          if (this.beatTimer >= this.beatInterval) {
+            this.beatTimer -= this.beatInterval;
+            this.prevIdx = this.curIdx;
+            this.curIdx = (this.curIdx + 1) % PALETTES.length;
+            this.waveRadius = 0.0;
+            this.beats++;
+            hit = true;
           }
         }
-
-        const bendInt = clamp((maxCurv - 0.04) * 4.2, 0.0, 1.0);
-        const turnInt = clamp((Math.abs(yawRate) - 0.35) * 0.85, 0.0, 1.0);
-        const target = Math.max(bendInt, turnInt);
-        const rate = target > this.shimmerEnergy ? 7.0 : 1.9;
-        this.shimmerEnergy = lerp(this.shimmerEnergy, target, Math.min(1.0, dt * rate));
-
-        this.history.push([simTime, this.shimmerEnergy]);
-        const cutoff = simTime - (this.waveDuration + 0.5);
-        while (this.history.length > 2 && this.history[1][0] < cutoff) {
-          this.history.shift();
+        if (this.waveRadius < 2.2) {
+          this.waveRadius += this.waveSpeed * dt;
         }
-
-        for (let i = 0; i <= this.lutSize; i++) {
-          const qt = simTime - (i / this.lutSize) * this.waveDuration;
-          this.shimmerLut[i] = this._sampleHistory(qt);
-        }
+        return hit;
       }
 
-      _sampleHistory(qt) {
-        const h = this.history;
-        if (qt <= h[0][0]) return h[0][1];
-        const last = h[h.length - 1];
-        if (qt >= last[0]) return last[1];
-        let lo = 0, hi = h.length - 1;
-        while (lo + 1 < hi) {
-          const mid = (lo + hi) >> 1;
-          if (h[mid][0] <= qt) lo = mid; else hi = mid;
-        }
-        const span = h[hi][0] - h[lo][0];
-        const frac = span > 1e-6 ? (qt - h[lo][0]) / span : 0.0;
-        return lerp(h[lo][1], h[hi][1], frac);
-      }
-
-      sampleShimmer(s) {
-        const idx = Math.floor(clamp(s, 0.0, 1.0) * this.lutSize);
-        return this.shimmerLut[idx];
-      }
-
-      sampleBodyRgb(tBody, dVert, light, rim, scaleGlint, sProp, out) {
-        const p = this.cur;
-        const waveShim = this.sampleShimmer(sProp);
-        const L = clamp(light + scaleGlint * 0.14 + waveShim * 0.12, 0.0, 1.0);
-
-        if (L < 0.30) {
-          mixRgb(p.shadow, p.bronze, L / 0.30, out);
-        } else if (L < 0.68) {
-          mixRgb(p.bronze, p.amber, (L - 0.30) / 0.38, out);
+      _evalBody(pal, dVert, light, rim, scaleGlint, out) {
+        const L = clamp(light + scaleGlint * 0.14, 0.0, 1.0);
+        if (L < 0.34) {
+          mixRgb(pal.shadow, pal.primary, L / 0.34, out);
+        } else if (L < 0.72) {
+          mixRgb(pal.primary, pal.highlight, (L - 0.34) / 0.38, out);
         } else {
-          mixRgb(p.amber, p.gold, (L - 0.68) / 0.32, out);
+          mixRgb(pal.highlight, pal.tip, (L - 0.72) / 0.28, out);
         }
-
-        const ventralRim = smoothstep(0.45, 0.98, dVert) * rim * smoothstep(0.32, 0.72, tBody);
-        const blueMix = clamp(ventralRim * 0.42 + waveShim * rim * 0.22, 0.0, 0.52);
-        if (blueMix > 0.01) {
-          const rimCol = [0, 0, 0];
-          mixRgb(p.cobalt, p.electric, clamp(rim * 0.70 + waveShim * 0.30, 0.0, 1.0), rimCol);
-          mixRgb(out, rimCol, blueMix, out);
+        const rimMix = clamp(rim * 0.42 + smoothstep(0.45, 1.0, dVert) * rim * 0.28, 0.0, 0.62);
+        if (rimMix > 0.01) {
+          mixRgb(out, pal.secondary, rimMix, out);
         }
         return out;
       }
 
-      sampleFinRgb(v, rayRib, pleat, rimBand, sProp, cyanStart, out) {
-        const p = this.cur;
-        const waveShim = this.sampleShimmer(sProp);
-        const rayReach = rayRib * 0.13;
-        const vAdj = v - rayReach;
-        const warmEnd = cyanStart + 0.16;
-
-        if (vAdj < cyanStart) {
-          const wL = clamp(0.30 + 0.48 * rayRib + 0.24 * pleat + 0.14 * waveShim, 0.0, 1.0);
-          if (wL < 0.44) {
-            mixRgb(p.bronze, p.amber, wL / 0.44, out);
-          } else {
-            mixRgb(p.amber, p.gold, (wL - 0.44) / 0.56, out);
-          }
-        } else if (vAdj < warmEnd) {
-          const t = smoothstep(cyanStart, warmEnd, vAdj);
-          const warmCol = [0, 0, 0];
-          mixRgb(p.bronze, p.amber, clamp(0.35 + 0.55 * rayRib, 0.0, 1.0), warmCol);
-          const coolCol = [0, 0, 0];
-          mixRgb(p.deepBlue, p.cobalt, clamp(0.40 + 0.45 * rayRib + 0.22 * pleat, 0.0, 1.0), coolCol);
-          mixRgb(warmCol, coolCol, t, out);
-          const midSuppress = Math.sin(t * Math.PI);
-          out[1] *= (1.0 - 0.26 * midSuppress);
+      _evalFin(pal, v, rayRib, pleat, rimBand, edgeStart, out) {
+        const vAdj = v - rayRib * 0.12;
+        const midEnd = edgeStart + 0.20;
+        if (vAdj < edgeStart) {
+          const wL = clamp(0.28 + 0.50 * rayRib + 0.22 * pleat, 0.0, 1.0);
+          mixRgb(pal.primary, pal.highlight, wL, out);
+        } else if (vAdj < midEnd) {
+          const t = smoothstep(edgeStart, midEnd, vAdj);
+          mixRgb(pal.primary, pal.highlight, clamp(0.35 + 0.50 * rayRib, 0.0, 1.0), this._tmpC);
+          mixRgb(pal.mid, pal.secondary, clamp(0.38 + 0.44 * rayRib + 0.22 * pleat, 0.0, 1.0), this._tmpD);
+          mixRgb(this._tmpC, this._tmpD, t, out);
         } else {
-          const edgeProg = smoothstep(warmEnd, 0.86, vAdj);
-          const cyanFactor = clamp(
-            edgeProg * 0.72 +
-            rimBand * 1.08 +
-            rayRib * edgeProg * 0.36 +
-            waveShim * 0.24,
-            0.0,
-            1.0
-          );
-          if (cyanFactor < 0.30) {
-            mixRgb(p.deepBlue, p.cobalt, cyanFactor / 0.30, out);
-          } else if (cyanFactor < 0.74) {
-            mixRgb(p.cobalt, p.electric, (cyanFactor - 0.30) / 0.44, out);
+          const edgeProg = smoothstep(midEnd, 0.88, vAdj);
+          const tipF = clamp(edgeProg * 0.72 + rimBand * 1.05 + rayRib * edgeProg * 0.32, 0.0, 1.0);
+          if (tipF < 0.32) {
+            mixRgb(pal.mid, pal.secondary, tipF / 0.32, out);
+          } else if (tipF < 0.76) {
+            mixRgb(pal.secondary, pal.tip, (tipF - 0.32) / 0.44, out);
           } else {
-            mixRgb(p.electric, p.ice, (cyanFactor - 0.74) / 0.26, out);
+            mixRgb(pal.tip, WHITE_HOT, (tipF - 0.76) / 0.24, out);
           }
         }
-
-        const lum = clamp(
-          0.56 + 0.36 * rayRib + 0.20 * pleat + 0.42 * rimBand + 0.16 * waveShim,
-          0.36,
-          1.26
-        );
+        const lum = clamp(0.56 + 0.36 * rayRib + 0.20 * pleat + 0.42 * rimBand, 0.36, 1.24);
         out[0] = clamp(out[0] * lum, 0, 255);
         out[1] = clamp(out[1] * lum, 0, 255);
         out[2] = clamp(out[2] * lum, 0, 255);
         return out;
       }
+
+      sampleBody(dGill, dVert, light, rim, scaleGlint, out) {
+        const palNew = PALETTES[this.curIdx];
+        if (this.waveRadius >= 1.65 || this.curIdx === this.prevIdx) {
+          this._evalBody(palNew, dVert, light, rim, scaleGlint, out);
+          return 0.0;
+        }
+        const palOld = PALETTES[this.prevIdx];
+        const tBlend = 1.0 - smoothstep(this.waveRadius - 0.05, this.waveRadius + 0.05, dGill);
+        this._evalBody(palOld, dVert, light, rim, scaleGlint, this._tmpA);
+        this._evalBody(palNew, dVert, light, rim, scaleGlint, this._tmpB);
+        mixRgb(this._tmpA, this._tmpB, tBlend, out);
+
+        const df = Math.abs(dGill - this.waveRadius);
+        const hot = df < this.waveWidth ? Math.pow(1.0 - df / this.waveWidth, 2.0) : 0.0;
+        if (hot > 0.01) {
+          mixRgb(out, WHITE_HOT, clamp(hot * 0.96, 0.0, 1.0), out);
+        }
+        return hot;
+      }
+
+      sampleFin(dGill, v, rayRib, pleat, rimBand, edgeStart, out) {
+        const palNew = PALETTES[this.curIdx];
+        if (this.waveRadius >= 1.65 || this.curIdx === this.prevIdx) {
+          this._evalFin(palNew, v, rayRib, pleat, rimBand, edgeStart, out);
+          return 0.0;
+        }
+        const palOld = PALETTES[this.prevIdx];
+        const tBlend = 1.0 - smoothstep(this.waveRadius - 0.055, this.waveRadius + 0.055, dGill);
+        this._evalFin(palOld, v, rayRib, pleat, rimBand, edgeStart, this._tmpA);
+        this._evalFin(palNew, v, rayRib, pleat, rimBand, edgeStart, this._tmpB);
+        mixRgb(this._tmpA, this._tmpB, tBlend, out);
+
+        const df = Math.abs(dGill - this.waveRadius);
+        const hot = df < this.waveWidth ? Math.pow(1.0 - df / this.waveWidth, 1.9) : 0.0;
+        if (hot > 0.01) {
+          mixRgb(out, WHITE_HOT, clamp(hot * 0.98, 0.0, 1.0), out);
+        }
+        return hot;
+      }
     }
 
     // =========================================================================
-    // 3D Profile Betta Simulation (Tuned for Top 2/3 Split-Screen Framing)
+    // 3D Betta Simulation with 7 Fins, Spark Glints, and Dissolve/Reform Loop
     // =========================================================================
     class BettaSimulation3D {
       constructor(worldW, worldH) {
@@ -2675,25 +2733,20 @@ if __name__ == "__main__":
         this.worldH = worldH;
         this.simTime = 0.0;
 
+        // Seamless loop transition schedule: SWIM -> DISSOLVE -> SEED -> REFORM
+        this.loopPhase = "SWIM";
+        this.loopTimer = 0.0;
+        this.swimDuration = 34.2;     // 12 beats of rich swimming
+        this.dissolveDuration = 2.8;
+        this.seedDuration = 1.4;
+        this.reformDuration = 2.2;
+        this.needDissolveCapture = false;
+        this.dissolveParticles = [];
+        this.reformRadius = 2.0;
+
         this.bodyLen = this._computeBodyLength(worldW, worldH);
         this.segLen = this.bodyLen / (this.NUM_NODES - 1);
 
-        this.yaw = 0.03;
-        this.yawRate = 0.0;
-        this.pitch = -0.03;
-        this.facingDir = 1.0;
-
-        this.speed = this.bodyLen * 0.16;
-        this.swimPhase = 0.0;
-        this.wanderA = Math.random() * TAU;
-        this.wanderB = Math.random() * TAU;
-        this.turnCooldown = 14.5;
-        this.turning = false;
-        this.turnSide = 1.0;
-        this.lure = null;
-
-        const headX = worldW * 0.50 + this.bodyLen * 0.50;
-        const headY = worldH * 0.52;
         this.nx = new Float64Array(this.NUM_NODES);
         this.ny = new Float64Array(this.NUM_NODES);
         this.nz = new Float64Array(this.NUM_NODES);
@@ -2701,73 +2754,98 @@ if __name__ == "__main__":
         this.npitch = new Float64Array(this.NUM_NODES);
         this.ncurv = new Float64Array(this.NUM_NODES);
 
-        for (let i = 0; i < this.NUM_NODES; i++) {
-          this.nx[i] = headX - i * this.segLen * Math.cos(this.yaw);
-          this.ny[i] = headY - i * this.segLen * Math.sin(this.pitch);
-          this.nz[i] = -i * this.segLen * Math.sin(this.yaw);
-          this.nyaw[i] = this.yaw;
-          this.npitch[i] = this.pitch;
-        }
-        this.maxCurvature = 0.0;
+        this.colors = new BeatColorWaveEngine();
+        this.sparks = [];
+        this.sparkAcc = 0.0;
 
-        this.colors = new LuminescentColorEngine();
-
+        // 7 articulated translucent fins in 3D space
         this.finCaudal = new FinRibbonMesh3D({
           finId: 0, numRays: 32, numSegs: 10,
-          rayDensity: 0.84, waveFreq: 4.8, waveSpeed: 3.1, waveAmpZ: 0.88, waveAmpY: 0.36,
+          rayDensity: 0.84, waveFreq: 4.8, waveSpeed: 3.1, waveAmpZ: 0.90, waveAmpY: 0.36,
           stiffness: 3.5, rayCountVisual: 17.0, translucency: 0.88, tipGlow: 0.78,
-          scallopFreq: 28.0, scallopAmp: 0.026, cyanStart: 0.28,
+          scallopFreq: 28.0, scallopAmp: 0.026, edgeStart: 0.28,
         });
         this.finDorsal = new FinRibbonMesh3D({
           finId: 1, numRays: 24, numSegs: 9,
-          rayDensity: 0.82, waveFreq: 4.6, waveSpeed: 3.3, waveAmpZ: 0.76, waveAmpY: 0.32,
+          rayDensity: 0.82, waveFreq: 4.6, waveSpeed: 3.3, waveAmpZ: 0.78, waveAmpY: 0.32,
           stiffness: 4.2, rayCountVisual: 12.0, translucency: 0.86, tipGlow: 0.74,
-          scallopFreq: 20.0, scallopAmp: 0.024, cyanStart: 0.28,
+          scallopFreq: 20.0, scallopAmp: 0.024, edgeStart: 0.28,
         });
         this.finAnal = new FinRibbonMesh3D({
           finId: 2, numRays: 24, numSegs: 9,
-          rayDensity: 0.82, waveFreq: 4.6, waveSpeed: 3.0, waveAmpZ: 0.78, waveAmpY: 0.32,
+          rayDensity: 0.82, waveFreq: 4.6, waveSpeed: 3.0, waveAmpZ: 0.80, waveAmpY: 0.32,
           stiffness: 4.1, rayCountVisual: 13.0, translucency: 0.86, tipGlow: 0.74,
-          scallopFreq: 22.0, scallopAmp: 0.024, cyanStart: 0.28,
+          scallopFreq: 22.0, scallopAmp: 0.024, edgeStart: 0.28,
         });
         this.finPelvicL = new FinRibbonMesh3D({
           finId: 3, numRays: 7, numSegs: 8,
           rayDensity: 0.78, waveFreq: 4.2, waveSpeed: 3.6, waveAmpZ: 0.52, waveAmpY: 0.30,
           stiffness: 4.8, rayCountVisual: 3.5, translucency: 0.82, tipGlow: 0.70,
-          scallopFreq: 8.0, scallopAmp: 0.018, cyanStart: 0.34,
+          scallopFreq: 8.0, scallopAmp: 0.018, edgeStart: 0.34,
         });
         this.finPelvicR = new FinRibbonMesh3D({
           finId: 4, numRays: 7, numSegs: 8,
           rayDensity: 0.78, waveFreq: 4.2, waveSpeed: 3.6, waveAmpZ: 0.52, waveAmpY: 0.30,
           stiffness: 4.8, rayCountVisual: 3.5, translucency: 0.82, tipGlow: 0.70,
-          scallopFreq: 8.0, scallopAmp: 0.018, cyanStart: 0.34,
+          scallopFreq: 8.0, scallopAmp: 0.018, edgeStart: 0.34,
         });
         this.finPecL = new FinRibbonMesh3D({
           finId: 5, numRays: 10, numSegs: 6,
           rayDensity: 0.58, waveFreq: 4.0, waveSpeed: 4.8, waveAmpZ: 0.42, waveAmpY: 0.22,
           stiffness: 8.2, rayCountVisual: 6.5, translucency: 0.68, tipGlow: 0.62,
-          scallopFreq: 12.0, scallopAmp: 0.022, cyanStart: 0.40, isPectoral: true,
+          scallopFreq: 12.0, scallopAmp: 0.022, edgeStart: 0.40, isPectoral: true,
         });
         this.finPecR = new FinRibbonMesh3D({
           finId: 6, numRays: 10, numSegs: 6,
           rayDensity: 0.58, waveFreq: 4.0, waveSpeed: 4.8, waveAmpZ: 0.42, waveAmpY: 0.22,
           stiffness: 8.2, rayCountVisual: 6.5, translucency: 0.68, tipGlow: 0.62,
-          scallopFreq: 12.0, scallopAmp: 0.022, cyanStart: 0.40, isPectoral: true,
+          scallopFreq: 12.0, scallopAmp: 0.022, edgeStart: 0.40, isPectoral: true,
         });
 
         this.allFins = [
           this.finCaudal, this.finDorsal, this.finAnal,
           this.finPelvicL, this.finPelvicR, this.finPecL, this.finPecR
         ];
+
+        this._resetFishPose(1.0);
+      }
+
+      _resetFishPose(dir = 1.0) {
+        this.facingDir = dir;
+        this.yaw = dir > 0 ? 0.04 : Math.PI - 0.04;
+        this.yawRate = 0.0;
+        this.pitch = -0.03;
+        this.speed = this.bodyLen * 0.17;
+        this.swimPhase = 0.0;
+        this.wanderA = Math.random() * TAU;
+        this.wanderB = Math.random() * TAU;
+        this.turnCooldown = 11.5;
+        this.turning = false;
+        this.turnSide = 1.0;
+        this.lure = null;
+
+        const headX = this.worldW * 0.50 + dir * this.bodyLen * 0.46;
+        const headY = this.worldH * 0.51;
+        for (let i = 0; i < this.NUM_NODES; i++) {
+          this.nx[i] = headX - i * this.segLen * Math.cos(this.yaw);
+          this.ny[i] = headY - i * this.segLen * Math.sin(this.pitch);
+          this.nz[i] = -i * this.segLen * Math.sin(this.yaw);
+          this.nyaw[i] = this.yaw;
+          this.npitch[i] = this.pitch;
+          this.ncurv[i] = 0.0;
+        }
+        this.maxCurvature = 0.0;
+        const [gx, gy, gz] = this.sampleSpine(0.24);
+        this.gillX = gx; this.gillY = gy; this.gillZ = gz;
+        for (const f of this.allFins) f.initialized = false;
         this._updateFins(0.016);
       }
 
       _computeBodyLength(worldW, worldH) {
-        // Portrait smartphones: emphasize horizontal presence so the glowing Halfmoon Betta commands the screen
         const isPortrait = worldH > worldW * 1.12;
         const byW = worldW * (isPortrait ? 0.375 : 0.31);
         const byH = worldH * (isPortrait ? 0.34 : 0.43);
-        return clamp(Math.min(byW, byH), 9.0, 50.0);
+        return clamp(Math.min(byW, byH), 10.0, 62.0);
       }
 
       resize(newW, newH) {
@@ -2783,23 +2861,34 @@ if __name__ == "__main__":
           this.nx[i] *= sx;
           this.ny[i] *= sy;
         }
-        this.nx[0] = clamp(this.nx[0], newW * 0.28, newW * 0.72);
-        this.ny[0] = clamp(this.ny[0], newH * 0.34, newH * 0.68);
+        this.nx[0] = clamp(this.nx[0], newW * 0.25, newW * 0.75);
+        this.ny[0] = clamp(this.ny[0], newH * 0.32, newH * 0.70);
         this._enforceSpineConstraints(0.0);
         for (const f of this.allFins) f.initialized = false;
         this._updateFins(0.016);
       }
 
       triggerManualTurn() {
+        if (this.loopPhase !== "SWIM") return;
         this.facingDir = -this.facingDir;
         this.turnSide = -this.turnSide;
         this.turning = true;
-        this.turnCooldown = 10.0;
+        this.turnCooldown = 9.5;
         this.lure = null;
-        this.colors.pulseShimmer(1.0);
+        this.colors.triggerBeat();
+        this._burstWaveSparks(20);
+      }
+
+      triggerManualLoop() {
+        if (this.loopPhase === "SWIM") {
+          this.loopPhase = "DISSOLVE";
+          this.loopTimer = 0.0;
+          this.needDissolveCapture = true;
+        }
       }
 
       setLure(wx, wy) {
+        if (this.loopPhase !== "SWIM") return;
         this.lure = { x: wx, y: wy, ttl: 4.5 };
         const dx = wx - this.nx[0];
         if ((dx < -this.bodyLen * 0.25 && this.facingDir > 0) ||
@@ -2807,7 +2896,6 @@ if __name__ == "__main__":
           this.facingDir = dx >= 0 ? 1.0 : -1.0;
           this.turnSide = Math.random() < 0.5 ? 1.0 : -1.0;
           this.turning = true;
-          this.colors.pulseShimmer(0.92);
         }
       }
 
@@ -2825,43 +2913,59 @@ if __name__ == "__main__":
         return [x, y, z, yaw, pitch, curv];
       }
 
+      _spineFrame(yaw, pitch) {
+        const cp = Math.cos(pitch), sp = Math.sin(pitch);
+        const cy = Math.cos(yaw),   sy = Math.sin(yaw);
+        const fx = cy * cp, fy = sp, fz = sy * cp;
+        const ux = -cy * sp, uy = -cp, uz = -sy * sp;
+        const lx = -sy, ly = 0.0, lz = cy;
+        return { fx, fy, fz, ux, uy, uz, lx, ly, lz };
+      }
+
+      projectPoint(wx, wy, wz, cellAspect) {
+        const cx = this.worldW * 0.5;
+        const cy = this.worldH * 0.5;
+        const persp = PERSPECTIVE_FOV / Math.max(22.0, PERSPECTIVE_FOV - wz);
+        return [
+          (cx + (wx - cx) * persp) * cellAspect,
+          cy + (wy - cy) * persp,
+          persp,
+        ];
+      }
+
       _updateSteering(dt) {
         const t = this.simTime;
-        const hx = this.nx[0];
-        const hy = this.ny[0];
+        const hx = this.nx[0], hy = this.ny[0];
         const isPortrait = this.worldH > this.worldW * 1.12;
 
         const rightTurnX = isPortrait
           ? Math.min(this.worldW * 0.80, this.worldW - this.bodyLen * 0.30)
-          : Math.min(this.worldW * 0.72, this.worldW - this.bodyLen * 0.55);
+          : Math.min(this.worldW * 0.74, this.worldW - this.bodyLen * 0.50);
         const leftTurnX = isPortrait
           ? Math.max(this.worldW * 0.20, this.bodyLen * 0.30)
-          : Math.max(this.worldW * 0.28, this.bodyLen * 0.55);
+          : Math.max(this.worldW * 0.26, this.bodyLen * 0.50);
 
         this.turnCooldown -= dt;
         if (!this.turning) {
           if (this.facingDir > 0 && hx > rightTurnX) {
             this.facingDir = -1.0;
-            this.turnSide = Math.random() < 0.65 ? 1.0 : -1.0;
+            this.turnSide = Math.random() < 0.62 ? 1.0 : -1.0;
             this.turning = true;
-            this.turnCooldown = 9.0;
-            this.colors.pulseShimmer(0.95);
+            this.turnCooldown = 8.5;
           } else if (this.facingDir < 0 && hx < leftTurnX) {
             this.facingDir = 1.0;
-            this.turnSide = Math.random() < 0.65 ? 1.0 : -1.0;
+            this.turnSide = Math.random() < 0.62 ? 1.0 : -1.0;
             this.turning = true;
-            this.turnCooldown = 9.0;
-            this.colors.pulseShimmer(0.95);
-          } else if (this.turnCooldown <= 0.0 && !this.lure && hx > this.worldW * 0.38 && hx < this.worldW * 0.62) {
+            this.turnCooldown = 8.5;
+          } else if (this.turnCooldown <= 0.0 && !this.lure && hx > this.worldW * 0.35 && hx < this.worldW * 0.65) {
             this.facingDir = -this.facingDir;
             this.turnSide = -this.turnSide;
             this.turning = true;
-            this.turnCooldown = 11.0 + Math.random() * 5.0;
-            this.colors.pulseShimmer(0.90);
+            this.turnCooldown = 10.5 + Math.random() * 4.5;
           }
         }
 
-        const microYaw = 0.05 * Math.sin(t * 0.48 + this.wanderA);
+        const microYaw = 0.08 * Math.sin(t * 0.52 + this.wanderA);
         const desiredYaw = (this.facingDir > 0 ? 0.0 : Math.PI) + microYaw;
         let yawDiff = wrapAngle(desiredYaw - this.yaw);
 
@@ -2872,34 +2976,33 @@ if __name__ == "__main__":
           this.turning = false;
         }
 
-        const maxYawRate = this.turning ? 1.45 : 0.62;
-        const targetYawRate = clamp(yawDiff * 1.42, -maxYawRate, maxYawRate);
+        const maxYawRate = this.turning ? 1.50 : 0.68;
+        const targetYawRate = clamp(yawDiff * 1.45, -maxYawRate, maxYawRate);
         this.yawRate = lerp(this.yawRate, targetYawRate, Math.min(1.0, dt * 3.4));
         this.yaw = wrapAngle(this.yaw + this.yawRate * dt);
 
-        // Keep vertical glide balanced safely between top glowing timer and bottom editor seam
-        let desiredY = this.worldH * (0.52 + 0.045 * Math.sin(t * 0.34 + this.wanderB) + 0.018 * Math.cos(t * 0.72 + this.wanderA));
+        let desiredY = this.worldH * (0.50 + 0.065 * Math.sin(t * 0.36 + this.wanderB) + 0.024 * Math.cos(t * 0.74 + this.wanderA));
         if (this.lure) {
           this.lure.ttl -= dt;
           const dist = Math.hypot(this.lure.x - hx, this.lure.y - hy);
           if (this.lure.ttl <= 0.0 || dist < this.bodyLen * 0.28) {
             this.lure = null;
           } else {
-            desiredY = clamp(this.lure.y, this.worldH * 0.34, this.worldH * 0.68);
+            desiredY = clamp(this.lure.y, this.worldH * 0.32, this.worldH * 0.68);
           }
         }
         const dy = desiredY - hy;
-        const targetPitch = clamp(dy * 0.05, -0.22, 0.22);
+        const targetPitch = clamp(dy * 0.052, -0.26, 0.26);
         this.pitch = lerp(this.pitch, targetPitch, Math.min(1.0, dt * 2.2));
 
-        const glidePulse = 1.0 + 0.13 * Math.sin(this.swimPhase);
-        const turnFactor = this.turning ? 0.72 : 1.0;
+        const glidePulse = 1.0 + 0.14 * Math.sin(this.swimPhase);
+        const turnFactor = this.turning ? 0.74 : 1.0;
         const portraitPace = isPortrait ? 0.68 : 1.0;
-        const baseSpeed = this.bodyLen * (this.lure ? 0.26 : 0.15 * portraitPace);
+        const baseSpeed = this.bodyLen * (this.lure ? 0.27 : 0.165 * portraitPace);
         const targetSpeed = baseSpeed * glidePulse * turnFactor;
         this.speed = lerp(this.speed, targetSpeed, Math.min(1.0, dt * 2.4));
 
-        this.swimPhase += dt * (2.2 + 0.65 * clamp(this.speed / Math.max(1.0, this.bodyLen * 0.18), 0.6, 1.5));
+        this.swimPhase += dt * (2.3 + 0.65 * clamp(this.speed / Math.max(1.0, this.bodyLen * 0.18), 0.6, 1.5));
 
         const cp = Math.cos(this.pitch);
         const fx = Math.cos(this.yaw) * cp;
@@ -2907,11 +3010,11 @@ if __name__ == "__main__":
         const fz = Math.sin(this.yaw) * cp;
 
         const idealHeadX = this.worldW * 0.50 + this.facingDir * this.bodyLen * 0.42;
-        const centerPullX = this.lure ? 0.0 : clamp((idealHeadX - hx) * 0.12, -this.bodyLen * 0.10, this.bodyLen * 0.10);
+        const centerPullX = this.lure ? 0.0 : clamp((idealHeadX - hx) * 0.10, -this.bodyLen * 0.09, this.bodyLen * 0.09);
 
-        this.nx[0] = clamp(this.nx[0] + (fx * this.speed + centerPullX) * dt, this.worldW * 0.20, this.worldW * 0.80);
-        this.ny[0] = clamp(this.ny[0] + fy * this.speed * dt, this.worldH * 0.32, this.worldH * 0.70);
-        this.nz[0] = lerp(this.nz[0] + fz * this.speed * dt, 0.0, Math.min(1.0, dt * 0.55));
+        this.nx[0] = clamp(this.nx[0] + (fx * this.speed + centerPullX) * dt, this.worldW * 0.18, this.worldW * 0.82);
+        this.ny[0] = clamp(this.ny[0] + fy * this.speed * dt, this.worldH * 0.28, this.worldH * 0.72);
+        this.nz[0] = lerp(this.nz[0] + fz * this.speed * dt, 0.0, Math.min(1.0, dt * 0.46));
 
         this.nyaw[0] = this.yaw;
         this.npitch[0] = this.pitch;
@@ -2920,7 +3023,7 @@ if __name__ == "__main__":
       _enforceSpineConstraints(dt) {
         const segLen = this.segLen;
         const n = this.NUM_NODES;
-        const waveAmp = 0.064;
+        const waveAmp = 0.072;
 
         let maxCurv = 0.0;
         for (let i = 1; i < n; i++) {
@@ -2932,8 +3035,8 @@ if __name__ == "__main__":
             const pYaw = this.nyaw[i - 1];
             const latX = -Math.sin(pYaw);
             const latZ =  Math.cos(pYaw);
-            const wavePush = Math.sin(this.swimPhase - i * 0.42) * waveAmp * Math.pow(frac, 1.32) * segLen * (dt * 24.0);
-            const vertPush = Math.sin(this.swimPhase * 0.50 - i * 0.34) * 0.014 * Math.pow(frac, 1.25) * segLen * (dt * 20.0);
+            const wavePush = Math.sin(this.swimPhase - i * 0.44) * waveAmp * Math.pow(frac, 1.30) * segLen * (dt * 24.0);
+            const vertPush = Math.sin(this.swimPhase * 0.52 - i * 0.34) * 0.018 * Math.pow(frac, 1.25) * segLen * (dt * 20.0);
             cx += latX * wavePush;
             cz += latZ * wavePush;
             cy += vertPush;
@@ -2945,14 +3048,14 @@ if __name__ == "__main__":
           const curBackYaw = horiz > 1e-6 ? Math.atan2(bz, bx) : parentBackYaw;
           const relYaw = wrapAngle(curBackYaw - parentBackYaw);
 
-          const maxYawBend = 0.082 + 0.145 * Math.pow(frac, 0.88);
+          const maxYawBend = 0.088 + 0.155 * Math.pow(frac, 0.88);
           const clampedYaw = clamp(relYaw, -maxYawBend, maxYawBend);
           const finalBackYaw = wrapAngle(parentBackYaw + clampedYaw);
 
           const curBackPitch = Math.atan2(by, Math.max(1e-6, horiz));
           const parentBackPitch = -this.npitch[i - 1];
           const relPitch = clamp(curBackPitch - parentBackPitch, -0.09, 0.09);
-          const finalBackPitch = clamp(parentBackPitch + relPitch, -0.44, 0.44);
+          const finalBackPitch = clamp(parentBackPitch + relPitch, -0.46, 0.46);
 
           const cp = Math.cos(finalBackPitch);
           this.nx[i] = px + Math.cos(finalBackYaw) * cp * segLen;
@@ -2967,24 +3070,18 @@ if __name__ == "__main__":
         }
         this.ncurv[0] = this.ncurv[1] * 0.5;
         this.maxCurvature = maxCurv;
-      }
 
-      _spineFrame(yaw, pitch) {
-        const cp = Math.cos(pitch), sp = Math.sin(pitch);
-        const cy = Math.cos(yaw),   sy = Math.sin(yaw);
-        const fx = cy * cp, fy = sp, fz = sy * cp;
-        const ux = -cy * sp, uy = -cp, uz = -sy * sp;
-        const lx = -sy, ly = 0.0, lz = cy;
-        return { fx, fy, fz, ux, uy, uz, lx, ly, lz };
+        const [gx, gy, gz] = this.sampleSpine(0.24);
+        this.gillX = gx; this.gillY = gy; this.gillZ = gz;
       }
 
       _updateFins(dt) {
         const L = this.bodyLen;
         const t = this.simTime;
-        const flare = 1.0 + 0.12 * clamp(this.maxCurvature * 4.0, 0.0, 1.0);
+        const flare = 1.0 + 0.13 * clamp(this.maxCurvature * 4.0, 0.0, 1.0);
         const flowBoost = 0.94 + 0.34 * clamp(this.speed / Math.max(1.0, L * 0.18), 0.6, 1.5);
 
-        // 1. Halfmoon Caudal Veil
+        // 1. Halfmoon Caudal Fin
         {
           const [tx, ty, tz, tYaw, tPitch, tCurv] = this.sampleSpine(0.985);
           const f = this._spineFrame(tYaw, tPitch);
@@ -2997,8 +3094,7 @@ if __name__ == "__main__":
             const u = m / (mC - 1);
             const c = (u - 0.5) * 2.0;
             const phi = c * fanHalf;
-            const cPhi = Math.cos(phi);
-            const sPhi = Math.sin(phi);
+            const cPhi = Math.cos(phi), sPhi = Math.sin(phi);
 
             let dx = -f.fx * cPhi - f.ux * sPhi + f.lx * (tCurv * 0.55);
             let dy = -f.fy * cPhi - f.uy * sPhi;
@@ -3006,25 +3102,20 @@ if __name__ == "__main__":
             const inv = 1.0 / Math.max(1e-6, Math.hypot(dx, dy, dz));
             dx *= inv; dy *= inv; dz *= inv;
 
-            const bx = -f.fx * 0.45 - f.ux * (c * 0.72 + 0.22);
-            const by = -f.fy * 0.45 - f.uy * (c * 0.72 + 0.22);
-            const bz = -f.fz * 0.45 - f.uz * (c * 0.72 + 0.22);
-
-            const ax = tx - f.ux * (sPhi * pedH * 0.78);
-            const ay = ty - f.uy * (sPhi * pedH * 0.78);
-            const az = tz - f.uz * (sPhi * pedH * 0.78);
-
-            const halfmoonArc = 1.18 - 0.14 * Math.pow(Math.abs(c), 1.9) + 0.04 * Math.sin((u - 0.15) * Math.PI * 2.0);
+            const halfmoonArc = 1.18 - 0.14 * Math.pow(Math.abs(c), 1.9) + 0.04 * Math.sin((u - 0.15) * TAU);
             const fineRipple = 1.0 + 0.022 * Math.sin(u * Math.PI * 11.0 + t * 0.45);
-            const len = L * halfmoonArc * fineRipple * (0.96 + 0.05 * flare);
-
             anchors.push({
-              x: ax, y: ay, z: az,
+              x: tx - f.ux * (sPhi * pedH * 0.78),
+              y: ty - f.uy * (sPhi * pedH * 0.78),
+              z: tz - f.uz * (sPhi * pedH * 0.78),
               dx, dy, dz,
-              bx, by, bz, bend: 0.22 + 0.14 * Math.abs(c),
+              bx: -f.fx * 0.45 - f.ux * (c * 0.72 + 0.22),
+              by: -f.fy * 0.45 - f.uy * (c * 0.72 + 0.22),
+              bz: -f.fz * 0.45 - f.uz * (c * 0.72 + 0.22),
+              bend: 0.22 + 0.14 * Math.abs(c),
               nx: f.lx, ny: f.ly, nz: f.lz,
               tx: -f.ux, ty: -f.uy, tz: -f.uz,
-              len, baseS: 0.52,
+              len: L * halfmoonArc * fineRipple * (0.96 + 0.05 * flare),
             });
           }
           this.finCaudal.update(anchors, dt, t, flowBoost);
@@ -3041,10 +3132,6 @@ if __name__ == "__main__":
             const f = this._spineFrame(sYaw, sPitch);
             const [hUp, , , snoutLift] = bettaBodyProfile(spineT, L);
 
-            const ax = sx + f.ux * (hUp * 0.86 - snoutLift);
-            const ay = sy + f.uy * (hUp * 0.86 - snoutLift);
-            const az = sz + f.uz * (hUp * 0.86 - snoutLift);
-
             const baseSweep = lerp(-0.08, 0.78, Math.pow(u, 0.85));
             let dx = f.ux * Math.cos(baseSweep) - f.fx * Math.sin(baseSweep) + f.lx * (-sCurv * 0.48);
             let dy = f.uy * Math.cos(baseSweep) - f.fy * Math.sin(baseSweep);
@@ -3052,26 +3139,25 @@ if __name__ == "__main__":
             const inv = 1.0 / Math.max(1e-6, Math.hypot(dx, dy, dz));
             dx *= inv; dy *= inv; dz *= inv;
 
-            const bx = -f.fx * 0.82 + f.ux * 0.48;
-            const by = -f.fy * 0.82 + f.uy * 0.48;
-            const bz = -f.fz * 0.82 + f.uz * 0.48;
-
             const arch = Math.pow(Math.sin((0.12 + 0.82 * u) * Math.PI), 0.52) * (0.84 + 0.34 * u);
-            const len = L * (0.28 + 0.68 * arch) * flare;
-
             anchors.push({
-              x: ax, y: ay, z: az,
+              x: sx + f.ux * (hUp * 0.86 - snoutLift),
+              y: sy + f.uy * (hUp * 0.86 - snoutLift),
+              z: sz + f.uz * (hUp * 0.86 - snoutLift),
               dx, dy, dz,
-              bx, by, bz, bend: lerp(0.34, 0.48, u),
+              bx: -f.fx * 0.82 + f.ux * 0.48,
+              by: -f.fy * 0.82 + f.uy * 0.48,
+              bz: -f.fz * 0.82 + f.uz * 0.48,
+              bend: lerp(0.34, 0.48, u),
               nx: f.lx, ny: f.ly, nz: f.lz,
               tx: -f.fx, ty: -f.fy, tz: -f.fz,
-              len, baseS: spineT * 0.50,
+              len: L * (0.28 + 0.68 * arch) * flare,
             });
           }
           this.finDorsal.update(anchors, dt, t + 0.9, flowBoost);
         }
 
-        // 3. Long Flowing Anal Fin Skirt
+        // 3. Flowing Anal Fin Skirt
         {
           const mA = this.finAnal.numRays;
           const anchors = [];
@@ -3082,10 +3168,6 @@ if __name__ == "__main__":
             const f = this._spineFrame(sYaw, sPitch);
             const [, hDown, , snoutLift] = bettaBodyProfile(spineT, L);
 
-            const ax = sx - f.ux * (hDown * 0.86 + snoutLift);
-            const ay = sy - f.uy * (hDown * 0.86 + snoutLift);
-            const az = sz - f.uz * (hDown * 0.86 + snoutLift);
-
             const baseSweep = lerp(-0.04, 0.74, Math.pow(u, 0.86));
             let dx = -f.ux * Math.cos(baseSweep) - f.fx * Math.sin(baseSweep) + f.lx * (sCurv * 0.46);
             let dy = -f.uy * Math.cos(baseSweep) - f.fy * Math.sin(baseSweep);
@@ -3093,26 +3175,25 @@ if __name__ == "__main__":
             const inv = 1.0 / Math.max(1e-6, Math.hypot(dx, dy, dz));
             dx *= inv; dy *= inv; dz *= inv;
 
-            const bx = -f.fx * 0.82 - f.ux * 0.48;
-            const by = -f.fy * 0.82 - f.uy * 0.48;
-            const bz = -f.fz * 0.82 - f.uz * 0.48;
-
             const arch = Math.pow(Math.sin((0.12 + 0.80 * u) * Math.PI), 0.50) * (0.78 + 0.42 * u);
-            const len = L * (0.30 + 0.66 * arch) * flare;
-
             anchors.push({
-              x: ax, y: ay, z: az,
+              x: sx - f.ux * (hDown * 0.86 + snoutLift),
+              y: sy - f.uy * (hDown * 0.86 + snoutLift),
+              z: sz - f.uz * (hDown * 0.86 + snoutLift),
               dx, dy, dz,
-              bx, by, bz, bend: lerp(0.32, 0.46, u),
+              bx: -f.fx * 0.82 - f.ux * 0.48,
+              by: -f.fy * 0.82 - f.uy * 0.48,
+              bz: -f.fz * 0.82 - f.uz * 0.48,
+              bend: lerp(0.32, 0.46, u),
               nx: f.lx, ny: f.ly, nz: f.lz,
               tx: -f.fx, ty: -f.fy, tz: -f.fz,
-              len, baseS: spineT * 0.50,
+              len: L * (0.30 + 0.66 * arch) * flare,
             });
           }
           this.finAnal.update(anchors, dt, t + 2.1, flowBoost);
         }
 
-        // 4. Twin Pelvic Throat Ribbons
+        // 4 & 5. Twin Pelvic Throat Ribbons
         for (const [fin, side] of [[this.finPelvicL, 1.0], [this.finPelvicR, -1.0]]) {
           const mV = fin.numRays;
           const anchors = [];
@@ -3123,10 +3204,6 @@ if __name__ == "__main__":
             const f = this._spineFrame(sYaw, sPitch);
             const [, hDown, hLat, snoutLift] = bettaBodyProfile(spineT, L);
 
-            const ax = sx - f.ux * (hDown * 0.88 + snoutLift) + f.lx * (side * hLat * 0.34);
-            const ay = sy - f.uy * (hDown * 0.88 + snoutLift) + f.ly * (side * hLat * 0.34);
-            const az = sz - f.uz * (hDown * 0.88 + snoutLift) + f.lz * (side * hLat * 0.34);
-
             const sweep = lerp(0.22, 0.54, u) + 0.08 * Math.sin(this.swimPhase * 0.85 + side);
             let dx = -f.ux * Math.cos(sweep) - f.fx * Math.sin(sweep) + f.lx * (side * 0.14);
             let dy = -f.uy * Math.cos(sweep) - f.fy * Math.sin(sweep);
@@ -3134,24 +3211,24 @@ if __name__ == "__main__":
             const inv = 1.0 / Math.max(1e-6, Math.hypot(dx, dy, dz));
             dx *= inv; dy *= inv; dz *= inv;
 
-            const bx = -f.fx * 0.88 - f.ux * 0.32;
-            const by = -f.fy * 0.88 - f.uy * 0.32;
-            const bz = -f.fz * 0.88 - f.uz * 0.32;
-
-            const len = L * (0.58 - 0.28 * Math.pow(u, 1.15));
             anchors.push({
-              x: ax, y: ay, z: az,
+              x: sx - f.ux * (hDown * 0.88 + snoutLift) + f.lx * (side * hLat * 0.34),
+              y: sy - f.uy * (hDown * 0.88 + snoutLift) + f.ly * (side * hLat * 0.34),
+              z: sz - f.uz * (hDown * 0.88 + snoutLift) + f.lz * (side * hLat * 0.34),
               dx, dy, dz,
-              bx, by, bz, bend: 0.72,
+              bx: -f.fx * 0.88 - f.ux * 0.32,
+              by: -f.fy * 0.88 - f.uy * 0.32,
+              bz: -f.fz * 0.88 - f.uz * 0.32,
+              bend: 0.72,
               nx: f.lx, ny: f.ly, nz: f.lz,
               tx: -f.fx, ty: -f.fy, tz: -f.fz,
-              len, baseS: 0.18,
+              len: L * (0.58 - 0.28 * Math.pow(u, 1.15)),
             });
           }
           fin.update(anchors, dt, t + (side > 0 ? 0.3 : 1.4), flowBoost);
         }
 
-        // 5. Delicate Translucent Pectoral Wings
+        // 6 & 7. Translucent Pectoral Wings
         {
           const [px, py, pz, pYaw, pPitch] = this.sampleSpine(0.29);
           const f = this._spineFrame(pYaw, pPitch);
@@ -3175,14 +3252,13 @@ if __name__ == "__main__":
               const inv = 1.0 / Math.max(1e-6, Math.hypot(dx, dy, dz));
               dx *= inv; dy *= inv; dz *= inv;
 
-              const len = L * (0.36 - 0.10 * c * c);
               anchors.push({
                 x: baseX, y: baseY, z: baseZ,
                 dx, dy, dz,
                 bx: -f.fx, by: -f.fy, bz: -f.fz, bend: 0.25,
                 nx: f.ux, ny: f.uy, nz: f.uz,
                 tx: f.lx * side, ty: f.ly * side, tz: f.lz * side,
-                len, baseS: 0.18,
+                len: L * (0.36 - 0.10 * c * c),
               });
             }
             fin.update(anchors, dt, t + (side > 0 ? 0.0 : 1.1), 0.92);
@@ -3190,31 +3266,187 @@ if __name__ == "__main__":
         }
       }
 
+      _burstWaveSparks(count) {
+        const pal = PALETTES[this.colors.curIdx];
+        for (let i = 0; i < count && this.sparks.length < 150; i++) {
+          const ang = Math.random() * TAU;
+          const spd = 2.0 + Math.random() * 5.2;
+          const col = i % 3 === 0 ? WHITE_HOT : (i % 2 === 0 ? pal.tip : pal.highlight);
+          this.sparks.push({
+            x: this.gillX + (Math.random() - 0.5) * this.bodyLen * 0.45,
+            y: this.gillY + (Math.random() - 0.5) * this.bodyLen * 0.40,
+            z: this.gillZ + (Math.random() - 0.5) * 4.0,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd * 0.8,
+            age: 0.0,
+            maxAge: 0.85 + Math.random() * 1.45,
+            phase: Math.random() * TAU,
+            r: col[0], g: col[1], b: col[2],
+            code: SPARK_CODES[(Math.random() * SPARK_CODES.length) | 0],
+          });
+        }
+      }
+
+      _updateSparks(dt, beatHit) {
+        const pal = PALETTES[this.colors.curIdx];
+        if (beatHit) this._burstWaveSparks(18);
+
+        if (this.loopPhase === "SWIM" || this.loopPhase === "REFORM") {
+          const rate = 26.0 + (this.turning ? 22.0 : 0.0) + (this.colors.waveRadius < 1.3 ? 28.0 : 0.0);
+          this.sparkAcc += dt * rate;
+          while (this.sparkAcc >= 1.0 && this.sparks.length < 140) {
+            this.sparkAcc -= 1.0;
+            const fins = [this.finCaudal, this.finDorsal, this.finAnal, this.finPelvicL, this.finPecL];
+            const fin = fins[(Math.random() * fins.length) | 0];
+            const m = (Math.random() * fin.numRays) | 0;
+            const k = Math.max(1, fin.numSegs - 3 + ((Math.random() * 3) | 0));
+            const kClamped = Math.min(fin.numSegs - 1, k);
+            const isHot = this.colors.waveRadius < 1.25 && Math.random() < 0.35;
+            const col = isHot ? WHITE_HOT : (Math.random() < 0.58 ? pal.tip : pal.highlight);
+
+            this.sparks.push({
+              x: fin.px[m][kClamped] + (Math.random() - 0.5) * 1.6,
+              y: fin.py[m][kClamped] + (Math.random() - 0.5) * 1.4,
+              z: fin.pz[m][kClamped],
+              vx: -Math.cos(this.yaw) * (1.2 + Math.random() * 2.2) + (Math.random() - 0.5) * 1.8,
+              vy: (Math.random() - 0.58) * 2.0,
+              age: 0.0,
+              maxAge: 0.9 + Math.random() * 1.9,
+              phase: Math.random() * TAU,
+              r: col[0], g: col[1], b: col[2],
+              code: SPARK_CODES[(Math.random() * SPARK_CODES.length) | 0],
+            });
+          }
+        } else if (this.loopPhase === "SEED") {
+          // Gentle blue light glints spiraling inward toward the seed point
+          this.sparkAcc += dt * 32.0;
+          const cx = this.worldW * 0.5, cy = this.worldH * 0.5;
+          while (this.sparkAcc >= 1.0 && this.sparks.length < 90) {
+            this.sparkAcc -= 1.0;
+            const ang = Math.random() * TAU;
+            const dist = 5.0 + Math.random() * (this.bodyLen * 0.72);
+            const sx = cx + Math.cos(ang) * dist;
+            const sy = cy + Math.sin(ang) * dist * 0.72;
+            const pull = 3.2 + Math.random() * 3.0;
+            this.sparks.push({
+              x: sx, y: sy, z: 0.0,
+              vx: -Math.cos(ang) * pull - Math.sin(ang) * 1.6,
+              vy: -Math.sin(ang) * pull * 0.72 + Math.cos(ang) * 1.2,
+              age: 0.0,
+              maxAge: 0.65 + Math.random() * 0.65,
+              phase: Math.random() * TAU,
+              r: 68 + Math.random() * 90,
+              g: 185 + Math.random() * 70,
+              b: 255,
+              code: SPARK_CODES[(Math.random() * SPARK_CODES.length) | 0],
+            });
+          }
+        }
+
+        const next = [];
+        for (let i = 0; i < this.sparks.length; i++) {
+          const s = this.sparks[i];
+          s.age += dt;
+          if (s.age >= s.maxAge) continue;
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.vx *= Math.exp(-1.25 * dt);
+          s.vy *= Math.exp(-1.15 * dt);
+          next.push(s);
+        }
+        this.sparks = next;
+      }
+
+      _updateDissolveParticles(dt) {
+        if (this.dissolveParticles.length === 0) return;
+        const cx = this.worldW * 0.5;
+        const cy = this.worldH * 0.5;
+        const next = [];
+        for (let i = 0; i < this.dissolveParticles.length; i++) {
+          const p = this.dissolveParticles[i];
+          p.age += dt;
+          if (p.age >= p.maxAge) continue;
+          // Gentle swirling vortex turbulence as the Betta disperses into glowing dust
+          const dx = p.x - cx, dy = p.y - cy;
+          const swirl = p.swirl * dt;
+          p.vx += (-dy * 0.045 * swirl) + Math.sin(this.simTime * 2.4 + p.phase) * 1.6 * dt;
+          p.vy += ( dx * 0.045 * swirl) + Math.cos(this.simTime * 2.1 + p.phase) * 1.4 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= Math.exp(-0.65 * dt);
+          p.vy *= Math.exp(-0.65 * dt);
+          next.push(p);
+        }
+        this.dissolveParticles = next;
+      }
+
       step(dt) {
         dt = Math.min(dt, 0.05);
         this.simTime += dt;
-        this._updateSteering(dt);
-        this._enforceSpineConstraints(dt);
-        this.colors.update(dt, this.simTime, this.yawRate, this.maxCurvature);
-        this._updateFins(dt);
+        this.loopTimer += dt;
+
+        // Loop state machine: SWIM -> DISSOLVE -> SEED -> REFORM -> SWIM
+        if (this.loopPhase === "SWIM") {
+          this._updateSteering(dt);
+          this._enforceSpineConstraints(dt);
+          const beatHit = this.colors.update(dt, true);
+          this._updateFins(dt);
+          this._updateSparks(dt, beatHit);
+          if (this.loopTimer >= this.swimDuration) {
+            this.loopPhase = "DISSOLVE";
+            this.loopTimer = 0.0;
+            this.needDissolveCapture = true;
+          }
+        } else if (this.loopPhase === "DISSOLVE") {
+          this._updateDissolveParticles(dt);
+          this._updateSparks(dt, false);
+          if (this.loopTimer >= this.dissolveDuration) {
+            this.loopPhase = "SEED";
+            this.loopTimer = 0.0;
+            this.dissolveParticles = [];
+            this._resetFishPose(this.facingDir > 0 ? -1.0 : 1.0);
+            for (let i = 0; i < 40; i++) {
+              this._updateSteering(1.0 / 30.0);
+              this._enforceSpineConstraints(1.0 / 30.0);
+              this._updateFins(1.0 / 30.0);
+            }
+          }
+        } else if (this.loopPhase === "SEED") {
+          this._updateSparks(dt, false);
+          if (this.loopTimer >= this.seedDuration) {
+            this.loopPhase = "REFORM";
+            this.loopTimer = 0.0;
+            this.reformRadius = 0.0;
+            this.colors.triggerBeat();
+            this._burstWaveSparks(24);
+          }
+        } else if (this.loopPhase === "REFORM") {
+          this._updateSteering(dt);
+          this._enforceSpineConstraints(dt);
+          this.colors.update(dt, false);
+          this._updateFins(dt);
+          this._updateSparks(dt, false);
+          const prog = clamp(this.loopTimer / this.reformDuration, 0.0, 1.0);
+          this.reformRadius = smoothstep(0.0, 1.0, prog) * 1.45;
+          if (this.loopTimer >= this.reformDuration) {
+            this.loopPhase = "SWIM";
+            this.loopTimer = 0.0;
+            this.reformRadius = 2.0;
+          }
+        }
       }
     }
 
     // =========================================================================
-    // Directional 3D Typography & 3-Layer Phosphor Bloom Renderer
+    // High-Resolution 3D ASCII Renderer + Fast 2-Pass Phosphor Bloom
     // =========================================================================
-    const BODY_PEAK_GLYPHS  = ["@", "8", "$", "@", "#"];
-    const BODY_LIT_GLYPHS   = ["8", "$", "#", "@", "8", "$"];
-    const BODY_MID_GLYPHS   = ["#", "$", "8", "#", "%", "&"];
-    const BODY_SHADE_GLYPHS = ["#", "=", "+", ";", ":", "*"];
-
-    function pickDirectionalGlyph(dx, dy, dense) {
+    function pickDirectionalCode(dx, dy, dense) {
       const adx = Math.abs(dx);
       const ady = Math.abs(dy);
-      if (adx + ady < 1e-5) return dense ? "#" : ":";
-      if (ady < adx * 0.26) return dense ? "=" : "-";
-      if (adx < ady * 0.26) return dense ? "|" : ":";
-      return (dx * dy < 0.0) ? "/" : "\\";
+      if (adx + ady < 1e-5) return dense ? 35 : 58; // # :
+      if (ady < adx * 0.26) return dense ? 61 : 45; // = -
+      if (adx < ady * 0.26) return dense ? 124 : 58; // | :
+      return (dx * dy < 0.0) ? 47 : 92; // / or \
     }
 
     class GlowingAsciiRenderer {
@@ -3223,12 +3455,11 @@ if __name__ == "__main__":
         this.glyphCtx = this.glyphCanvas.getContext("2d");
         this.bloomTight = document.createElement("canvas");
         this.bloomTightCtx = this.bloomTight.getContext("2d");
-        this.bloomMid = document.createElement("canvas");
-        this.bloomMidCtx = this.bloomMid.getContext("2d");
         this.bloomWide = document.createElement("canvas");
         this.bloomWideCtx = this.bloomWide.getContext("2d");
         this.supportsFilter = typeof this.bloomWideCtx.filter === "string";
-        this.activeGlyphs = 0;
+        this.activeLetters = 0;
+        this.rgbCache = new Map();
         this.resize(cols, rows);
       }
 
@@ -3246,7 +3477,7 @@ if __name__ == "__main__":
         this.light = new Float32Array(this.size);
         this.kind = new Uint8Array(this.size);
         this.finTag = new Int32Array(this.size);
-        this.chOverride = new Array(this.size);
+        this.chCode = new Uint8Array(this.size);
       }
 
       syncCanvasBuffers(vw, vh, dpr) {
@@ -3256,20 +3487,14 @@ if __name__ == "__main__":
           this.glyphCanvas.width = gw;
           this.glyphCanvas.height = gh;
         }
-        const tw = Math.max(64, Math.floor(vw * 0.55));
-        const th = Math.max(64, Math.floor(vh * 0.55));
+        const tw = Math.max(64, Math.min(540, Math.floor(vw * 0.42)));
+        const th = Math.max(48, Math.min(360, Math.floor(vh * 0.42)));
         if (this.bloomTight.width !== tw || this.bloomTight.height !== th) {
           this.bloomTight.width = tw;
           this.bloomTight.height = th;
         }
-        const mw = Math.max(64, Math.floor(vw * 0.35));
-        const mh = Math.max(64, Math.floor(vh * 0.35));
-        if (this.bloomMid.width !== mw || this.bloomMid.height !== mh) {
-          this.bloomMid.width = mw;
-          this.bloomMid.height = mh;
-        }
-        const ww = Math.max(48, Math.floor(vw * 0.20));
-        const wh = Math.max(48, Math.floor(vh * 0.20));
+        const ww = Math.max(48, Math.min(260, Math.floor(vw * 0.18)));
+        const wh = Math.max(36, Math.min(180, Math.floor(vh * 0.18)));
         if (this.bloomWide.width !== ww || this.bloomWide.height !== wh) {
           this.bloomWide.width = ww;
           this.bloomWide.height = wh;
@@ -3279,23 +3504,28 @@ if __name__ == "__main__":
       _clear() {
         this.density.fill(0);
         this.zbuf.fill(-1e9);
-        this.cr.fill(0);
-        this.cg.fill(0);
-        this.cb.fill(0);
-        this.dirX.fill(0);
-        this.dirY.fill(0);
-        this.light.fill(0);
         this.kind.fill(0);
         this.finTag.fill(-1);
-        this.chOverride.fill(null);
+        this.chCode.fill(0);
+        this.minDrawX = this.cols;
+        this.maxDrawX = -1;
+        this.minDrawY = this.rows;
+        this.maxDrawY = -1;
+      }
+
+      _expandBounds(minX, maxX, minY, maxY) {
+        if (minX < this.minDrawX) this.minDrawX = minX;
+        if (maxX > this.maxDrawX) this.maxDrawX = maxX;
+        if (minY < this.minDrawY) this.minDrawY = minY;
+        if (maxY > this.maxDrawY) this.maxDrawY = maxY;
       }
 
       _rasterizeFinTriangle(
-        x0, y0, z0, u0, v0, s0,
-        x1, y1, z1, u1, v1, s1,
-        x2, y2, z2, u2, v2, s2,
+        x0, y0, z0, u0, v0, d0,
+        x1, y1, z1, u1, v1, d1,
+        x2, y2, z2, u2, v2, d2,
         flowDx, flowDy,
-        fin, tagId, stripI, segJ, simTime, colors, rgbTmp
+        fin, tagId, stripI, segJ, sim, rgbTmp
       ) {
         const cols = this.cols, rows = this.rows;
         let minX = Math.floor(Math.min(x0, x1, x2));
@@ -3323,7 +3553,9 @@ if __name__ == "__main__":
         let w0Row = ((y1 - y2) * (pxStart - x2) + (x2 - x1) * (pyStart - y2)) * invDenom;
         let w1Row = ((y2 - y0) * (pxStart - x2) + (x0 - x2) * (pyStart - y2)) * invDenom;
 
-        const { density, zbuf, cr, cg, cb, dirX, dirY, light, kind, finTag, chOverride } = this;
+        this._expandBounds(minX, maxX, minY, maxY);
+
+        const { density, zbuf, cr, cg, cb, dirX, dirY, light, kind, finTag, chCode } = this;
         const finId = fin.finId;
         const rayFreq = fin.rayCountVisual * TAU;
         const baseDens = fin.rayDensity;
@@ -3331,9 +3563,12 @@ if __name__ == "__main__":
         const tipGlow = fin.tipGlow;
         const scallopFreq = fin.scallopFreq;
         const scallopAmp = fin.scallopAmp;
-        const cyanStart = fin.cyanStart;
+        const edgeStart = fin.edgeStart;
         const isPec = fin.isPectoral;
-        const tPhase = simTime * 2.6 + finId * 1.4;
+        const tPhase = sim.simTime * 2.6 + finId * 1.4;
+        const colors = sim.colors;
+        const reforming = sim.loopPhase === "REFORM";
+        const reformRad = sim.reformRadius;
 
         for (let y = minY; y <= maxY; y++) {
           let w0 = w0Row, w1 = w1Row;
@@ -3341,6 +3576,10 @@ if __name__ == "__main__":
           for (let x = minX; x <= maxX; x++) {
             const w2 = 1.0 - w0 - w1;
             if (w0 >= -0.002 && w1 >= -0.002 && w2 >= -0.002) {
+              const dGill = w0 * d0 + w1 * d1 + w2 * d2;
+              if (reforming && dGill > reformRad) {
+                w0 += dw0dx; w1 += dw1dx; continue;
+              }
               let u = w0 * u0 + w1 * u1 + w2 * u2;
               let v = w0 * v0 + w1 * v1 + w2 * v2;
               if (u < 0.0) u = 0.0; else if (u > 1.0) u = 1.0;
@@ -3361,7 +3600,6 @@ if __name__ == "__main__":
                 const rayRib = (rayC * rayC) * (0.30 + 0.70 * rayC);
                 const pleat = 0.5 + 0.5 * Math.sin(u * 14.0 + v * 5.8 - tPhase);
                 const radialBody = 1.0 - 0.44 * Math.pow(v, 0.84);
-
                 let alpha = baseDens * edgeFade * (0.22 * radialBody + 0.56 * rayRib + 0.22 * pleat * radialBody);
 
                 let rimBand = 0.0;
@@ -3382,10 +3620,10 @@ if __name__ == "__main__":
 
                   let sameLocal = false;
                   if (prevTag >= 0) {
-                    const pFin = Math.floor(prevTag / 10000);
+                    const pFin = (prevTag / 10000) | 0;
                     if (pFin === finId) {
                       const rem = prevTag - pFin * 10000;
-                      const pI = Math.floor(rem / 100);
+                      const pI = (rem / 100) | 0;
                       const pJ = rem - pI * 100;
                       if (Math.abs(pI - stripI) <= 1 && Math.abs(pJ - segJ) <= 1) {
                         sameLocal = true;
@@ -3394,34 +3632,40 @@ if __name__ == "__main__":
                   }
 
                   if (!sameLocal || alpha > density[idx]) {
-                    const s = w0 * s0 + w1 * s1 + w2 * s2;
-                    colors.sampleFinRgb(v, rayRib, pleat, rimBand, s, cyanStart, rgbTmp);
+                    let hot = colors.sampleFin(dGill, v, rayRib, pleat, rimBand, edgeStart, rgbTmp);
+                    if (reforming) {
+                      const rf = clamp(1.0 - (reformRad - dGill) / 0.18, 0.0, 1.0);
+                      if (rf > 0.01) {
+                        mixRgb(rgbTmp, WHITE_HOT, rf * 0.88, rgbTmp);
+                        hot = Math.max(hot, rf);
+                      }
+                    }
                     const r = rgbTmp[0], g = rgbTmp[1], b = rgbTmp[2];
-
-                    const cellKind = rimBand > 0.24 ? 3 : (rayRib > 0.45 ? 2 : 1);
+                    const alphaEff = Math.min(1.0, alpha + hot * 0.30);
+                    const cellKind = (rimBand > 0.24 || hot > 0.42) ? 3 : (rayRib > 0.45 ? 2 : 1);
                     const oldD = density[idx];
 
                     if (oldD <= 0.0 || prevTag === -1 || sameLocal) {
-                      density[idx] = alpha;
+                      density[idx] = alphaEff;
                       zbuf[idx] = z;
                       cr[idx] = r; cg[idx] = g; cb[idx] = b;
                       dirX[idx] = flowDx; dirY[idx] = flowDy;
-                      light[idx] = clamp(0.32 + 0.44 * rayRib + 0.24 * pleat + 0.30 * rimBand, 0.0, 1.0);
+                      light[idx] = clamp(0.32 + 0.44 * rayRib + 0.24 * pleat + 0.30 * rimBand + 0.38 * hot, 0.0, 1.0);
                       kind[idx] = cellKind;
                       finTag[idx] = tagId;
-                      chOverride[idx] = null;
+                      chCode[idx] = 0;
                     } else if (prevTag === -2) {
-                      const veilMix = clamp(alpha * (isPec ? 0.58 : 0.46), 0.0, 0.62);
+                      const veilMix = clamp(alphaEff * (isPec ? 0.58 : 0.46), 0.0, 0.62);
                       cr[idx] = Math.min(255, cr[idx] * (1.0 - veilMix * 0.50) + r * veilMix);
                       cg[idx] = Math.min(255, cg[idx] * (1.0 - veilMix * 0.50) + g * veilMix);
                       cb[idx] = Math.min(255, cb[idx] * (1.0 - veilMix * 0.50) + b * veilMix);
-                      density[idx] = Math.min(1.0, oldD + alpha * 0.14);
-                      if (isPec && rayRib > 0.58 && chOverride[idx] === null) {
+                      density[idx] = Math.min(1.0, oldD + alphaEff * 0.14);
+                      if (isPec && rayRib > 0.58 && chCode[idx] === 0) {
                         dirX[idx] = flowDx; dirY[idx] = flowDy;
                         kind[idx] = 2;
                       }
                     } else {
-                      const added = alpha * translucency;
+                      const added = alphaEff * translucency;
                       const newD = Math.min(0.98, oldD + added * (1.0 - oldD * 0.40));
                       const frontBoost = z > zbuf[idx] ? 1.22 : 0.84;
                       const wNew = (added * frontBoost) / Math.max(1e-4, oldD + added * frontBoost);
@@ -3435,7 +3679,7 @@ if __name__ == "__main__":
                       cr[idx] = Math.min(255.0, cr[idx] * wOld + r * wNew + r * 0.20 * added);
                       cg[idx] = Math.min(255.0, cg[idx] * wOld + g * wNew + g * 0.20 * added);
                       cb[idx] = Math.min(255.0, cb[idx] * wOld + b * wNew + b * 0.20 * added);
-                      light[idx] = Math.min(1.0, Math.max(light[idx], 0.36 + 0.46 * rayRib + 0.28 * rimBand) + 0.12);
+                      light[idx] = Math.min(1.0, Math.max(light[idx], 0.36 + 0.46 * rayRib + 0.28 * rimBand) + 0.14);
                       finTag[idx] = tagId;
                     }
                   }
@@ -3450,41 +3694,47 @@ if __name__ == "__main__":
         }
       }
 
-      _drawFin(fin, simTime, colors, cellAspect, rgbTmp) {
+      _drawFin(fin, sim, cellAspect, rgbTmp) {
         const mCnt = fin.numRays, kCnt = fin.numSegs;
         const invM = 1.0 / Math.max(1, mCnt - 1);
         const invK = 1.0 / Math.max(1, kCnt - 1);
         const baseTag = fin.finId * 10000;
+        const gx = sim.gillX, gy = sim.gillY, gz = sim.gillZ;
+        const invReach = 1.0 / Math.max(1.0, sim.bodyLen * 1.85);
 
         for (let m = 0; m < mCnt - 1; m++) {
           const u0 = m * invM, u1 = (m + 1) * invM;
-          const rx0 = fin.px[m], ry0 = fin.py[m], rz0 = fin.pz[m], rs0 = fin.ps[m];
-          const rx1 = fin.px[m + 1], ry1 = fin.py[m + 1], rz1 = fin.pz[m + 1], rs1 = fin.ps[m + 1];
+          const rx0 = fin.px[m], ry0 = fin.py[m], rz0 = fin.pz[m];
+          const rx1 = fin.px[m + 1], ry1 = fin.py[m + 1], rz1 = fin.pz[m + 1];
 
           for (let k = 0; k < kCnt - 1; k++) {
             const v0 = k * invK, v1 = (k + 1) * invK;
-            const ax = rx0[k] * cellAspect,     ay = ry0[k],     az = rz0[k];
-            const bx = rx1[k] * cellAspect,     by = ry1[k],     bz = rz1[k];
-            const cx = rx1[k + 1] * cellAspect, cy = ry1[k + 1], cz = rz1[k + 1];
-            const dx = rx0[k + 1] * cellAspect, dy = ry0[k + 1], dz = rz0[k + 1];
+            const [ax, ay] = sim.projectPoint(rx0[k], ry0[k], rz0[k], cellAspect);
+            const [bx, by] = sim.projectPoint(rx1[k], ry1[k], rz1[k], cellAspect);
+            const [cx, cy] = sim.projectPoint(rx1[k + 1], ry1[k + 1], rz1[k + 1], cellAspect);
+            const [dx, dy] = sim.projectPoint(rx0[k + 1], ry0[k + 1], rz0[k + 1], cellAspect);
+
+            const az = rz0[k], bz = rz1[k], cz = rz1[k + 1], dz = rz0[k + 1];
+            const da = Math.hypot(rx0[k] - gx, ry0[k] - gy, az - gz) * invReach;
+            const db = Math.hypot(rx1[k] - gx, ry1[k] - gy, bz - gz) * invReach;
+            const dc = Math.hypot(rx1[k + 1] - gx, ry1[k + 1] - gy, cz - gz) * invReach;
+            const dd = Math.hypot(rx0[k + 1] - gx, ry0[k + 1] - gy, dz - gz) * invReach;
 
             const flowDx = ((dx - ax) + (cx - bx)) * 0.5 / cellAspect;
             const flowDy = ((dy - ay) + (cy - by)) * 0.5;
             const tag = baseTag + m * 100 + k;
 
             this._rasterizeFinTriangle(
-              ax, ay, az, u0, v0, rs0[k],
-              bx, by, bz, u1, v0, rs1[k],
-              cx, cy, cz, u1, v1, rs1[k + 1],
-              flowDx, flowDy,
-              fin, tag, m, k, simTime, colors, rgbTmp
+              ax, ay, az, u0, v0, da,
+              bx, by, bz, u1, v0, db,
+              cx, cy, cz, u1, v1, dc,
+              flowDx, flowDy, fin, tag, m, k, sim, rgbTmp
             );
             this._rasterizeFinTriangle(
-              ax, ay, az, u0, v0, rs0[k],
-              cx, cy, cz, u1, v1, rs1[k + 1],
-              dx, dy, dz, u0, v1, rs0[k + 1],
-              flowDx, flowDy,
-              fin, tag, m, k, simTime, colors, rgbTmp
+              ax, ay, az, u0, v0, da,
+              cx, cy, cz, u1, v1, dc,
+              dx, dy, dz, u0, v1, dd,
+              flowDx, flowDy, fin, tag, m, k, sim, rgbTmp
             );
           }
         }
@@ -3495,6 +3745,10 @@ if __name__ == "__main__":
         const L = sim.bodyLen;
         const nSub = 40;
         const invAspect = 1.0 / cellAspect;
+        const gx = sim.gillX, gy = sim.gillY, gz = sim.gillZ;
+        const invReach = 1.0 / Math.max(1.0, L * 1.85);
+        const reforming = sim.loopPhase === "REFORM";
+        const reformRad = sim.reformRadius;
 
         const ptsX = new Float64Array(nSub);
         const ptsY = new Float64Array(nSub);
@@ -3510,17 +3764,21 @@ if __name__ == "__main__":
           const [x, y, z, yaw, pitch] = sim.sampleSpine(t);
           const [hUp, hDn, hLat, snoutLift] = bettaBodyProfile(t, L);
           const f = sim._spineFrame(yaw, pitch);
-          ptsX[i] = x - f.ux * snoutLift;
-          ptsY[i] = y - f.uy * snoutLift;
-          ptsZ[i] = z - f.uz * snoutLift;
+          const wx = x - f.ux * snoutLift;
+          const wy = y - f.uy * snoutLift;
+          const wz = z - f.uz * snoutLift;
+          const [sx, sy, persp] = sim.projectPoint(wx, wy, wz, cellAspect);
+          ptsX[i] = sx * invAspect;
+          ptsY[i] = sy;
+          ptsZ[i] = wz;
           ptsT[i] = t;
-          ptsUp[i] = hUp;
-          ptsDn[i] = hDn;
-          ptsLat[i] = hLat;
+          ptsUp[i] = hUp * persp;
+          ptsDn[i] = hDn * persp;
+          ptsLat[i] = hLat * persp;
           ptsYaw[i] = yaw;
         }
 
-        const { density, zbuf, cr, cg, cb, dirX, dirY, light, kind, finTag, chOverride } = this;
+        const { density, zbuf, cr, cg, cb, dirX, dirY, light, kind, finTag, chCode } = this;
         const colors = sim.colors;
         const tNow = sim.simTime;
         const lx = 0.16, ly = -0.66, lz = 0.73;
@@ -3538,11 +3796,12 @@ if __name__ == "__main__":
           const maxX = Math.min(cols - 1, Math.floor((Math.max(ax, bx) + maxR) * cellAspect));
           const minY = Math.max(0, Math.floor(Math.min(ay, by) - maxR));
           const maxY = Math.min(rows - 1, Math.floor(Math.max(ay, by) + maxR));
+          if (maxX < minX || maxY < minY) continue;
+          this._expandBounds(minX, maxX, minY, maxY);
 
           const abx = bx - ax, aby = by - ay, abz = bz - az;
           const ab2 = abx * abx + aby * aby;
           const invAb2 = ab2 > 1e-6 ? 1.0 / ab2 : 0.0;
-
           const tLen = Math.hypot(abx, aby);
           const tanX = tLen > 1e-5 ? abx / tLen : 1.0;
           const tanY = tLen > 1e-5 ? aby / tLen : 0.0;
@@ -3564,7 +3823,6 @@ if __name__ == "__main__":
 
               const dx = wx - px;
               const dy = wy - py;
-
               const ryRad = dy < 0 ? hUp : hDn;
               const segYaw = ptsYaw[i];
               const rxRad = Math.max(hLat, Math.abs(Math.sin(segYaw)) * hLat + 0.25 * (hUp + hDn) * 0.5);
@@ -3577,6 +3835,8 @@ if __name__ == "__main__":
                 const edgeCov = dNorm >= 1.0 ? clamp((1.12 - dNorm) / 0.12, 0.0, 1.0) : 1.0;
                 const zSurf = Math.sqrt(Math.max(0.0, 1.0 - Math.min(1.0, dNorm * dNorm)));
                 const worldZ = pz + zSurf * hLat;
+                const dGill = Math.hypot(wx - gx, wy - gy, worldZ - gz) * invReach;
+                if (reforming && dGill > reformRad) continue;
 
                 const idx = rowOff + x;
                 if (worldZ >= zbuf[idx] - 0.05) {
@@ -3602,10 +3862,16 @@ if __name__ == "__main__":
                   if (isGillEdge) shade = clamp(shade + 0.26, 0.0, 1.0);
                   if (isGillShade) shade = clamp(shade * 0.52, 0.08, 1.0);
 
-                  const bodyD = clamp((0.54 + 0.46 * zSurf + 0.08 * scaleGlint) * edgeCov, 0.0, 1.0);
-                  const sProp = tBody * 0.52;
+                  let hot = colors.sampleBody(dGill, dVert, shade, rim, scaleGlint, rgbTmp);
+                  if (reforming) {
+                    const rf = clamp(1.0 - (reformRad - dGill) / 0.18, 0.0, 1.0);
+                    if (rf > 0.01) {
+                      mixRgb(rgbTmp, WHITE_HOT, rf * 0.88, rgbTmp);
+                      hot = Math.max(hot, rf);
+                    }
+                  }
 
-                  colors.sampleBodyRgb(tBody, dVert, shade, rim, scaleGlint, sProp, rgbTmp);
+                  const bodyD = clamp((0.54 + 0.46 * zSurf + 0.08 * scaleGlint + 0.25 * hot) * edgeCov, 0.0, 1.0);
                   const r = rgbTmp[0], g = rgbTmp[1], b = rgbTmp[2];
 
                   if (edgeCov >= 0.96 || density[idx] <= 0.0) {
@@ -3613,10 +3879,10 @@ if __name__ == "__main__":
                     zbuf[idx] = worldZ;
                     cr[idx] = r; cg[idx] = g; cb[idx] = b;
                     dirX[idx] = tanX; dirY[idx] = tanY;
-                    light[idx] = shade;
+                    light[idx] = clamp(shade + hot * 0.35, 0.0, 1.0);
                     kind[idx] = 4;
                     finTag[idx] = -2;
-                    chOverride[idx] = null;
+                    chCode[idx] = 0;
                   } else {
                     density[idx] = Math.max(density[idx], bodyD);
                     zbuf[idx] = Math.max(zbuf[idx], worldZ);
@@ -3634,45 +3900,186 @@ if __name__ == "__main__":
           }
         }
 
+        // Viewer-facing sculptural profile eye
         const [ex0, ey0, ez0, eYaw, ePitch] = sim.sampleSpine(0.13);
         const ef = sim._spineFrame(eYaw, ePitch);
         const [eUp, , eLat, eLift] = bettaBodyProfile(0.13, L);
-        if (eUp >= 0.65) {
+        if (eUp >= 0.65 && (!reforming || reformRad > 0.20)) {
           for (const side of [-1.0, 1.0]) {
-            const sideFacingZ = ef.lz * side;
-            if (sideFacingZ < 0.24) continue;
+            if (ef.lz * side < 0.24) continue;
             const wx = ex0 + ef.ux * (eUp * 0.22 - eLift) + ef.lx * (side * eLat * 0.78);
             const wy = ey0 + ef.uy * (eUp * 0.22 - eLift) + ef.ly * (side * eLat * 0.78);
             const wz = ez0 + ef.uz * (eUp * 0.22 - eLift) + ef.lz * (side * eLat * 0.96);
-            const gx = Math.round(wx * cellAspect);
-            const gy = Math.round(wy);
-            if (gx >= 2 && gx < cols - 2 && gy >= 2 && gy < rows - 2) {
+            const [psx, psy] = sim.projectPoint(wx, wy, wz, cellAspect);
+            const egx = Math.round(psx);
+            const egy = Math.round(psy);
+            if (egx >= 2 && egx < cols - 2 && egy >= 2 && egy < rows - 2) {
               for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) {
-                const rIdx = (gy + oy) * cols + (gx + ox);
+                const rIdx = (egy + oy) * cols + (egx + ox);
                 const isCard = (ox === 0 || oy === 0);
                 cr[rIdx] *= isCard ? 0.25 : 0.68;
                 cg[rIdx] *= isCard ? 0.25 : 0.68;
                 cb[rIdx] *= isCard ? 0.25 : 0.68;
                 if (isCard) {
-                  chOverride[rIdx] = ":";
+                  chCode[rIdx] = 58; // ':'
                   kind[rIdx] = 5;
                 }
               }
-              const idx = gy * cols + gx;
-              chOverride[idx] = "@";
+              const idx = egy * cols + egx;
+              chCode[idx] = 64; // '@'
               density[idx] = 1.0;
               zbuf[idx] = wz + 0.8;
               light[idx] = 1.0;
               kind[idx] = 5;
-              cr[idx] = 255; cg[idx] = 246; cb[idx] = 198;
+              cr[idx] = 255; cg[idx] = 250; cb[idx] = 224;
             }
           }
         }
       }
 
-      _chooseGlyph(idx, x, y) {
-        const ov = this.chOverride[idx];
-        if (ov !== null) return ov;
+      _captureDissolveParticles(sim, cellAspect) {
+        const cols = this.cols, rows = this.rows;
+        const { density, cr, cg, cb } = this;
+        const invAspect = 1.0 / cellAspect;
+        const gx = sim.gillX, gy = sim.gillY;
+        const candidates = [];
+
+        const minY = Math.max(0, this.minDrawY);
+        const maxY = Math.min(rows - 1, this.maxDrawY);
+        const minX = Math.max(0, this.minDrawX);
+        const maxX = Math.min(cols - 1, this.maxDrawX);
+
+        for (let y = minY; y <= maxY; y++) {
+          const rowOff = y * cols;
+          for (let x = minX; x <= maxX; x++) {
+            const idx = rowOff + x;
+            if (density[idx] > 0.08) {
+              candidates.push([x, y, idx]);
+            }
+          }
+        }
+
+        // Sample up to 2,200 crisp particles evenly across the fish silhouette
+        const maxParticles = 2200;
+        const stride = Math.max(1, Math.floor(candidates.length / maxParticles));
+        const parts = [];
+        for (let i = 0; i < candidates.length; i += stride) {
+          const [x, y, idx] = candidates[i];
+          const wx = (x + 0.5) * invAspect;
+          const wy = y + 0.5;
+          const dx = wx - gx;
+          const dy = wy - gy;
+          const dist = Math.hypot(dx, dy);
+          const ang = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.9;
+          const spd = 2.6 + Math.random() * 7.5 + dist * 0.16;
+          parts.push({
+            x: wx, y: wy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd * 0.88 - Math.random() * 1.4,
+            age: 0.0,
+            maxAge: 1.55 + Math.random() * 1.30,
+            swirl: Math.random() < 0.5 ? 1.0 : -1.0,
+            phase: Math.random() * TAU,
+            r: cr[idx], g: cg[idx], b: cb[idx],
+            startCode: this._chooseGlyphCode(idx, x, y),
+          });
+        }
+        sim.dissolveParticles = parts;
+        sim.needDissolveCapture = false;
+      }
+
+      _drawDissolveParticles(sim, cellAspect) {
+        const cols = this.cols, rows = this.rows;
+        const t = sim.simTime;
+        for (let i = 0; i < sim.dissolveParticles.length; i++) {
+          const p = sim.dissolveParticles[i];
+          const cx = Math.floor(p.x * cellAspect);
+          const cy = Math.floor(p.y);
+          if (cx < 0 || cx >= cols || cy < 0 || cy >= rows) continue;
+          const life = p.age / p.maxAge;
+          const twinkle = 0.62 + 0.38 * Math.sin(t * 10.0 + p.phase);
+          const fade = (1.0 - smoothstep(0.35, 1.0, life)) * twinkle;
+          if (fade < 0.06) continue;
+
+          const idx = cy * cols + cx;
+          if (fade > this.density[idx]) {
+            const decayIdx = Math.min(DISSOLVE_DECAY.length - 1, Math.floor(life * DISSOLVE_DECAY.length));
+            this.chCode[idx] = life < 0.22 ? p.startCode : DISSOLVE_DECAY[decayIdx];
+            this.density[idx] = fade;
+            // Subtle blue-white ionization spark near late fade
+            this.cr[idx] = lerp(p.r, 150, life * 0.35) * fade;
+            this.cg[idx] = lerp(p.g, 225, life * 0.35) * fade;
+            this.cb[idx] = lerp(p.b, 255, life * 0.45) * fade;
+            this._expandBounds(cx, cx, cy, cy);
+          }
+        }
+      }
+
+      _drawBlueSeedLight(sim, cellAspect) {
+        const cols = this.cols, rows = this.rows;
+        const cx = Math.floor(sim.worldW * 0.5 * cellAspect);
+        const cy = Math.floor(sim.worldH * 0.5);
+        const prog = clamp(sim.loopTimer / sim.seedDuration, 0.0, 1.0);
+        const pulse = 0.78 + 0.22 * Math.sin(sim.simTime * 11.0);
+        const radius = (2.2 + 4.4 * Math.sin(prog * Math.PI * 0.85)) * pulse;
+        const rCeil = Math.ceil(radius * 2.2);
+
+        const minX = Math.max(0, cx - rCeil);
+        const maxX = Math.min(cols - 1, cx + rCeil);
+        const minY = Math.max(0, cy - rCeil);
+        const maxY = Math.min(rows - 1, cy + rCeil);
+        this._expandBounds(minX, maxX, minY, maxY);
+
+        for (let y = minY; y <= maxY; y++) {
+          const rowOff = y * cols;
+          for (let x = minX; x <= maxX; x++) {
+            const dx = (x - cx) / cellAspect;
+            const dy = y - cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist > radius * 1.45) continue;
+            const u = clamp(1.0 - dist / (radius * 1.45), 0.0, 1.0);
+            const glow = Math.pow(u, 1.65) * pulse;
+            if (glow < 0.08) continue;
+
+            const idx = rowOff + x;
+            this.density[idx] = glow;
+            this.chCode[idx] = glow > 0.78 ? 64 : (glow > 0.52 ? 42 : (glow > 0.28 ? 43 : 46)); // @ * + .
+            this.cr[idx] = lerp(24, 235, Math.pow(glow, 1.4));
+            this.cg[idx] = lerp(128, 248, Math.pow(glow, 1.1));
+            this.cb[idx] = 255;
+          }
+        }
+      }
+
+      _drawSparks(sim, cellAspect) {
+        const cols = this.cols, rows = this.rows;
+        const t = sim.simTime;
+        for (let i = 0; i < sim.sparks.length; i++) {
+          const s = sim.sparks[i];
+          const [psx, psy] = sim.projectPoint(s.x, s.y, s.z || 0, cellAspect);
+          const cx = psx | 0;
+          const cy = psy | 0;
+          if (cx < 0 || cx >= cols || cy < 0 || cy >= rows) continue;
+          const idx = cy * cols + cx;
+          if (this.density[idx] > 0.14) continue;
+
+          const life = s.age / s.maxAge;
+          const twinkle = 0.50 + 0.50 * Math.sin(t * 10.5 + s.phase);
+          const fade = Math.sin(Math.min(1.0, life * 4.5) * Math.PI * 0.5) * (1.0 - smoothstep(0.50, 1.0, life)) * twinkle;
+          if (fade < 0.08) continue;
+
+          this.chCode[idx] = s.code;
+          this.density[idx] = 0.18 * fade;
+          this.cr[idx] = s.r * fade;
+          this.cg[idx] = s.g * fade;
+          this.cb[idx] = s.b * fade;
+          this._expandBounds(cx, cx, cy, cy);
+        }
+      }
+
+      _chooseGlyphCode(idx, x, y) {
+        const ov = this.chCode[idx];
+        if (ov !== 0) return ov;
 
         const k = this.kind[idx];
         const d = this.density[idx];
@@ -3680,33 +4087,45 @@ if __name__ == "__main__":
         const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
 
         if (k === 4) {
-          if (d < 0.34) return pickDirectionalGlyph(this.dirX[idx], this.dirY[idx], false);
-          if (L > 0.80) return BODY_PEAK_GLYPHS[h % BODY_PEAK_GLYPHS.length];
-          if (L > 0.60) return BODY_LIT_GLYPHS[h % BODY_LIT_GLYPHS.length];
-          if (L > 0.38) return BODY_MID_GLYPHS[h % BODY_MID_GLYPHS.length];
-          if (L > 0.22) return BODY_SHADE_GLYPHS[h % BODY_SHADE_GLYPHS.length];
-          return (h & 1) ? ";" : ":";
+          if (d < 0.34) return pickDirectionalCode(this.dirX[idx], this.dirY[idx], false);
+          if (L > 0.80) return BODY_PEAK_CODES[h % BODY_PEAK_CODES.length];
+          if (L > 0.60) return BODY_LIT_CODES[h % BODY_LIT_CODES.length];
+          if (L > 0.38) return BODY_MID_CODES[h % BODY_MID_CODES.length];
+          if (L > 0.22) return BODY_SHADE_CODES[h % BODY_SHADE_CODES.length];
+          return (h & 1) ? 59 : 58; // ; :
         }
 
-        const slash = pickDirectionalGlyph(this.dirX[idx], this.dirY[idx], d > 0.56);
+        const slash = pickDirectionalCode(this.dirX[idx], this.dirY[idx], d > 0.56);
 
         if (k === 3) {
-          if (d > 0.60) return (h % 3 === 0) ? slash : (h % 3 === 1 ? "$" : "#");
-          if (d > 0.32) return (h % 2 === 0) ? slash : ";";
-          return (h % 3 === 0) ? ":" : (h % 3 === 1 ? ";" : ".");
+          if (d > 0.60) return (h % 3 === 0) ? slash : (h % 3 === 1 ? 36 : 35); // $ #
+          if (d > 0.32) return (h % 2 === 0) ? slash : 59; // ;
+          return (h % 3 === 0) ? 58 : (h % 3 === 1 ? 59 : 46); // : ; .
         }
 
         if (k === 2) {
-          if (d > 0.78) return (h % 4 === 0) ? "8" : (h % 4 === 1 ? "#" : (h % 4 === 2 ? "$" : slash));
-          if (d > 0.52) return (h % 3 === 0) ? "#" : slash;
-          if (d > 0.28) return (h % 3 === 0) ? ";" : slash;
-          return (h % 2 === 0) ? ":" : slash;
+          if (d > 0.78) return (h % 4 === 0) ? 56 : (h % 4 === 1 ? 35 : (h % 4 === 2 ? 36 : slash)); // 8 # $ slash
+          if (d > 0.52) return (h % 3 === 0) ? 35 : slash;
+          if (d > 0.28) return (h % 3 === 0) ? 59 : slash;
+          return (h % 2 === 0) ? 58 : slash;
         }
 
-        if (d > 0.64) return (h % 3 === 0) ? "#" : slash;
-        if (d > 0.38) return (h % 3 === 0) ? slash : (h % 3 === 1 ? ";" : ":");
-        if (d > 0.16) return (h % 2 === 0) ? ":" : ";";
-        return (h % 3 === 0) ? "." : ":";
+        if (d > 0.64) return (h % 3 === 0) ? 35 : slash;
+        if (d > 0.38) return (h % 3 === 0) ? slash : (h % 3 === 1 ? 59 : 58);
+        if (d > 0.16) return (h % 2 === 0) ? 58 : 59;
+        return (h % 3 === 0) ? 46 : 58;
+      }
+
+      _getStyle(r, g, b) {
+        const rq = r & 252, gq = g & 252, bq = b & 252;
+        const key = (rq << 16) | (gq << 8) | bq;
+        let s = this.rgbCache.get(key);
+        if (s === undefined) {
+          s = `rgb(${rq},${gq},${bq})`;
+          if (this.rgbCache.size > 4096) this.rgbCache.clear();
+          this.rgbCache.set(key, s);
+        }
+        return s;
       }
 
       renderToCanvas(ctx, sim, glowCfg, fontSize, cellW, cellH, padX, padY, vw, vh, dpr) {
@@ -3714,15 +4133,25 @@ if __name__ == "__main__":
         const cellAspect = cellH / cellW;
         const rgbTmp = [0, 0, 0];
 
-        this._drawBody(sim, cellAspect, rgbTmp);
-        this._drawFin(sim.finCaudal,  sim.simTime, sim.colors, cellAspect, rgbTmp);
-        this._drawFin(sim.finAnal,    sim.simTime, sim.colors, cellAspect, rgbTmp);
-        this._drawFin(sim.finDorsal,  sim.simTime, sim.colors, cellAspect, rgbTmp);
-        this._drawFin(sim.finPelvicL, sim.simTime, sim.colors, cellAspect, rgbTmp);
-        this._drawFin(sim.finPelvicR, sim.simTime, sim.colors, cellAspect, rgbTmp);
-        this._drawFin(sim.finPecL,    sim.simTime, sim.colors, cellAspect, rgbTmp);
-        this._drawFin(sim.finPecR,    sim.simTime, sim.colors, cellAspect, rgbTmp);
+        if (sim.loopPhase === "SWIM" || sim.loopPhase === "REFORM" || sim.needDissolveCapture) {
+          this._drawBody(sim, cellAspect, rgbTmp);
+          for (let i = 0; i < sim.allFins.length; i++) {
+            this._drawFin(sim.allFins[i], sim, cellAspect, rgbTmp);
+          }
+          if (sim.needDissolveCapture) {
+            this._captureDissolveParticles(sim, cellAspect);
+            this._clear();
+          }
+        }
 
+        if (sim.loopPhase === "DISSOLVE") {
+          this._drawDissolveParticles(sim, cellAspect);
+        } else if (sim.loopPhase === "SEED") {
+          this._drawBlueSeedLight(sim, cellAspect);
+        }
+        this._drawSparks(sim, cellAspect);
+
+        // Step 1: Render razor-sharp monospace glyphs onto full-DPR glyphCanvas
         this.syncCanvasBuffers(vw, vh, dpr);
         const gCtx = this.glyphCtx;
         gCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -3730,85 +4159,79 @@ if __name__ == "__main__":
         gCtx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace`;
         gCtx.textBaseline = "top";
 
-        const cols = this.cols, rows = this.rows;
-        const { density, cr, cg, cb, chOverride } = this;
+        const cols = this.cols;
+        const { density, cr, cg, cb, chCode } = this;
         const boost = glowCfg.coreBoost;
         let lastStyle = "";
         let count = 0;
 
-        for (let y = 0; y < rows; y++) {
-          const rowOff = y * cols;
-          const py = padY + y * cellH;
-          for (let x = 0; x < cols; x++) {
-            const idx = rowOff + x;
-            const d = density[idx];
-            if (d <= 0.052 && chOverride[idx] === null) continue;
+        if (this.maxDrawX >= this.minDrawX && this.maxDrawY >= this.minDrawY) {
+          const y0 = Math.max(0, this.minDrawY);
+          const y1 = Math.min(this.rows - 1, this.maxDrawY);
+          const x0 = Math.max(0, this.minDrawX);
+          const x1 = Math.min(cols - 1, this.maxDrawX);
 
-            count++;
-            const ch = this._chooseGlyph(idx, x, y);
-            const ri = Math.min(255, Math.max(0, (cr[idx] * boost) | 0));
-            const gi = Math.min(255, Math.max(0, (cg[idx] * boost) | 0));
-            const bi = Math.min(255, Math.max(0, (cb[idx] * boost) | 0));
-            const style = `rgb(${ri & 254},${gi & 254},${bi & 254})`;
-            if (style !== lastStyle) {
-              gCtx.fillStyle = style;
-              lastStyle = style;
+          for (let y = y0; y <= y1; y++) {
+            const rowOff = y * cols;
+            const py = padY + y * cellH;
+            for (let x = x0; x <= x1; x++) {
+              const idx = rowOff + x;
+              if (density[idx] <= 0.052 && chCode[idx] === 0) continue;
+
+              count++;
+              const code = this._chooseGlyphCode(idx, x, y);
+              const ri = Math.min(255, Math.max(0, (cr[idx] * boost) | 0));
+              const gi = Math.min(255, Math.max(0, (cg[idx] * boost) | 0));
+              const bi = Math.min(255, Math.max(0, (cb[idx] * boost) | 0));
+              const style = this._getStyle(ri, gi, bi);
+              if (style !== lastStyle) {
+                gCtx.fillStyle = style;
+                lastStyle = style;
+              }
+              gCtx.fillText(ASCII_CHAR[code], padX + x * cellW, py);
             }
-            gCtx.fillText(ch, padX + x * cellW, py);
           }
         }
-        this.activeGlyphs = count;
+        this.activeLetters = count;
 
-        // Clean pitch-black dark void background
+        // Step 2: Pitch-black dark void background
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.globalCompositeOperation = "source-over";
         ctx.globalAlpha = 1.0;
         ctx.fillStyle = "#000000";
         ctx.fillRect(0, 0, vw, vh);
 
-        // 3-Layer Additive Phosphor Bloom
-        if (glowCfg.wide > 0.0) {
+        // Step 3: Fast 2-pass additive phosphor bloom (wide aura + tight glow halo)
+        if (glowCfg.wide > 0.0 && count > 0) {
           const wCtx = this.bloomWideCtx;
           const ww = this.bloomWide.width, wh = this.bloomWide.height;
           wCtx.clearRect(0, 0, ww, wh);
-          if (this.supportsFilter) wCtx.filter = "blur(9px) brightness(1.45) saturate(1.25)";
+          if (this.supportsFilter) wCtx.filter = "blur(7px) brightness(1.42) saturate(1.24)";
           wCtx.drawImage(this.glyphCanvas, 0, 0, ww, wh);
           if (this.supportsFilter) wCtx.filter = "none";
-
-          const mCtx = this.bloomMidCtx;
-          const mw = this.bloomMid.width, mh = this.bloomMid.height;
-          mCtx.clearRect(0, 0, mw, mh);
-          if (this.supportsFilter) mCtx.filter = "blur(4px) brightness(1.30) saturate(1.18)";
-          mCtx.drawImage(this.glyphCanvas, 0, 0, mw, mh);
-          if (this.supportsFilter) mCtx.filter = "none";
 
           const tCtx = this.bloomTightCtx;
           const tw = this.bloomTight.width, th = this.bloomTight.height;
           tCtx.clearRect(0, 0, tw, th);
-          if (this.supportsFilter) tCtx.filter = "blur(1.6px) brightness(1.15)";
+          if (this.supportsFilter) tCtx.filter = "blur(2.2px) brightness(1.22)";
           tCtx.drawImage(this.glyphCanvas, 0, 0, tw, th);
           if (this.supportsFilter) tCtx.filter = "none";
 
           ctx.globalCompositeOperation = "lighter";
           ctx.imageSmoothingEnabled = true;
-
           ctx.globalAlpha = glowCfg.wide;
           ctx.drawImage(this.bloomWide, 0, 0, vw, vh);
-
-          ctx.globalAlpha = glowCfg.mid;
-          ctx.drawImage(this.bloomMid, 0, 0, vw, vh);
-
           ctx.globalAlpha = glowCfg.tight;
           ctx.drawImage(this.bloomTight, 0, 0, vw, vh);
         }
 
-        // Razor-sharp glowing monospace glyphs on top
+        // Step 4: Razor-sharp high-contrast glowing monospace text on top
         ctx.globalCompositeOperation = "source-over";
         ctx.globalAlpha = 1.0;
         ctx.drawImage(this.glyphCanvas, 0, 0, vw, vh);
 
         if (glowCfg.crt) {
-          ctx.fillStyle = "rgba(0, 0, 0, 0.24)";
+          ctx.fillStyle = "rgba(0, 0, 0, 0.22)";
           for (let sy = 0; sy < vh; sy += 3) {
             ctx.fillRect(0, sy, vw, 1);
           }
@@ -3817,7 +4240,7 @@ if __name__ == "__main__":
     }
 
     // =========================================================================
-    // Sleek Dark Code Editor — Python Syntax Highlighter & Seamless Soft Scroll
+    // Sleek Dark Code Editor — Pure-English Python Syntax Highlighter & Scroll
     // =========================================================================
     const PY_KEYWORDS = new Set([
       "from", "import", "def", "class", "return", "if", "elif", "else",
@@ -3828,7 +4251,7 @@ if __name__ == "__main__":
     const PY_BUILTINS = new Set([
       "float", "int", "str", "bool", "list", "dict", "tuple", "object",
       "range", "len", "min", "max", "abs", "round", "chr", "ord", "enumerate",
-      "next", "staticmethod", "math"
+      "next", "staticmethod", "dataclass", "math"
     ]);
 
     function escapeHtml(s) {
@@ -3855,14 +4278,10 @@ if __name__ == "__main__":
         }
 
         const ch = line[i];
-
-        // Comment
         if (ch === "#") {
           out += `<span class="tok-com">${escapeHtml(line.slice(i))}</span>`;
           break;
         }
-
-        // Triple-quoted docstring
         if (line.startsWith('"""', i)) {
           const endIdx = line.indexOf('"""', i + 3);
           if (endIdx === -1) {
@@ -3873,10 +4292,8 @@ if __name__ == "__main__":
           i = endIdx + 3;
           continue;
         }
-
-        // Single or double quoted string (including f-strings)
         if (ch === '"' || ch === "'" || ((ch === "f" || ch === "r") && (line[i + 1] === '"' || line[i + 1] === "'"))) {
-          let start = i;
+          const start = i;
           if (ch === "f" || ch === "r") i++;
           const quote = line[i++];
           while (i < n) {
@@ -3888,8 +4305,6 @@ if __name__ == "__main__":
           prevWord = "";
           continue;
         }
-
-        // Numbers
         if ((ch >= "0" && ch <= "9") || (ch === "." && i + 1 < n && line[i + 1] >= "0" && line[i + 1] <= "9")) {
           const start = i;
           while (i < n && /[0-9a-fA-FxXeE._+-]/.test(line[i])) {
@@ -3900,8 +4315,6 @@ if __name__ == "__main__":
           prevWord = "";
           continue;
         }
-
-        // Identifiers / Keywords / Function & Class names
         if (/[A-Za-z_]/.test(ch)) {
           const start = i;
           while (i < n && /[A-Za-z0-9_]/.test(line[i])) i++;
@@ -3924,19 +4337,15 @@ if __name__ == "__main__":
           prevWord = word;
           continue;
         }
-
-        // Operators / Punctuation
         if (/[=+\-*/%<>!&|^~:,()[\]{}]/.test(ch)) {
           out += `<span class="tok-op">${escapeHtml(ch)}</span>`;
           if (ch !== " ") prevWord = "";
           i++;
           continue;
         }
-
         out += escapeHtml(ch);
         i++;
       }
-
       return { html: out, inTriple };
     }
 
@@ -3963,14 +4372,15 @@ if __name__ == "__main__":
 
       function getResponsiveLineHeight() {
         if (window.innerHeight <= 460 && window.innerWidth > window.innerHeight) return 14;
-        return window.innerWidth <= 760 ? 16 : 19;
+        return window.innerWidth <= 820 ? 16 : 19;
       }
 
       let lineH = getResponsiveLineHeight();
       let visibleCount = 16;
       let blockHeight = totalLines * lineH;
-      // Start right at betta_body_profile() math so iconic 3D geometry scrolls from frame 1
-      let scrollY = Math.min(122, Math.max(0, totalLines - 12)) * lineH;
+      // Start smoothly near betta_body_profile / BeatColorWaveEngine math
+      const startIdx = Math.max(0, lines.findIndex((l) => l.startsWith("def betta_body_profile")));
+      let scrollY = (startIdx > 0 ? startIdx - 1 : 24) * lineH;
       let lastStartLine = -1;
       let autoScroll = true;
       let hoverSlowdown = 1.0;
@@ -3978,7 +4388,7 @@ if __name__ == "__main__":
       let touchLastY = 0;
       let touchVelocity = 0;
       let lastTouchTs = 0;
-      const baseScrollSpeed = 16.5; // px/sec — gentle, meditative drift
+      const baseScrollSpeed = 16.5;
 
       function refreshMetrics() {
         const prevH = lineH;
@@ -4035,7 +4445,6 @@ if __name__ == "__main__":
         applyScrollTransform();
       }, { passive: false });
 
-      // Smooth touch swipe + inertial scrubbing for smartphones
       viewportEl.addEventListener("pointerdown", (e) => {
         touchDragging = true;
         touchLastY = e.clientY;
@@ -4081,7 +4490,7 @@ if __name__ == "__main__":
     }
 
     // =========================================================================
-    // Studio Viewport, Telemetry Counters, Split Divider & Controls
+    // Studio Viewport, High-Resolution Grid, Terminal Status & Controls
     // =========================================================================
     const studio = document.getElementById("studio");
     const stagePane = document.getElementById("stagePane");
@@ -4089,18 +4498,23 @@ if __name__ == "__main__":
     const tapRipple = document.getElementById("tapRipple");
     const ctx = canvas.getContext("2d", { alpha: false });
 
+    const liveDot = document.getElementById("liveDot");
     const glowTimerEl = document.getElementById("glowTimer");
-    const metaFpsEl = document.getElementById("metaFps");
-    const metaGridEl = document.getElementById("metaGrid");
-    const metaGlyphsEl = document.getElementById("metaGlyphs");
-    const metaYawEl = document.getElementById("metaYaw");
-    const metaFrameEl = document.getElementById("metaFrame");
+    const phaseBadgeEl = document.getElementById("phaseBadge");
     const colorSwatch = document.getElementById("colorSwatch");
-    const paletteLabel = document.getElementById("paletteLabel");
-    const stageFooter = document.getElementById("stageFooter");
+    const paletteNameTop = document.getElementById("paletteNameTop");
+    const gridPill = document.getElementById("gridPill");
+
+    const statBeats = document.getElementById("statBeats");
+    const statFins = document.getElementById("statFins");
+    const statColours = document.getElementById("statColours");
+    const statSparks = document.getElementById("statSparks");
+    const statLetters = document.getElementById("statLetters");
+    const statRun = document.getElementById("statRun");
 
     const btnTurn = document.getElementById("btnTurn");
-    const btnPalette = document.getElementById("btnPalette");
+    const btnBeat = document.getElementById("btnBeat");
+    const btnLoop = document.getElementById("btnLoop");
     const btnGlow = document.getElementById("btnGlow");
     const btnPause = document.getElementById("btnPause");
     const btnSplit = document.getElementById("btnSplit");
@@ -4109,22 +4523,21 @@ if __name__ == "__main__":
     let glowIdx = 0;
     let paused = false;
     let fullStage = false;
-    let fontSize = 9.0;
-    let cellW = 5.22;
-    let cellH = 9.0;
-    let padX = 8;
-    let padY = 8;
+    let fontSize = 6.8;
+    let cellW = 3.94;
+    let cellH = 6.70;
+    let padX = 6;
+    let padY = 6;
     let vw = 1280;
     let vh = 480;
     let dpr = 1;
-    let cols = 228;
-    let rows = 52;
+    let cols = 312;
+    let rows = 68;
     let lastPaletteIdx = -1;
 
     let elapsedSec = 0.0;
-    let frameCount = 0;
     let fpsSmooth = 60.0;
-    let lastTelemetryMs = 0;
+    let lastUiMs = 0;
 
     const sim = new BettaSimulation3D(cols / (cellH / cellW), rows);
     const renderer = new GlowingAsciiRenderer(cols, rows);
@@ -4137,25 +4550,25 @@ if __name__ == "__main__":
       const isCompact = vw < 600;
       dpr = Math.min(window.devicePixelRatio || 1, isCompact ? 2.5 : 2);
 
-      // Dense, Retina-crisp monospace grid calibrated for smartphones, tablets & desktops
+      // Higher pixel-density crisp monospace grid across smartphones and desktops
       if (vw < 420) {
-        fontSize = 6.0;
+        fontSize = 4.9;
       } else if (vw < 560) {
-        fontSize = 6.6;
+        fontSize = 5.4;
       } else if (vh < 380) {
-        fontSize = 7.8;
+        fontSize = 6.2;
       } else if (vw > 1600) {
-        fontSize = 10.0;
+        fontSize = 7.4;
       } else {
-        fontSize = 9.0;
+        fontSize = 6.8;
       }
 
       cellW = fontSize * 0.58;
-      cellH = fontSize * 1.00;
+      cellH = fontSize * 0.985;
       const cellAspect = cellH / cellW;
 
-      const newCols = clamp(Math.floor((vw - 10) / cellW), 68, 260);
-      const newRows = clamp(Math.floor((vh - 10) / cellH), 24, 118);
+      const newCols = clamp(Math.floor((vw - 10) / cellW), 88, 360);
+      const newRows = clamp(Math.floor((vh - 10) / cellH), 32, 148);
       padX = Math.max(4, Math.floor((vw - newCols * cellW) * 0.5));
       padY = Math.max(4, Math.floor((vh - newRows * cellH) * 0.5));
 
@@ -4170,51 +4583,45 @@ if __name__ == "__main__":
         sim.resize(cols / cellAspect, rows);
         renderer.resize(cols, rows);
       }
-      metaGridEl.textContent = `${cols}×${rows}`;
-      updateCompactLabels();
+      gridPill.textContent = `${cols}×${rows}`;
+      updateControlLabels();
     }
 
-    function updateCompactLabels() {
-      const compact = window.innerWidth <= 520;
+    function updateControlLabels() {
+      const compact = window.innerWidth <= 560;
       const glowName = GLOW_MODES[glowIdx].name;
       btnGlow.textContent = compact ? glowName : `GLOW: ${glowName}`;
       btnSplit.textContent = fullStage ? "FULL" : "2:1";
-    }
-
-    function formatTimer(sec) {
-      const hrs = Math.floor(sec / 3600);
-      const mins = Math.floor((sec % 3600) / 60);
-      const secs = Math.floor(sec % 60);
-      const cs = Math.floor((sec * 100) % 100);
-      return (
-        String(hrs).padStart(2, "0") + ":" +
-        String(mins).padStart(2, "0") + ":" +
-        String(secs).padStart(2, "0") + "." +
-        String(cs).padStart(2, "0")
-      );
     }
 
     function updateTelemetry(nowMs, dt) {
       if (dt > 0.001) {
         fpsSmooth = lerp(fpsSmooth, 1.0 / dt, 0.08);
       }
-      glowTimerEl.textContent = formatTimer(elapsedSec);
+      glowTimerEl.textContent = `t ${elapsedSec.toFixed(2)}s`;
 
-      if (nowMs - lastTelemetryMs > 90) {
-        lastTelemetryMs = nowMs;
-        metaFpsEl.textContent = String(Math.round(clamp(fpsSmooth, 1, 144))).padStart(2, "0");
-        metaGlyphsEl.textContent = renderer.activeGlyphs.toLocaleString("en-US");
-        const yawDeg = Math.round((sim.yaw * 180) / Math.PI);
-        const sign = yawDeg >= 0 ? "+" : "-";
-        metaYawEl.textContent = `${sign}${String(Math.abs(yawDeg)).padStart(3, "0")}°`;
-        metaFrameEl.textContent = String(frameCount).padStart(6, "0");
+      if (nowMs - lastUiMs > 85) {
+        lastUiMs = nowMs;
+        statBeats.textContent = String(sim.colors.beats).padStart(2, "0");
+        statFins.textContent = String(sim.allFins.length);
+        statColours.textContent = `${sim.colors.curIdx + 1}/${PALETTES.length}`;
+        statSparks.textContent = String(sim.sparks.length + sim.dissolveParticles.length);
+        statLetters.textContent = renderer.activeLetters.toLocaleString("en-US");
+        const fpsInt = Math.round(clamp(fpsSmooth, 1, 120));
+        statRun.textContent = paused ? "paused" : `running ${fpsInt} fps`;
+        phaseBadgeEl.textContent = sim.loopPhase === "SWIM" ? "" : sim.loopPhase;
       }
 
-      const pIdx = sim.colors.paletteIdx;
+      const pIdx = sim.colors.curIdx;
       if (pIdx !== lastPaletteIdx) {
         const pal = PALETTES[pIdx];
-        paletteLabel.textContent = pal.name;
-        colorSwatch.style.background = pal.swatch;
+        const pCss = rgbCss(pal.primary);
+        const sCss = rgbCss(pal.secondary);
+        paletteNameTop.textContent = pal.name;
+        colorSwatch.style.background = `linear-gradient(90deg, ${pCss} 0%, ${sCss} 100%)`;
+        colorSwatch.style.boxShadow = `0 0 9px ${sCss}`;
+        liveDot.style.background = pCss;
+        liveDot.style.boxShadow = `0 0 8px ${pCss}, 0 0 16px ${sCss}`;
         lastPaletteIdx = pIdx;
       }
     }
@@ -4234,16 +4641,7 @@ if __name__ == "__main__":
       tapRipple.classList.add("active");
     }
 
-    // Subtle footer auto-dim so the glowing artwork stays uncluttered
-    let footerTimer = null;
-    function wakeFooter() {
-      stageFooter.classList.remove("dimmed");
-      if (footerTimer) clearTimeout(footerTimer);
-      footerTimer = setTimeout(() => stageFooter.classList.add("dimmed"), 4200);
-    }
-    wakeFooter();
-
-    // Interactive vertical split divider drag (mouse & touch; double-tap/dblclick resets 2:1)
+    // Draggable vertical split divider (mouse & touch; double-tap resets 2:1)
     let draggingSplit = false;
     let lastDividerTapMs = 0;
     splitDivider.addEventListener("pointerdown", (e) => {
@@ -4281,22 +4679,25 @@ if __name__ == "__main__":
     btnTurn.addEventListener("click", (e) => {
       e.stopPropagation();
       sim.triggerManualTurn();
-      wakeFooter();
       if (paused) drawCurrentFrame(performance.now(), 0.016);
     });
 
-    btnPalette.addEventListener("click", (e) => {
+    btnBeat.addEventListener("click", (e) => {
       e.stopPropagation();
-      sim.colors.cyclePalette();
-      wakeFooter();
+      sim.colors.triggerBeat();
+      sim._burstWaveSparks(20);
       if (paused) drawCurrentFrame(performance.now(), 0.016);
+    });
+
+    btnLoop.addEventListener("click", (e) => {
+      e.stopPropagation();
+      sim.triggerManualLoop();
     });
 
     btnGlow.addEventListener("click", (e) => {
       e.stopPropagation();
       glowIdx = (glowIdx + 1) % GLOW_MODES.length;
-      updateCompactLabels();
-      wakeFooter();
+      updateControlLabels();
       drawCurrentFrame(performance.now(), 0.016);
     });
 
@@ -4304,21 +4705,20 @@ if __name__ == "__main__":
       e.stopPropagation();
       paused = !paused;
       btnPause.textContent = paused ? "PLAY" : "PAUSE";
-      wakeFooter();
+      statRun.textContent = paused ? "paused" : `running ${Math.round(clamp(fpsSmooth, 1, 120))} fps`;
     });
 
     btnSplit.addEventListener("click", (e) => {
       e.stopPropagation();
       fullStage = !fullStage;
       studio.classList.toggle("full-stage", fullStage);
-      updateCompactLabels();
+      updateControlLabels();
       syncViewport();
       codeEditor.refresh();
       drawCurrentFrame(performance.now(), 0.016);
-      wakeFooter();
     });
 
-    // Touch & pointer guide: tap or drag finger to lead Betta, double-tap to trigger 3D turn
+    // Touch & pointer interaction: tap/drag to guide, double-tap to turn & fire color wave
     let guidingFish = false;
     let lastStageTapMs = 0;
     let lastStageTapX = 0;
@@ -4349,7 +4749,6 @@ if __name__ == "__main__":
         guidingFish = true;
         guideToClientPoint(e.clientX, e.clientY);
       }
-      wakeFooter();
       if (paused) drawCurrentFrame(now, 0.016);
     });
 
@@ -4363,37 +4762,34 @@ if __name__ == "__main__":
     window.addEventListener("pointerup", endFishGuide);
     window.addEventListener("pointercancel", endFishGuide);
 
-    stagePane.addEventListener("pointermove", wakeFooter, { passive: true });
-
     window.addEventListener("keydown", (e) => {
       if (e.code === "Space") {
         e.preventDefault();
         sim.triggerManualTurn();
-        wakeFooter();
         if (paused) drawCurrentFrame(performance.now(), 0.016);
       } else if (e.key === "c" || e.key === "C") {
-        sim.colors.cyclePalette();
-        wakeFooter();
+        sim.colors.triggerBeat();
+        sim._burstWaveSparks(20);
         if (paused) drawCurrentFrame(performance.now(), 0.016);
+      } else if (e.key === "l" || e.key === "L") {
+        sim.triggerManualLoop();
       } else if (e.key === "g" || e.key === "G") {
         glowIdx = (glowIdx + 1) % GLOW_MODES.length;
-        updateCompactLabels();
-        wakeFooter();
+        updateControlLabels();
         drawCurrentFrame(performance.now(), 0.016);
       } else if (e.key === "p" || e.key === "P") {
         paused = !paused;
         btnPause.textContent = paused ? "PLAY" : "PAUSE";
-        wakeFooter();
+        statRun.textContent = paused ? "paused" : `running ${Math.round(clamp(fpsSmooth, 1, 120))} fps`;
       } else if (e.key === "s" || e.key === "S") {
         codeEditor.toggleAutoScroll();
       } else if (e.key === "e" || e.key === "E") {
         fullStage = !fullStage;
         studio.classList.toggle("full-stage", fullStage);
-        updateCompactLabels();
+        updateControlLabels();
         syncViewport();
         codeEditor.refresh();
         drawCurrentFrame(performance.now(), 0.016);
-        wakeFooter();
       } else if (e.key === "f" || e.key === "F") {
         if (!document.fullscreenElement) {
           document.documentElement.requestFullscreen?.().catch(() => {});
@@ -4410,8 +4806,13 @@ if __name__ == "__main__":
     });
 
     syncViewport();
-    for (let i = 0; i < 65; i++) sim.step(1.0 / 30.0);
-    frameCount = 1;
+    // Pre-warm physics so all 7 fins are unfurled and sparks are alive on frame 1
+    for (let i = 0; i < 65; i++) {
+      sim._updateSteering(1.0 / 30.0);
+      sim._enforceSpineConstraints(1.0 / 30.0);
+      sim._updateFins(1.0 / 30.0);
+      sim._updateSparks(1.0 / 30.0, false);
+    }
     drawCurrentFrame(performance.now(), 0.016);
 
     let lastTs = performance.now();
@@ -4420,7 +4821,6 @@ if __name__ == "__main__":
       lastTs = now;
       if (!paused) {
         elapsedSec += dt;
-        frameCount++;
         sim.step(dt);
         drawCurrentFrame(now, dt);
         if (!fullStage) codeEditor.step(dt);
