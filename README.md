@@ -4,8 +4,9 @@ Real-time 3D ASCII art animation against a pitch-black void (`#000000`) built as
 
 ## Live GitHub Pages (Desktop & Mobile)
 
-- https://antigravity-bettaascii.github.io/
-- https://antigravity-bettaascii.github.io/antigravity/betta_ascii/
+- **Betta & Clione ASCII**: https://antigravity-bettaascii.github.io/
+- **Betta & Clione ASCII (subpath)**: https://antigravity-bettaascii.github.io/antigravity/betta_ascii/
+- **Lakeside Park ASCII (2.5D Atmospheric Landscape)**: https://antigravity-bettaascii.github.io/lakeside/
 
 ## Highlights
 
@@ -61,3 +62,20 @@ Options:
 ```bash
 python3 betta_ascii.py --creature clione --fps 30 --bg void --palette cobalt-bronze
 ```
+
+## Lakeside Park ASCII (`/lakeside/`)
+
+A sibling real-time 2.5D atmospheric ASCII landscape inspired by serene lakeside pixel art, built in the same vertical 2:1 split-screen dark studio with a scrolling pure-Python terminal engine ([`lakeside/lakeside_ascii.py`](lakeside/lakeside_ascii.py)):
+
+- **Live Page**: https://antigravity-bettaascii.github.io/lakeside/
+- **Dual Render Modes (`[1] LAKESIDE` / `[2] VOID`)**: Switch instantly via top-left tabs or keys `1` / `2` between atmospheric cell-tinted high-contrast ASCII and pure `#000000` pitch-black glowing phosphor terminal ASCII.
+- **Living Multi-Layer Landscape**: Swaying left-foreground tree trunk, forked branches, and overhanging canopy casting shifting dappled shadows across a wildflower meadow; 3/4-perspective slatted cedar park bench on concrete footings; sparkling lake water ripples with sandbar pier, pilings, gliding sailboat, and bobbing teal crane barge; drifting cumulus clouds; distant misty mountains with shore lights that illuminate at dusk; stars, crescent moon reflection, and hovering fireflies at night.
+- **Beat-Synced 12-Mood Time-of-Day Light Wave**: Diagonal atmospheric light waves sweep sequentially across **Lakeside Noon → Sunlit Breeze → Warm Afternoon → Golden Hour → Amber Sunset → Rose Twilight → Blue Hour → Starlit Night → Moonlit Mist → First Light → Morning Mist → Spring Clear**.
+
+Terminal version:
+
+```bash
+python3 lakeside/lakeside_ascii.py
+python3 lakeside/lakeside_ascii.py --mode void --mood starlit-night --fps 30
+```
+

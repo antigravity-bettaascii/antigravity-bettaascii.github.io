@@ -1,0 +1,4247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lakeside Park ASCII" />
+  <title>Lakeside Park ASCII — 2.5D Atmospheric Generative Landscape</title>
+  <meta name="description" content="Real-time high-density ASCII art lakeside park landscape with beat-synced 12-mood day-to-night atmospheric light waves, swaying canopy & dappled shadows, shimmering lake ripples, sailboat, teal crane barge, wooden park bench, and scrolling Python engine." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23040a0e'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='18' fill='%2388e6a8'%3E~%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%23040a0e'/%3E%3Ctext x='90' y='118' text-anchor='middle' font-family='monospace' font-weight='700' font-size='96' fill='%2388e6a8'%3E~%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --split-top: 66.6667%;
+      --void-bg: #000000;
+      --editor-bg: #06090e;
+      --editor-bar: #0a0e16;
+      --accent-primary: #8ce4d8;
+      --accent-secondary: #a8dc6c;
+      --text-main: #dbe8f4;
+      --text-dim: rgba(168, 194, 218, 0.54);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #000000;
+      color: var(--text-main);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* =====================================================================
+       Vertical Split-Screen Shell (Top 2/3 Art Stage + Bottom 1/3 Code Editor)
+       ===================================================================== */
+    .studio {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100dvh;
+      background: #000000;
+      overflow: hidden;
+    }
+
+    .stage-pane {
+      position: relative;
+      flex: 0 0 var(--split-top);
+      min-height: 36%;
+      max-height: 100%;
+      width: 100%;
+      background: var(--void-bg);
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .studio.full-stage .stage-pane {
+      flex: 1 1 100%;
+    }
+    .studio.full-stage .split-divider,
+    .studio.full-stage .editor-pane {
+      display: none;
+    }
+
+    #lakesideCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Ephemeral touch/click breeze ripple */
+    .tap-ripple {
+      position: absolute;
+      width: 38px;
+      height: 38px;
+      margin-left: -19px;
+      margin-top: -19px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 252, 224, 0.85);
+      box-shadow: 0 0 14px rgba(140, 232, 220, 0.56), inset 0 0 8px rgba(255, 255, 255, 0.30);
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.35);
+      z-index: 5;
+    }
+
+    .tap-ripple.active {
+      animation: ripple-burst 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes ripple-burst {
+      0%   { opacity: 0.90; transform: scale(0.32); }
+      100% { opacity: 0;    transform: scale(1.75); }
+    }
+
+    /* =====================================================================
+       Top-Left Elapsed Time + Render Mode Switcher & Top-Right Mood Badge
+       Smoked obsidian backdrop pills preserve crisp legibility from Noon to Night.
+       ===================================================================== */
+    .telemetry-top {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top, 12px));
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+      z-index: 6;
+      user-select: none;
+    }
+
+    .timer-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .timer-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 9px;
+      border-radius: 4px;
+      background: rgba(5, 9, 14, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+
+    .live-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      box-shadow: 0 0 8px var(--accent-primary), 0 0 15px var(--accent-secondary);
+      animation: pulse-dot 2.2s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 0.96; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.84); }
+    }
+
+    .glow-timer {
+      font-size: 14.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      font-variant-numeric: tabular-nums;
+      color: #f2fbff;
+      text-shadow:
+        0 0 8px rgba(132, 232, 218, 0.52),
+        0 0 16px rgba(96, 184, 210, 0.25);
+    }
+
+    .mode-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    .mode-tab {
+      appearance: none;
+      border: 1px solid rgba(210, 232, 246, 0.18);
+      background: rgba(5, 9, 14, 0.76);
+      color: rgba(206, 224, 240, 0.68);
+      border-radius: 4px;
+      padding: 3.5px 8.5px;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      line-height: 1.3;
+      cursor: pointer;
+      white-space: nowrap;
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .mode-tab:hover {
+      border-color: rgba(140, 228, 216, 0.55);
+      color: #ffffff;
+      background: rgba(16, 28, 40, 0.84);
+    }
+
+    .mode-tab.active {
+      border-color: var(--accent-primary);
+      background: rgba(12, 34, 42, 0.82);
+      color: #f6fffd;
+      text-shadow: 0 0 8px var(--accent-primary);
+      box-shadow: 0 0 12px rgba(132, 228, 214, 0.24), inset 0 0 10px rgba(132, 228, 214, 0.12);
+    }
+
+    .timer-sub {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 9px;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: rgba(212, 232, 244, 0.72);
+      padding: 2px 8px;
+      border-radius: 3px;
+      background: rgba(5, 9, 14, 0.54);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .top-right-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      color: rgba(232, 244, 252, 0.90);
+      padding: 4px 10px;
+      border-radius: 4px;
+      background: rgba(5, 9, 14, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+
+    .swatch {
+      width: 16px;
+      height: 6px;
+      border-radius: 1.5px;
+      background: linear-gradient(90deg, #a6dce0 0%, #9ed068 100%);
+      box-shadow: 0 0 8px rgba(164, 224, 198, 0.55);
+      flex-shrink: 0;
+    }
+
+    .grid-pill {
+      color: rgba(186, 212, 232, 0.68);
+      font-size: 10px;
+    }
+
+    .phase-badge {
+      color: #ffe590;
+      text-shadow: 0 0 8px rgba(255, 214, 108, 0.6);
+      font-size: 9.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    /* =====================================================================
+       Bottom Minimal Terminal Status Bar
+       ===================================================================== */
+    .terminal-bar {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 6;
+      user-select: none;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .status-readout {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      background: rgba(5, 9, 14, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      color: rgba(208, 226, 240, 0.80);
+    }
+
+    .stat-pair {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .stat-k {
+      color: rgba(168, 194, 216, 0.62);
+    }
+
+    .stat-v {
+      color: #c6f8f0;
+      font-weight: 600;
+      text-shadow: 0 0 7px rgba(102, 224, 210, 0.42);
+    }
+
+    .stat-v.warm {
+      color: #ffe59e;
+      text-shadow: 0 0 7px rgba(255, 206, 98, 0.44);
+    }
+
+    .stage-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      pointer-events: auto;
+      flex-shrink: 0;
+    }
+
+    .micro-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(5, 9, 14, 0.78);
+      color: rgba(226, 240, 250, 0.88);
+      border-radius: 3px;
+      padding: 3px 7.5px;
+      font-family: inherit;
+      font-size: 9.5px;
+      letter-spacing: 0.05em;
+      line-height: 1.35;
+      cursor: pointer;
+      white-space: nowrap;
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .micro-btn:hover {
+      background: rgba(26, 42, 54, 0.88);
+      border-color: rgba(140, 228, 216, 0.56);
+      color: #ffffff;
+    }
+
+    .micro-btn:active {
+      transform: translateY(0.5px);
+    }
+
+    /* =====================================================================
+       Interactive Split Divider Seam
+       ===================================================================== */
+    .split-divider {
+      position: relative;
+      flex: 0 0 6px;
+      width: 100%;
+      background: #04070b;
+      cursor: row-resize;
+      touch-action: none;
+      z-index: 12;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .split-divider::before {
+      content: "";
+      position: absolute;
+      inset: 2.5px 0 auto 0;
+      height: 1px;
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.05) 0%,
+        rgba(130, 224, 212, 0.36) 34%,
+        rgba(176, 218, 108, 0.32) 64%,
+        rgba(255, 255, 255, 0.05) 100%
+      );
+    }
+
+    .split-divider::after {
+      content: "";
+      position: absolute;
+      inset: -10px 0;
+    }
+
+    .split-grip {
+      position: relative;
+      width: 34px;
+      height: 2px;
+      border-radius: 99px;
+      background: rgba(180, 214, 226, 0.30);
+      transition: background 0.18s ease, width 0.18s ease;
+    }
+
+    .split-divider:hover .split-grip,
+    .split-divider.dragging .split-grip {
+      width: 56px;
+      background: rgba(136, 232, 216, 0.84);
+    }
+
+    /* =====================================================================
+       Bottom 1/3 Sleek Dark Code Editor Pane
+       ===================================================================== */
+    .editor-pane {
+      flex: 1 1 0;
+      min-height: 104px;
+      display: flex;
+      flex-direction: column;
+      background: var(--editor-bg);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      overflow: hidden;
+    }
+
+    .editor-header {
+      flex: 0 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 14px;
+      background: var(--editor-bar);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+      font-size: 10.5px;
+      letter-spacing: 0.04em;
+      user-select: none;
+    }
+
+    .editor-tabs {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .win-dots {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      opacity: 0.62;
+    }
+
+    .win-dots span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .win-dots span:nth-child(1) { background: rgba(232, 168, 92, 0.65); }
+    .win-dots span:nth-child(2) { background: rgba(128, 216, 118, 0.65); }
+    .win-dots span:nth-child(3) { background: rgba(114, 222, 216, 0.65); }
+
+    .active-tab {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      background: var(--editor-bg);
+      border-left: 1px solid rgba(255, 255, 255, 0.06);
+      border-right: 1px solid rgba(255, 255, 255, 0.06);
+      border-top: 1px solid rgba(132, 228, 212, 0.62);
+      color: #eaf2fa;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .tab-badge {
+      font-size: 9px;
+      color: #8ce4d8;
+      opacity: 0.92;
+    }
+
+    .editor-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: rgba(164, 188, 214, 0.54);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .editor-ln {
+      color: rgba(154, 234, 224, 0.80);
+    }
+
+    .scroll-toggle {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.03);
+      color: rgba(170, 240, 232, 0.86);
+      border-radius: 3px;
+      padding: 1.5px 6px;
+      font-family: inherit;
+      font-size: 9.5px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .scroll-toggle:hover {
+      background: rgba(120, 232, 216, 0.12);
+      border-color: rgba(120, 232, 216, 0.40);
+    }
+
+    .scroll-toggle.paused {
+      color: rgba(255, 206, 108, 0.88);
+    }
+
+    .code-viewport {
+      position: relative;
+      flex: 1 1 0;
+      overflow: hidden;
+      background: var(--editor-bg);
+      cursor: ns-resize;
+      touch-action: none;
+    }
+
+    .code-focus-band {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 38%;
+      height: 19px;
+      background: linear-gradient(90deg, rgba(112, 224, 206, 0.08) 0%, rgba(164, 214, 106, 0.05) 55%, rgba(0, 228, 255, 0.015) 100%);
+      border-left: 2px solid rgba(132, 228, 212, 0.65);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .code-viewport::before,
+    .code-viewport::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .code-viewport::before {
+      top: 0;
+      height: 24px;
+      background: linear-gradient(180deg, var(--editor-bg) 0%, rgba(6, 9, 14, 0) 100%);
+    }
+
+    .code-viewport::after {
+      bottom: 0;
+      height: 32px;
+      background: linear-gradient(0deg, var(--editor-bg) 0%, rgba(6, 9, 14, 0) 100%);
+    }
+
+    .code-track {
+      will-change: transform;
+      padding: 0;
+      margin: 0;
+    }
+
+    .code-line {
+      display: flex;
+      align-items: baseline;
+      height: 19px;
+      line-height: 19px;
+      font-size: 11.5px;
+      white-space: pre;
+      padding-right: 16px;
+    }
+
+    .ln {
+      flex: 0 0 48px;
+      text-align: right;
+      padding-right: 14px;
+      color: rgba(148, 178, 208, 0.36);
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+      border-right: 1px solid rgba(255, 255, 255, 0.055);
+      margin-right: 14px;
+    }
+
+    .src {
+      color: #d2e0ee;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tok-kw   { color: #72b2ff; font-weight: 500; }
+    .tok-def  { color: #ffd470; font-weight: 600; }
+    .tok-cls  { color: #b2f09a; font-weight: 600; }
+    .tok-num  { color: #5ceee0; }
+    .tok-str  { color: #e8a872; }
+    .tok-com  { color: #5c758e; font-style: italic; }
+    .tok-bi   { color: #8ad6ff; }
+    .tok-op   { color: #90aac2; }
+    .tok-self { color: #f0b672; }
+
+    /* =====================================================================
+       Smartphone & Tablet Portrait Responsive Polish
+       ===================================================================== */
+    @media (max-width: 820px) {
+      .telemetry-top {
+        left: max(10px, env(safe-area-inset-left, 10px));
+        right: max(10px, env(safe-area-inset-right, 10px));
+        top: max(10px, env(safe-area-inset-top, 10px));
+        gap: 6px;
+      }
+      .timer-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+      }
+      .hud-pill {
+        padding: 2.5px 7.5px;
+      }
+      .glow-timer {
+        font-size: 13px;
+      }
+      .mode-tab {
+        min-height: 24px;
+        padding: 3px 7px;
+        font-size: 9.5px;
+      }
+      .timer-sub,
+      .palette-name-top,
+      .editor-meta-hide-sm {
+        display: none;
+      }
+      .top-right-meta {
+        padding: 3px 7.5px;
+        gap: 6px;
+      }
+      .terminal-bar {
+        left: max(10px, env(safe-area-inset-left, 10px));
+        right: max(10px, env(safe-area-inset-right, 10px));
+        bottom: 8px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+      }
+      .status-readout {
+        justify-content: space-between;
+        padding: 3.5px 8px;
+        gap: 5px 7px;
+        font-size: 9px;
+      }
+      .stage-actions {
+        justify-content: flex-end;
+        gap: 4px;
+      }
+      .micro-btn {
+        min-height: 26px;
+        padding: 3.5px 6.5px;
+        font-size: 9px;
+      }
+      .split-grip {
+        width: 44px;
+        height: 2.5px;
+        background: rgba(180, 214, 226, 0.36);
+      }
+      .editor-header {
+        flex: 0 0 26px;
+        padding: 0 10px;
+        font-size: 10px;
+      }
+      .active-tab {
+        height: 26px;
+        padding: 0 8px;
+      }
+      .win-dots {
+        gap: 4px;
+      }
+      .win-dots span {
+        width: 6px;
+        height: 6px;
+      }
+      .editor-meta {
+        gap: 8px;
+        font-size: 9.5px;
+      }
+      .code-line {
+        font-size: 10px;
+        height: 16px;
+        line-height: 16px;
+        padding-right: 10px;
+      }
+      .code-focus-band {
+        height: 16px;
+      }
+      .ln {
+        flex: 0 0 36px;
+        padding-right: 8px;
+        margin-right: 8px;
+      }
+    }
+
+    @media (max-height: 460px) and (orientation: landscape) {
+      .telemetry-top { top: 6px; }
+      .timer-row { flex-direction: row; align-items: center; gap: 6px; }
+      .glow-timer { font-size: 12px; }
+      .terminal-bar { bottom: 5px; flex-direction: row; }
+      .editor-pane { min-height: 82px; }
+      .editor-header { flex: 0 0 22px; }
+      .active-tab { height: 22px; }
+      .code-line { font-size: 9.5px; height: 14px; line-height: 14px; }
+      .code-focus-band { height: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="studio" class="studio">
+    <h1 class="sr-only">Lakeside Park ASCII — Real-Time 2.5D Atmospheric Generative Landscape</h1>
+
+    <!-- Top Two-Thirds: High-Resolution 2.5D Atmospheric ASCII Landscape Stage -->
+    <section id="stagePane" class="stage-pane" aria-label="Animated High-Density ASCII Lakeside Park Stage">
+      <canvas id="lakesideCanvas" aria-label="Real-time high-density ASCII art lakeside park landscape with swaying tree, wooden bench, sparkling lake, sailboat, teal crane barge, and 12-mood day-to-night light waves"></canvas>
+      <div id="tapRipple" class="tap-ripple" aria-hidden="true"></div>
+
+      <header class="telemetry-top" aria-label="Elapsed Time, Render Mode Selector, and Atmospheric Mood">
+        <div class="timer-block">
+          <div class="timer-row">
+            <div class="hud-pill">
+              <span id="liveDot" class="live-dot" aria-hidden="true"></span>
+              <time id="glowTimer" class="glow-timer">t 0.00s</time>
+            </div>
+            <nav class="mode-switcher" role="tablist" aria-label="Render Mode">
+              <button id="tabLakeside" class="mode-tab active" role="tab" aria-selected="true" type="button" data-mode="lakeside" title="Atmospheric Tinted ASCII Mode (Key 1)">[1] LAKESIDE</button>
+              <button id="tabVoid" class="mode-tab" role="tab" aria-selected="false" type="button" data-mode="void" title="Pitch-Black Phosphor Terminal Mode (Key 2)">[2] VOID</button>
+            </nav>
+          </div>
+          <div id="timerSub" class="timer-sub">LAKESIDE.ASCII // 2.5D ATMOSPHERIC SHADER · 12 MOODS</div>
+        </div>
+
+        <div class="top-right-meta">
+          <span id="phaseBadge" class="phase-badge"></span>
+          <span id="colorSwatch" class="swatch" aria-hidden="true"></span>
+          <span id="paletteNameTop" class="palette-name-top">Lakeside Noon</span>
+          <span id="gridPill" class="grid-pill">213×53</span>
+        </div>
+      </header>
+
+      <footer class="terminal-bar" role="toolbar" aria-label="Terminal Telemetry and Controls">
+        <div class="status-readout" aria-label="Simulation Status">
+          <span class="stat-pair"><span class="stat-k">beats</span><span id="statBeats" class="stat-v warm">01</span></span>
+          <span class="stat-pair"><span class="stat-k">layers</span><span id="statLayers" class="stat-v">9</span></span>
+          <span class="stat-pair"><span class="stat-k">moods</span><span id="statMoods" class="stat-v warm">1/12</span></span>
+          <span class="stat-pair"><span class="stat-k">sparks</span><span id="statSparks" class="stat-v">0</span></span>
+          <span class="stat-pair"><span class="stat-k">letters</span><span id="statLetters" class="stat-v warm">0</span></span>
+          <span class="stat-pair"><span id="statRun" class="stat-v">running 60 fps</span></span>
+        </div>
+
+        <div class="stage-actions">
+          <button id="btnGust" class="micro-btn" type="button" title="Send lakeside wind gust + leaves (Space / Double-tap)">GUST</button>
+          <button id="btnBeat" class="micro-btn" type="button" title="Sweep next time-of-day light wave (C)">BEAT</button>
+          <button id="btnLoop" class="micro-btn" type="button" title="Wind-scatter dissolve & horizon reform loop (L)">LOOP</button>
+          <button id="btnGlow" class="micro-btn" type="button" title="Cycle glow intensity / CRT scanlines (G)">GLOW</button>
+          <button id="btnPause" class="micro-btn" type="button" title="Pause / Resume (P)">PAUSE</button>
+          <button id="btnSplit" class="micro-btn" type="button" title="Toggle 2:1 Split / Full Art (E)">2:1</button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- Draggable Hairline Split Divider -->
+    <div id="splitDivider" class="split-divider" role="separator" aria-orientation="horizontal" title="Drag to resize · Double-click to reset 2:1">
+      <span class="split-grip" aria-hidden="true"></span>
+    </div>
+
+    <!-- Bottom One-Third: Sleek Dark Code Editor Softly Scrolling Pure-English Python -->
+    <section id="editorPane" class="editor-pane" aria-label="Scrolling Python Source Code Editor">
+      <div class="editor-header">
+        <div class="editor-tabs">
+          <div class="win-dots" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <div class="active-tab">
+            <span id="editorModeBadge" class="tab-badge">DAY</span>
+            <span>lakeside_ascii.py</span>
+          </div>
+        </div>
+        <div class="editor-meta">
+          <span class="editor-meta-hide-sm">Python 3.12 · 24-bit ANSI</span>
+          <span id="editorLineInfo" class="editor-ln">LN 1 / 660</span>
+          <button id="btnScrollToggle" class="scroll-toggle" type="button" title="Toggle soft auto-scroll (S)">AUTO</button>
+        </div>
+      </div>
+
+      <div id="codeViewport" class="code-viewport">
+        <div class="code-focus-band" aria-hidden="true"></div>
+        <div id="codeTrack" class="code-track"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Embedded Pure-English Standard-Library Python Terminal Engine -->
+  <script type="text/plain" id="pythonSource">
+#!/usr/bin/env python3
+"""
+Lakeside Park ASCII — Real-Time 2.5D Atmospheric Generative Landscape
+=====================================================================
+A pure-Python (standard-library only) 24-bit True Color ANSI terminal engine
+recreating a serene lakeside park pixel-art composition in living, high-density
+directional ASCII art:
+
+  - Swaying left-foreground tree trunk, forked branches & multi-layer canopy
+    casting shifting dappled shadows across a wildflower meadow
+  - Iconic 3/4-perspective slatted cedar wooden park bench on concrete footings
+  - Sparkling lake water with animated wave glints, sandbar pier & pilings,
+    gliding sailboat, and gently bobbing teal crane/excavator barge
+  - Distant misty mountain ridges with shore buildings that illuminate at dusk
+  - Fluffy drifting cumulus clouds, stars & crescent moon reflection at night
+  - Beat-synced 12-mood Time-of-Day & Climate Light Wave sweeping diagonally
+    across the scene behind an incandescent wavefront
+  - Dual render modes:
+      * lakeside (default): rich atmospheric cell-tinted high-contrast ASCII
+      * void              : pitch-black (#000000) glowing phosphor ASCII
+
+Usage:
+  python3 lakeside_ascii.py
+  python3 lakeside_ascii.py --mode void --fps 30
+  python3 lakeside_ascii.py --mood golden-hour --beat 5.0
+"""
+
+from __future__ import annotations
+
+import argparse
+import math
+import random
+import shutil
+import signal
+import sys
+import time
+from dataclasses import dataclass
+
+TAU = math.tau
+
+
+def clamp(v: float, lo: float, hi: float) -> float:
+    return lo if v < lo else (hi if v > hi else v)
+
+
+def smoothstep(e0: float, e1: float, x: float) -> float:
+    if e1 == e0:
+        return 0.0
+    t = clamp((x - e0) / (e1 - e0), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def mix(a: float, b: float, t: float) -> float:
+    return a + (b - a) * t
+
+
+def mix_rgb(
+    a: tuple[int, int, int],
+    b: tuple[int, int, int],
+    t: float,
+) -> tuple[float, float, float]:
+    return (
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t,
+        a[2] + (b[2] - a[2]) * t,
+    )
+
+
+def hash2(ix: int, iy: int) -> float:
+    n = (ix * 374761393 + iy * 668265263) ^ 0x5BF03635
+    n = ((n ^ (n >> 13)) * 1274126177) & 0xFFFFFFFF
+    return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
+
+
+# 12 curated lakeside atmospheric time-of-day & climate moods.
+# Mood 0 ("Lakeside Noon") matches the exact measured RGB swatches of the
+# reference lakeside pixel-art scene.
+ATMOSPHERES: tuple[dict[str, object], ...] = (
+    {
+        "key": "lakeside-noon",
+        "name": "Lakeside Noon",
+        "swatch": ("#a6dce0", "#9ed068"),
+        "sky_top": (196, 224, 224),
+        "sky_mid": (224, 238, 228),
+        "sky_hor": (249, 241, 222),
+        "cloud_lit": (253, 246, 230),
+        "cloud_shd": (212, 226, 224),
+        "mtn_far": (176, 208, 212),
+        "mtn_near": (132, 178, 192),
+        "lake_top": (208, 230, 224),
+        "lake_bot": (182, 216, 214),
+        "lake_glint": (252, 250, 236),
+        "sandbar": (210, 208, 186),
+        "leaf_dk": (44, 76, 70),
+        "leaf_md": (66, 126, 86),
+        "leaf_lt": (164, 198, 126),
+        "bark_dk": (70, 58, 50),
+        "bark_lt": (128, 114, 90),
+        "grass_sun": (186, 210, 102),
+        "grass_fg": (138, 184, 74),
+        "grass_shd": (68, 134, 76),
+        "wood_dk": (82, 52, 40),
+        "wood_md": (146, 86, 58),
+        "wood_lt": (188, 122, 82),
+        "iron": (44, 54, 62),
+        "concrete_dk": (104, 118, 108),
+        "concrete_lt": (154, 166, 152),
+        "barge_teal": (48, 156, 150),
+        "wavefront": (255, 252, 232),
+        "night": 0.0,
+        "firefly": 0.0,
+        "star": 0.0,
+        "city_glow": 0.0,
+    },
+    {
+        "key": "sunlit-breeze",
+        "name": "Sunlit Breeze",
+        "swatch": ("#68c6f2", "#b8e06a"),
+        "sky_top": (122, 198, 236),
+        "sky_mid": (182, 226, 240),
+        "sky_hor": (244, 246, 232),
+        "cloud_lit": (255, 253, 244),
+        "cloud_shd": (184, 214, 228),
+        "mtn_far": (142, 192, 214),
+        "mtn_near": (96, 156, 186),
+        "lake_top": (166, 218, 236),
+        "lake_bot": (124, 194, 218),
+        "lake_glint": (255, 255, 244),
+        "sandbar": (214, 210, 182),
+        "leaf_dk": (34, 74, 66),
+        "leaf_md": (58, 134, 82),
+        "leaf_lt": (176, 214, 118),
+        "bark_dk": (66, 54, 44),
+        "bark_lt": (132, 112, 84),
+        "grass_sun": (192, 220, 96),
+        "grass_fg": (132, 192, 72),
+        "grass_shd": (58, 130, 74),
+        "wood_dk": (86, 50, 36),
+        "wood_md": (158, 92, 58),
+        "wood_lt": (204, 134, 86),
+        "iron": (40, 52, 64),
+        "concrete_dk": (106, 120, 114),
+        "concrete_lt": (162, 174, 166),
+        "barge_teal": (36, 174, 168),
+        "wavefront": (240, 255, 255),
+        "night": 0.0,
+        "firefly": 0.0,
+        "star": 0.0,
+        "city_glow": 0.0,
+    },
+    {
+        "key": "warm-afternoon",
+        "name": "Warm Afternoon",
+        "swatch": ("#f2c874", "#70b8b0"),
+        "sky_top": (152, 198, 218),
+        "sky_mid": (218, 224, 206),
+        "sky_hor": (255, 230, 184),
+        "cloud_lit": (255, 244, 212),
+        "cloud_shd": (208, 204, 192),
+        "mtn_far": (162, 188, 194),
+        "mtn_near": (118, 154, 168),
+        "lake_top": (194, 214, 206),
+        "lake_bot": (154, 192, 190),
+        "lake_glint": (255, 240, 198),
+        "sandbar": (214, 198, 164),
+        "leaf_dk": (46, 72, 58),
+        "leaf_md": (82, 126, 72),
+        "leaf_lt": (194, 204, 108),
+        "bark_dk": (76, 56, 44),
+        "bark_lt": (144, 114, 80),
+        "grass_sun": (206, 206, 92),
+        "grass_fg": (154, 178, 66),
+        "grass_shd": (74, 124, 68),
+        "wood_dk": (96, 52, 34),
+        "wood_md": (168, 92, 52),
+        "wood_lt": (218, 140, 82),
+        "iron": (48, 52, 56),
+        "concrete_dk": (116, 118, 104),
+        "concrete_lt": (168, 166, 144),
+        "barge_teal": (58, 152, 140),
+        "wavefront": (255, 242, 196),
+        "night": 0.05,
+        "firefly": 0.0,
+        "star": 0.0,
+        "city_glow": 0.05,
+    },
+    {
+        "key": "golden-hour",
+        "name": "Golden Hour",
+        "swatch": ("#ffaa46", "#ffd97d"),
+        "sky_top": (118, 148, 188),
+        "sky_mid": (228, 186, 146),
+        "sky_hor": (255, 204, 124),
+        "cloud_lit": (255, 224, 158),
+        "cloud_shd": (188, 148, 134),
+        "mtn_far": (156, 144, 156),
+        "mtn_near": (112, 114, 134),
+        "lake_top": (228, 188, 142),
+        "lake_bot": (168, 152, 146),
+        "lake_glint": (255, 232, 152),
+        "sandbar": (202, 172, 132),
+        "leaf_dk": (44, 58, 50),
+        "leaf_md": (96, 114, 58),
+        "leaf_lt": (224, 188, 86),
+        "bark_dk": (68, 44, 34),
+        "bark_lt": (152, 102, 62),
+        "grass_sun": (212, 182, 74),
+        "grass_fg": (152, 146, 56),
+        "grass_shd": (64, 96, 62),
+        "wood_dk": (94, 44, 28),
+        "wood_md": (176, 86, 44),
+        "wood_lt": (236, 144, 74),
+        "iron": (44, 42, 48),
+        "concrete_dk": (112, 102, 92),
+        "concrete_lt": (172, 152, 126),
+        "barge_teal": (62, 138, 132),
+        "wavefront": (255, 234, 168),
+        "night": 0.14,
+        "firefly": 0.0,
+        "star": 0.0,
+        "city_glow": 0.18,
+    },
+    {
+        "key": "amber-sunset",
+        "name": "Amber Sunset",
+        "swatch": ("#ff6638", "#7c468c"),
+        "sky_top": (74, 72, 128),
+        "sky_mid": (196, 104, 102),
+        "sky_hor": (255, 152, 78),
+        "cloud_lit": (255, 182, 104),
+        "cloud_shd": (132, 78, 106),
+        "mtn_far": (118, 86, 122),
+        "mtn_near": (78, 64, 98),
+        "lake_top": (222, 134, 94),
+        "lake_bot": (134, 94, 112),
+        "lake_glint": (255, 206, 116),
+        "sandbar": (162, 114, 92),
+        "leaf_dk": (30, 42, 46),
+        "leaf_md": (76, 82, 54),
+        "leaf_lt": (214, 138, 72),
+        "bark_dk": (52, 32, 30),
+        "bark_lt": (136, 76, 52),
+        "grass_sun": (184, 126, 62),
+        "grass_fg": (118, 102, 54),
+        "grass_shd": (44, 64, 56),
+        "wood_dk": (74, 34, 28),
+        "wood_md": (160, 72, 42),
+        "wood_lt": (236, 126, 68),
+        "iron": (34, 30, 42),
+        "concrete_dk": (92, 78, 78),
+        "concrete_lt": (152, 118, 104),
+        "barge_teal": (54, 116, 122),
+        "wavefront": (255, 216, 156),
+        "night": 0.30,
+        "firefly": 0.12,
+        "star": 0.10,
+        "city_glow": 0.45,
+    },
+    {
+        "key": "rose-twilight",
+        "name": "Rose Twilight",
+        "swatch": ("#f074b4", "#5856a8"),
+        "sky_top": (54, 54, 112),
+        "sky_mid": (156, 94, 146),
+        "sky_hor": (244, 146, 166),
+        "cloud_lit": (252, 174, 188),
+        "cloud_shd": (106, 72, 118),
+        "mtn_far": (98, 78, 124),
+        "mtn_near": (62, 58, 96),
+        "lake_top": (188, 124, 152),
+        "lake_bot": (102, 86, 126),
+        "lake_glint": (255, 198, 214),
+        "sandbar": (132, 104, 116),
+        "leaf_dk": (24, 36, 48),
+        "leaf_md": (56, 78, 74),
+        "leaf_lt": (166, 122, 138),
+        "bark_dk": (44, 30, 38),
+        "bark_lt": (110, 74, 80),
+        "grass_sun": (128, 116, 92),
+        "grass_fg": (82, 96, 72),
+        "grass_shd": (34, 54, 62),
+        "wood_dk": (62, 32, 38),
+        "wood_md": (132, 68, 66),
+        "wood_lt": (198, 114, 108),
+        "iron": (28, 28, 42),
+        "concrete_dk": (80, 74, 88),
+        "concrete_lt": (132, 118, 132),
+        "barge_teal": (58, 114, 132),
+        "wavefront": (255, 206, 232),
+        "night": 0.48,
+        "firefly": 0.32,
+        "star": 0.30,
+        "city_glow": 0.72,
+    },
+    {
+        "key": "blue-hour",
+        "name": "Blue Hour",
+        "swatch": ("#2a54b8", "#74a6ff"),
+        "sky_top": (20, 34, 78),
+        "sky_mid": (46, 78, 138),
+        "sky_hor": (108, 138, 188),
+        "cloud_lit": (138, 166, 212),
+        "cloud_shd": (44, 66, 112),
+        "mtn_far": (52, 76, 122),
+        "mtn_near": (32, 52, 92),
+        "lake_top": (76, 112, 164),
+        "lake_bot": (44, 76, 122),
+        "lake_glint": (178, 216, 255),
+        "sandbar": (78, 92, 112),
+        "leaf_dk": (14, 28, 44),
+        "leaf_md": (32, 66, 78),
+        "leaf_lt": (86, 136, 146),
+        "bark_dk": (28, 28, 42),
+        "bark_lt": (68, 72, 92),
+        "grass_sun": (68, 108, 104),
+        "grass_fg": (44, 86, 82),
+        "grass_shd": (18, 42, 56),
+        "wood_dk": (44, 30, 38),
+        "wood_md": (96, 62, 66),
+        "wood_lt": (144, 102, 104),
+        "iron": (20, 26, 40),
+        "concrete_dk": (56, 68, 86),
+        "concrete_lt": (96, 114, 134),
+        "barge_teal": (44, 132, 154),
+        "wavefront": (186, 230, 255),
+        "night": 0.72,
+        "firefly": 0.68,
+        "star": 0.64,
+        "city_glow": 0.92,
+    },
+    {
+        "key": "starlit-night",
+        "name": "Starlit Night",
+        "swatch": ("#142458", "#ffe47a"),
+        "sky_top": (6, 10, 28),
+        "sky_mid": (14, 24, 56),
+        "sky_hor": (34, 52, 94),
+        "cloud_lit": (58, 78, 118),
+        "cloud_shd": (18, 28, 56),
+        "mtn_far": (24, 38, 70),
+        "mtn_near": (14, 24, 48),
+        "lake_top": (26, 44, 82),
+        "lake_bot": (14, 28, 58),
+        "lake_glint": (186, 224, 255),
+        "sandbar": (46, 56, 72),
+        "leaf_dk": (8, 18, 28),
+        "leaf_md": (22, 48, 56),
+        "leaf_lt": (64, 114, 116),
+        "bark_dk": (18, 18, 28),
+        "bark_lt": (50, 54, 70),
+        "grass_sun": (38, 74, 72),
+        "grass_fg": (24, 58, 58),
+        "grass_shd": (10, 26, 38),
+        "wood_dk": (32, 22, 28),
+        "wood_md": (74, 48, 50),
+        "wood_lt": (118, 82, 78),
+        "iron": (14, 18, 28),
+        "concrete_dk": (38, 48, 62),
+        "concrete_lt": (74, 88, 106),
+        "barge_teal": (36, 128, 146),
+        "wavefront": (196, 238, 255),
+        "night": 1.0,
+        "firefly": 1.0,
+        "star": 1.0,
+        "city_glow": 1.0,
+    },
+    {
+        "key": "moonlit-mist",
+        "name": "Moonlit Mist",
+        "swatch": ("#4090b8", "#d2f6ff"),
+        "sky_top": (12, 24, 46),
+        "sky_mid": (32, 58, 86),
+        "sky_hor": (86, 124, 148),
+        "cloud_lit": (132, 174, 194),
+        "cloud_shd": (38, 64, 88),
+        "mtn_far": (48, 82, 106),
+        "mtn_near": (28, 54, 76),
+        "lake_top": (74, 122, 146),
+        "lake_bot": (40, 82, 108),
+        "lake_glint": (224, 252, 255),
+        "sandbar": (82, 104, 112),
+        "leaf_dk": (12, 28, 36),
+        "leaf_md": (34, 74, 80),
+        "leaf_lt": (106, 168, 168),
+        "bark_dk": (24, 28, 36),
+        "bark_lt": (68, 82, 92),
+        "grass_sun": (68, 118, 108),
+        "grass_fg": (42, 90, 82),
+        "grass_shd": (16, 44, 52),
+        "wood_dk": (38, 32, 36),
+        "wood_md": (88, 66, 66),
+        "wood_lt": (142, 116, 108),
+        "iron": (18, 26, 36),
+        "concrete_dk": (56, 74, 84),
+        "concrete_lt": (108, 134, 144),
+        "barge_teal": (54, 166, 178),
+        "wavefront": (224, 255, 255),
+        "night": 0.85,
+        "firefly": 0.82,
+        "star": 0.84,
+        "city_glow": 0.88,
+    },
+    {
+        "key": "first-light",
+        "name": "First Light",
+        "swatch": ("#5c78c8", "#ffbe9e"),
+        "sky_top": (48, 68, 126),
+        "sky_mid": (132, 136, 176),
+        "sky_hor": (246, 192, 162),
+        "cloud_lit": (255, 214, 186),
+        "cloud_shd": (118, 116, 152),
+        "mtn_far": (112, 126, 162),
+        "mtn_near": (78, 98, 136),
+        "lake_top": (176, 168, 174),
+        "lake_bot": (114, 136, 162),
+        "lake_glint": (255, 224, 194),
+        "sandbar": (148, 140, 136),
+        "leaf_dk": (28, 48, 56),
+        "leaf_md": (62, 96, 82),
+        "leaf_lt": (164, 166, 132),
+        "bark_dk": (48, 38, 42),
+        "bark_lt": (112, 92, 86),
+        "grass_sun": (136, 154, 104),
+        "grass_fg": (94, 132, 82),
+        "grass_shd": (42, 78, 70),
+        "wood_dk": (64, 38, 36),
+        "wood_md": (132, 76, 62),
+        "wood_lt": (194, 122, 96),
+        "iron": (32, 36, 48),
+        "concrete_dk": (86, 92, 98),
+        "concrete_lt": (138, 140, 142),
+        "barge_teal": (54, 136, 142),
+        "wavefront": (255, 232, 206),
+        "night": 0.34,
+        "firefly": 0.16,
+        "star": 0.22,
+        "city_glow": 0.42,
+    },
+    {
+        "key": "morning-mist",
+        "name": "Morning Mist",
+        "swatch": ("#b8e4f0", "#ffd4d8"),
+        "sky_top": (162, 206, 226),
+        "sky_mid": (222, 228, 234),
+        "sky_hor": (255, 228, 220),
+        "cloud_lit": (255, 244, 240),
+        "cloud_shd": (198, 210, 222),
+        "mtn_far": (170, 198, 214),
+        "mtn_near": (134, 170, 192),
+        "lake_top": (218, 226, 228),
+        "lake_bot": (184, 210, 218),
+        "lake_glint": (255, 244, 240),
+        "sandbar": (204, 198, 188),
+        "leaf_dk": (42, 74, 72),
+        "leaf_md": (74, 128, 96),
+        "leaf_lt": (168, 202, 146),
+        "bark_dk": (68, 56, 54),
+        "bark_lt": (128, 114, 102),
+        "grass_sun": (176, 206, 124),
+        "grass_fg": (130, 180, 94),
+        "grass_shd": (68, 128, 86),
+        "wood_dk": (82, 52, 46),
+        "wood_md": (144, 86, 68),
+        "wood_lt": (192, 126, 98),
+        "iron": (44, 52, 64),
+        "concrete_dk": (108, 118, 118),
+        "concrete_lt": (158, 168, 166),
+        "barge_teal": (54, 158, 160),
+        "wavefront": (255, 244, 248),
+        "night": 0.06,
+        "firefly": 0.0,
+        "star": 0.0,
+        "city_glow": 0.08,
+    },
+    {
+        "key": "spring-clear",
+        "name": "Spring Clear",
+        "swatch": ("#88e0d8", "#a8e67a"),
+        "sky_top": (146, 218, 224),
+        "sky_mid": (202, 238, 232),
+        "sky_hor": (244, 248, 230),
+        "cloud_lit": (254, 252, 240),
+        "cloud_shd": (194, 224, 224),
+        "mtn_far": (158, 206, 210),
+        "mtn_near": (112, 174, 186),
+        "lake_top": (190, 232, 228),
+        "lake_bot": (156, 214, 214),
+        "lake_glint": (254, 255, 242),
+        "sandbar": (212, 212, 188),
+        "leaf_dk": (38, 78, 68),
+        "leaf_md": (62, 136, 86),
+        "leaf_lt": (174, 214, 128),
+        "bark_dk": (68, 58, 48),
+        "bark_lt": (128, 118, 92),
+        "grass_sun": (184, 218, 108),
+        "grass_fg": (132, 192, 82),
+        "grass_shd": (60, 134, 78),
+        "wood_dk": (80, 52, 38),
+        "wood_md": (148, 88, 56),
+        "wood_lt": (194, 128, 84),
+        "iron": (42, 54, 62),
+        "concrete_dk": (104, 120, 112),
+        "concrete_lt": (156, 170, 158),
+        "barge_teal": (40, 170, 162),
+        "wavefront": (236, 255, 244),
+        "night": 0.0,
+        "firefly": 0.0,
+        "star": 0.0,
+        "city_glow": 0.0,
+    },
+)
+
+
+@dataclass
+class AmbientSpark:
+    kind: str  # "glint" | "leaf" | "firefly" | "bird"
+    x: float
+    y: float
+    vx: float
+    vy: float
+    age: float
+    max_age: float
+    phase: float
+    glyph: str
+
+
+class AtmosphereWaveEngine:
+    """
+    Beat-synced diagonal light wave that propagates smoothly across the
+    lakeside landscape, transitioning between 12 time-of-day moods behind an
+    incandescent wavefront.
+    """
+
+    def __init__(self, start_mood: int = 0, beat_interval: float = 5.5) -> None:
+        self.prev_idx = start_mood % len(ATMOSPHERES)
+        self.cur_idx = self.prev_idx
+        self.beat_interval = beat_interval
+        self.beat_timer = 0.0
+        self.beat_count = 1
+        self.wave_pos = 2.2
+        self.wave_active = False
+        self.wave_speed = 0.72
+
+    def trigger_beat(self) -> None:
+        self.prev_idx = self.cur_idx
+        self.cur_idx = (self.cur_idx + 1) % len(ATMOSPHERES)
+        self.wave_pos = -0.18
+        self.wave_active = True
+        self.beat_timer = 0.0
+        self.beat_count += 1
+
+    def update(self, dt: float) -> bool:
+        hit = False
+        self.beat_timer += dt
+        if self.beat_timer >= self.beat_interval:
+            self.trigger_beat()
+            hit = True
+        if self.wave_active:
+            self.wave_pos += dt * self.wave_speed
+            if self.wave_pos >= 1.95:
+                self.wave_active = False
+                self.prev_idx = self.cur_idx
+        return hit
+
+    def sample_blend(self, u: float, v: float) -> tuple[float, float]:
+        """Return (blend_t, wavefront_glow) for normalized diagonal coord."""
+        if not self.wave_active:
+            return (1.0, 0.0)
+        diag = u * 0.72 + v * 0.42
+        dist = self.wave_pos - diag
+        blend = smoothstep(-0.14, 0.14, dist)
+        front = math.exp(-((dist / 0.085) ** 2))
+        return (blend, front)
+
+
+# Procedural canopy leaf clusters matching the uploaded pixel art silhouette
+# (cx, cy, rx, ry, tone_bias, sway_phase) in normalized reference coordinates.
+TREE_CANOPY_CLUSTERS: tuple[tuple[float, float, float, float, float, float], ...] = (
+    (0.03, 0.04, 0.11, 0.070, 0.55, 0.1),
+    (0.14, 0.03, 0.13, 0.075, 0.65, 0.7),
+    (0.27, 0.02, 0.13, 0.072, 0.75, 1.3),
+    (0.39, 0.04, 0.10, 0.062, 0.82, 2.0),
+    (0.05, 0.12, 0.11, 0.074, 0.42, 2.6),
+    (0.17, 0.10, 0.12, 0.078, 0.52, 3.2),
+    (0.29, 0.11, 0.11, 0.072, 0.68, 3.8),
+    (0.41, 0.11, 0.08, 0.055, 0.76, 4.4),
+    (0.03, 0.20, 0.09, 0.060, 0.48, 5.0),
+    (0.13, 0.19, 0.10, 0.066, 0.35, 5.5),
+    (0.24, 0.18, 0.10, 0.065, 0.45, 0.4),
+    (0.35, 0.19, 0.09, 0.062, 0.65, 1.1),
+    (0.07, 0.27, 0.07, 0.048, 0.62, 1.8),
+    (0.16, 0.27, 0.06, 0.042, 0.38, 2.5),
+    (0.29, 0.26, 0.07, 0.050, 0.52, 3.1),
+    (0.37, 0.25, 0.06, 0.042, 0.72, 3.9),
+    (0.26, 0.34, 0.052, 0.044, 0.58, 4.6),
+    (0.30, 0.38, 0.038, 0.036, 0.66, 5.2),
+    (0.02, 0.29, 0.045, 0.036, 0.64, 5.9),
+    (0.12, 0.31, 0.040, 0.030, 0.50, 0.9),
+)
+
+# Cumulus cloud puffs: (base_x, y, rx, ry, speed, shade_bias)
+CLOUD_PUFFS: tuple[tuple[float, float, float, float, float, float], ...] = (
+    (0.56, 0.06, 0.09, 0.045, 0.0045, 0.85),
+    (0.64, 0.08, 0.08, 0.040, 0.0045, 0.75),
+    (0.84, 0.12, 0.11, 0.068, 0.0062, 0.92),
+    (0.94, 0.08, 0.12, 0.080, 0.0062, 0.96),
+    (0.99, 0.16, 0.09, 0.062, 0.0062, 0.78),
+    (0.76, 0.34, 0.10, 0.048, 0.0036, 0.82),
+    (0.88, 0.32, 0.12, 0.056, 0.0036, 0.88),
+    (0.97, 0.36, 0.11, 0.052, 0.0036, 0.72),
+    (0.54, 0.37, 0.12, 0.044, 0.0031, 0.76),
+    (0.22, 0.36, 0.11, 0.042, 0.0031, 0.70),
+)
+
+
+class LakesideSimulation:
+    """
+    Real-time animated 2.5D lakeside park simulation with harmonic wind gusts,
+    drifting clouds, shimmering lake ripples, gliding sailboat, bobbing teal
+    crane barge, swaying tree canopy, dappled grass shadow, and ambient sparks.
+    """
+
+    def __init__(
+        self,
+        mood_idx: int = 0,
+        beat_interval: float = 5.5,
+        seed: int | None = None,
+    ) -> None:
+        self.rng = random.Random(seed)
+        self.sim_time = 0.0
+        self.wind_gust = 0.0
+        self.wind_phase = 0.0
+        self.sailboat_x = 0.018
+        self.barge_x = 0.244
+        self.atmosphere = AtmosphereWaveEngine(start_mood=mood_idx, beat_interval=beat_interval)
+        self.sparks: list[AmbientSpark] = []
+        self.spark_acc = 0.0
+        self.layer_count = 9
+
+        self.stars: list[tuple[float, float, float, str]] = []
+        for _ in range(72):
+            self.stars.append(
+                (
+                    self.rng.uniform(0.02, 0.98),
+                    self.rng.uniform(0.02, 0.39),
+                    self.rng.uniform(0.0, TAU),
+                    self.rng.choice((".", "*", "+", "'")),
+                )
+            )
+
+    def trigger_gust(self) -> None:
+        self.wind_gust = min(1.8, self.wind_gust + 1.15)
+        for _ in range(10):
+            self.sparks.append(
+                AmbientSpark(
+                    kind="leaf",
+                    x=self.rng.uniform(0.04, 0.38),
+                    y=self.rng.uniform(0.08, 0.36),
+                    vx=self.rng.uniform(0.045, 0.11),
+                    vy=self.rng.uniform(0.025, 0.075),
+                    age=0.0,
+                    max_age=self.rng.uniform(2.0, 4.2),
+                    phase=self.rng.uniform(0.0, TAU),
+                    glyph=self.rng.choice(("~", ",", "'", "*", "/")),
+                )
+            )
+
+    def step(self, dt: float) -> None:
+        dt = min(dt, 0.05)
+        self.sim_time += dt
+        self.wind_phase += dt * (1.35 + self.wind_gust * 0.85)
+        self.wind_gust *= math.exp(-1.1 * dt)
+
+        # Gentle breeze pulsing naturally
+        beat_hit = self.atmosphere.update(dt)
+        if beat_hit:
+            self.wind_gust = min(1.4, self.wind_gust + 0.55)
+
+        # Sailboat glides quietly across the far left-to-right horizon
+        self.sailboat_x += dt * 0.0042
+        if self.sailboat_x > 1.06:
+            self.sailboat_x = -0.05
+
+        # Teal crane barge holds station near left-center with gentle tidal sway
+        self.barge_x = 0.244 + 0.008 * math.sin(self.sim_time * 0.22)
+
+        self._update_sparks(dt, beat_hit)
+
+    def _update_sparks(self, dt: float, beat_hit: bool) -> None:
+        mood = ATMOSPHERES[self.atmosphere.cur_idx]
+        firefly_lvl = float(mood["firefly"])
+        spawn_rate = 14.0 + self.wind_gust * 14.0 + firefly_lvl * 10.0
+        self.spark_acc += dt * spawn_rate + (8.0 if beat_hit else 0.0)
+
+        while self.spark_acc >= 1.0 and len(self.sparks) < 92:
+            self.spark_acc -= 1.0
+            roll = self.rng.random()
+            if firefly_lvl > 0.25 and roll < 0.36:
+                self.sparks.append(
+                    AmbientSpark(
+                        kind="firefly",
+                        x=self.rng.uniform(0.06, 0.94),
+                        y=self.rng.uniform(0.64, 0.95),
+                        vx=self.rng.uniform(-0.018, 0.018),
+                        vy=self.rng.uniform(-0.018, 0.008),
+                        age=0.0,
+                        max_age=self.rng.uniform(2.2, 4.6),
+                        phase=self.rng.uniform(0.0, TAU),
+                        glyph=self.rng.choice(("*", "+", "o", ".")),
+                    )
+                )
+            elif roll < 0.72:
+                self.sparks.append(
+                    AmbientSpark(
+                        kind="glint",
+                        x=self.rng.uniform(0.04, 0.96),
+                        y=self.rng.uniform(0.515, 0.645),
+                        vx=self.rng.uniform(-0.006, 0.012),
+                        vy=0.0,
+                        age=0.0,
+                        max_age=self.rng.uniform(0.55, 1.45),
+                        phase=self.rng.uniform(0.0, TAU),
+                        glyph=self.rng.choice(("*", "+", ".", "'")),
+                    )
+                )
+            elif roll < 0.95 or float(mood["night"]) >= 0.45:
+                self.sparks.append(
+                    AmbientSpark(
+                        kind="leaf",
+                        x=self.rng.uniform(0.02, 0.40),
+                        y=self.rng.uniform(0.08, 0.38),
+                        vx=self.rng.uniform(0.025, 0.075) * (1.0 + self.wind_gust * 0.7),
+                        vy=self.rng.uniform(0.022, 0.058),
+                        age=0.0,
+                        max_age=self.rng.uniform(2.4, 4.8),
+                        phase=self.rng.uniform(0.0, TAU),
+                        glyph=self.rng.choice(("~", ",", "'", "*")),
+                    )
+                )
+            else:
+                self.sparks.append(
+                    AmbientSpark(
+                        kind="bird",
+                        x=-0.02 if self.rng.random() < 0.6 else 1.02,
+                        y=self.rng.uniform(0.10, 0.34),
+                        vx=0.048 if self.rng.random() < 0.6 else -0.044,
+                        vy=self.rng.uniform(-0.004, 0.004),
+                        age=0.0,
+                        max_age=self.rng.uniform(8.0, 14.0),
+                        phase=self.rng.uniform(0.0, TAU),
+                        glyph="v",
+                    )
+                )
+
+        alive: list[AmbientSpark] = []
+        for s in self.sparks:
+            s.age += dt
+            if s.age >= s.max_age:
+                continue
+            if s.kind == "leaf":
+                s.x += (s.vx + 0.018 * math.sin(self.sim_time * 3.1 + s.phase)) * dt
+                s.y += (s.vy + 0.012 * math.cos(self.sim_time * 2.4 + s.phase)) * dt
+                if s.y > 0.96:
+                    continue
+            elif s.kind == "firefly":
+                s.x += (s.vx + 0.016 * math.sin(self.sim_time * 1.9 + s.phase)) * dt
+                s.y += (s.vy + 0.014 * math.cos(self.sim_time * 2.3 + s.phase)) * dt
+            elif s.kind == "bird":
+                s.x += s.vx * dt
+                s.y += (s.vy + 0.006 * math.sin(self.sim_time * 4.5 + s.phase)) * dt
+                s.glyph = "v" if math.sin(self.sim_time * 7.2 + s.phase) > 0.0 else "^"
+                if s.x < -0.06 or s.x > 1.06:
+                    continue
+            else:
+                s.x += s.vx * dt
+            alive.append(s)
+        self.sparks = alive
+
+    @staticmethod
+    def mountain_far_y(u: float) -> float:
+        return (
+            0.464
+            - 0.024 * math.cos((u - 0.14) * 5.4)
+            - 0.016 * math.sin(u * 11.2 + 0.5)
+            - 0.018 * math.exp(-((u - 0.96) / 0.18) ** 2)
+            + 0.014 * math.exp(-((u - 0.44) / 0.14) ** 2)
+        )
+
+    @staticmethod
+    def mountain_near_y(u: float) -> float:
+        left_hill = 0.068 * math.exp(-((u - 0.06) / 0.22) ** 2)
+        right_hill = 0.056 * math.exp(-((u - 0.98) / 0.15) ** 2)
+        return 0.486 - left_hill - right_hill - 0.006 * math.sin(u * 18.0)
+
+    @staticmethod
+    def shore_grass_y(u: float) -> float:
+        return (
+            0.618
+            + 0.036 * smoothstep(0.24, 0.88, u)
+            - 0.014 * math.exp(-((u - 0.62) / 0.14) ** 2)
+            + 0.005 * math.sin(u * 23.0 + 0.8)
+        )
+
+    @staticmethod
+    def hedge_left_y(u: float) -> float:
+        if u > 0.285:
+            return 1.0
+        taper = smoothstep(0.285, 0.21, u)
+        return 0.612 - 0.036 * taper - 0.012 * math.sin(u * 38.0) - 0.007 * math.cos(u * 67.0)
+
+    @staticmethod
+    def bush_right_y(u: float) -> float:
+        if u < 0.895:
+            return 1.0
+        rise = smoothstep(0.895, 0.955, u)
+        return 0.720 - 0.072 * rise - 0.010 * math.sin(u * 48.0)
+
+
+class LakesideAsciiRenderer:
+    """
+    High-density double-buffered 24-bit True Color ANSI terminal renderer for
+    the Lakeside Park landscape. Supports both atmospheric tinted ASCII
+    (`lakeside`) and pure pitch-black glowing phosphor ASCII (`void`).
+    """
+
+    def __init__(self, cols: int, rows: int, mode: str = "lakeside") -> None:
+        self.cols = cols
+        self.rows = rows
+        self.mode = mode
+        self.prev_cells: list[str] = []
+
+    def resize(self, cols: int, rows: int) -> None:
+        self.cols = cols
+        self.rows = rows
+        self.prev_cells = []
+
+    def _blend_mood_rgb(
+        self,
+        m0: dict[str, object],
+        m1: dict[str, object],
+        key: str,
+        t: float,
+    ) -> tuple[float, float, float]:
+        return mix_rgb(m0[key], m1[key], t)  # type: ignore[arg-type]
+
+    def render_frame(self, sim: LakesideSimulation) -> str:
+        cols, rows = self.cols, self.rows
+        m0 = ATMOSPHERES[sim.atmosphere.prev_idx]
+        m1 = ATMOSPHERES[sim.atmosphere.cur_idx]
+        t_now = sim.sim_time
+        wind = math.sin(sim.wind_phase) * (0.007 + 0.014 * sim.wind_gust)
+        is_void = self.mode == "void"
+
+        # Pre-index active sparks into grid cells
+        spark_map: dict[tuple[int, int], AmbientSpark] = {}
+        for sp in sim.sparks:
+            sx = int(sp.x * cols)
+            sy = int(sp.y * rows)
+            if 0 <= sx < cols and 0 <= sy < rows:
+                spark_map[(sx, sy)] = sp
+
+        # Pre-index stars when visible
+        star_map: dict[tuple[int, int], tuple[float, str]] = {}
+        for sx_u, sy_v, ph, g in sim.stars:
+            gx = int(sx_u * cols)
+            gy = int(sy_v * rows)
+            if 0 <= gx < cols and 0 <= gy < rows:
+                star_map[(gx, gy)] = (ph, g)
+
+        cells: list[str] = [""] * (cols * rows)
+        for y in range(rows):
+            v = (y + 0.5) / rows
+            row_off = y * cols
+            for x in range(cols):
+                u = (x + 0.5) / cols
+                bt, wf = sim.atmosphere.sample_blend(u, v)
+                night_amt = mix(float(m0["night"]), float(m1["night"]), bt)
+                city_amt = mix(float(m0["city_glow"]), float(m1["city_glow"]), bt)
+                star_amt = mix(float(m0["star"]), float(m1["star"]), bt)
+
+                n_cell = hash2(x, y)
+                glyph = "."
+                fr, fg, fb = 0.0, 0.0, 0.0
+                br, bg, bb = 0.0, 0.0, 0.0
+
+                # 1. Sky & Drifting Cumulus Clouds
+                sky_t = clamp(v / 0.48, 0.0, 1.0)
+                if sky_t < 0.52:
+                    s_col = mix_rgb(
+                        tuple(int(c) for c in self._blend_mood_rgb(m0, m1, "sky_top", bt)),  # type: ignore[arg-type]
+                        tuple(int(c) for c in self._blend_mood_rgb(m0, m1, "sky_mid", bt)),  # type: ignore[arg-type]
+                        sky_t / 0.52,
+                    )
+                else:
+                    s_col = mix_rgb(
+                        tuple(int(c) for c in self._blend_mood_rgb(m0, m1, "sky_mid", bt)),  # type: ignore[arg-type]
+                        tuple(int(c) for c in self._blend_mood_rgb(m0, m1, "sky_hor", bt)),  # type: ignore[arg-type]
+                        (sky_t - 0.52) / 0.48,
+                    )
+                br, bg, bb = s_col
+                fr, fg, fb = s_col[0] * 1.08, s_col[1] * 1.08, s_col[2] * 1.08
+                glyph = "." if (x + y) % 2 == 0 else (":" if n_cell > 0.62 else " ")
+
+                # Stars & Crescent Moon at night
+                if star_amt > 0.08 and v < 0.41:
+                    st = star_map.get((x, y))
+                    if st is not None:
+                        tw = 0.45 + 0.55 * math.sin(t_now * 2.6 + st[0])
+                        if tw * star_amt > 0.28:
+                            glyph = st[1]
+                            fr = mix(fr, 255.0, tw * star_amt)
+                            fg = mix(fg, 248.0, tw * star_amt)
+                            fb = mix(fb, 224.0, tw * star_amt)
+                    md = math.hypot((u - 0.72) * 1.5, v - 0.13)
+                    md_cut = math.hypot((u - 0.735) * 1.5, v - 0.118)
+                    if md < 0.036 and md_cut > 0.028:
+                        glyph = "@" if md < 0.022 else "("
+                        fr = mix(fr, 255.0, star_amt)
+                        fg = mix(fg, 250.0, star_amt)
+                        fb = mix(fb, 218.0, star_amt)
+
+                # Clouds
+                if v < 0.44:
+                    cloud_d = 0.0
+                    cloud_shade = 0.7
+                    for bx, cy, rx, ry, spd, sb in CLOUD_PUFFS:
+                        cx = (bx + t_now * spd) % 1.24 - 0.12
+                        dx = (u - cx) / rx
+                        dy = (v - cy) / ry
+                        d2 = dx * dx + dy * dy
+                        if d2 < 1.0:
+                            val = (1.0 - d2) * (0.76 + 0.24 * math.sin(u * 26.0 + v * 14.0))
+                            if val > cloud_d:
+                                cloud_d = val
+                                cloud_shade = clamp(sb - dy * 0.28, 0.15, 1.0)
+                    if cloud_d > 0.14:
+                        c_shd = self._blend_mood_rgb(m0, m1, "cloud_shd", bt)
+                        c_lit = self._blend_mood_rgb(m0, m1, "cloud_lit", bt)
+                        cm = smoothstep(0.14, 0.75, cloud_d) * cloud_shade
+                        br = mix(br, mix(c_shd[0], c_lit[0], cm), smoothstep(0.14, 0.45, cloud_d))
+                        bg = mix(bg, mix(c_shd[1], c_lit[1], cm), smoothstep(0.14, 0.45, cloud_d))
+                        bb = mix(bb, mix(c_shd[2], c_lit[2], cm), smoothstep(0.14, 0.45, cloud_d))
+                        fr, fg, fb = br * 1.06, bg * 1.06, bb * 1.06
+                        glyph = "@" if cloud_d > 0.68 else ("#" if cloud_d > 0.46 else ("=" if cloud_d > 0.28 else ":"))
+
+                # 2. Distant Mountains & Shore City Lights
+                m_far_y = sim.mountain_far_y(u)
+                m_near_y = sim.mountain_near_y(u)
+                if m_far_y <= v < 0.508:
+                    mc = self._blend_mood_rgb(m0, m1, "mtn_far", bt)
+                    br, bg, bb = mc
+                    fr, fg, fb = mc[0] * 1.08, mc[1] * 1.08, mc[2] * 1.08
+                    glyph = "^" if abs(v - m_far_y) < 0.012 else (":" if n_cell > 0.45 else ";")
+                if m_near_y <= v < 0.508:
+                    mc = self._blend_mood_rgb(m0, m1, "mtn_near", bt)
+                    br, bg, bb = mc
+                    fr, fg, fb = mc[0] * 1.12, mc[1] * 1.12, mc[2] * 1.12
+                    glyph = "/" if n_cell > 0.65 else ("\\" if n_cell < 0.30 else "=")
+                if 0.494 <= v <= 0.508 and u > 0.34:
+                    # Distant shoreline buildings (bright white by day, warm twinkling lights at dusk/night)
+                    if hash2(x, 7) > 0.52:
+                        if city_amt > 0.22:
+                            tw = 0.65 + 0.35 * math.sin(t_now * 3.0 + x * 1.7)
+                            fr = mix(244.0, 255.0, tw)
+                            fg = mix(226.0, 214.0, city_amt)
+                            fb = mix(220.0, 128.0, city_amt)
+                            glyph = "*" if tw > 0.8 else ":"
+                        else:
+                            fr, fg, fb = 246.0, 246.0, 240.0
+                            glyph = "=" if n_cell > 0.5 else ":"
+
+                # 3. Sparkling Lake Water
+                grass_y = sim.shore_grass_y(u)
+                if 0.508 <= v < grass_y:
+                    wt = clamp((v - 0.508) / max(0.01, grass_y - 0.508), 0.0, 1.0)
+                    lt = self._blend_mood_rgb(m0, m1, "lake_top", bt)
+                    lb = self._blend_mood_rgb(m0, m1, "lake_bot", bt)
+                    lg = self._blend_mood_rgb(m0, m1, "lake_glint", bt)
+                    rip = 0.5 + 0.5 * math.sin(u * 48.0 - t_now * 2.1 + math.sin(v * 64.0 + t_now * 1.3) * 1.5)
+                    shimmer = smoothstep(0.68, 0.98, rip) * (0.45 + 0.55 * math.exp(-((u - 0.66) / 0.32) ** 2))
+                    br = mix(lt[0], lb[0], wt)
+                    bg = mix(lt[1], lb[1], wt)
+                    bb = mix(lt[2], lb[2], wt)
+                    fr = mix(br * 0.92, lg[0], shimmer)
+                    fg = mix(bg * 0.94, lg[1], shimmer)
+                    fb = mix(bb * 0.98, lg[2], shimmer)
+                    glyph = "=" if shimmer > 0.62 else ("~" if rip > 0.54 else ("-" if n_cell > 0.35 else "."))
+
+                    # Sandbar / breakwater pier + pilings + two tiny left shore tufts
+                    sb_thick = 0.012 if u < 0.38 else 0.0065
+                    if abs(v - 0.548) <= sb_thick * 0.5:
+                        sc = self._blend_mood_rgb(m0, m1, "sandbar", bt)
+                        br, bg, bb = sc
+                        fr, fg, fb = sc[0] * 1.05, sc[1] * 1.05, sc[2] * 1.05
+                        glyph = "=" if u < 0.38 else "-"
+                    for tu_u, tu_rx, tu_ry in ((0.068, 0.014, 0.011), (0.114, 0.022, 0.017)):
+                        if math.hypot((u - tu_u) / tu_rx, (v - 0.538) / tu_ry) < 1.0 and v <= 0.548:
+                            l_md = self._blend_mood_rgb(m0, m1, "leaf_md", bt)
+                            l_lt = self._blend_mood_rgb(m0, m1, "leaf_lt", bt)
+                            br, bg, bb = l_md
+                            fr, fg, fb = l_lt
+                            glyph = "w" if v < 0.538 else "#"
+                    for px_u in (0.335, 0.435, 0.505, 0.625, 0.785):
+                        if abs(u - px_u) < 0.0045 and 0.548 <= v <= 0.576:
+                            fr, fg, fb = 62.0, 74.0, 82.0
+                            br, bg, bb = 42.0, 52.0, 60.0
+                            glyph = "|"
+                    # Subtle rippled water reflections beneath the sailboat and teal crane barge
+                    if 0.542 <= v <= 0.588 and abs(u - sim.barge_x) < 0.032:
+                        ref_rip = 0.5 + 0.5 * math.sin(v * 140.0 + t_now * 4.0)
+                        if ref_rip > 0.45:
+                            teal = self._blend_mood_rgb(m0, m1, "barge_teal", bt)
+                            br = mix(br, teal[0] * 0.68, 0.42)
+                            bg = mix(bg, teal[1] * 0.68, 0.42)
+                            bb = mix(bb, teal[2] * 0.68, 0.42)
+                            fr, fg, fb = mix(fr, teal[0], 0.5), mix(fg, teal[1], 0.5), mix(fb, teal[2], 0.5)
+                            glyph = "~"
+
+                # 4. Distant Sailboat & Iconic Teal Crane Barge
+                sb_bob = 0.004 * math.sin(t_now * 2.2 + 0.4)
+                sb_x = sim.sailboat_x
+                if abs(u - sb_x) < 0.022 and 0.455 + sb_bob <= v <= 0.545 + sb_bob:
+                    rel_y = (v - (0.458 + sb_bob)) / 0.075
+                    if 0.0 <= rel_y <= 0.82 and abs(u - sb_x) <= 0.018 * rel_y:
+                        fr, fg, fb = 250.0, 248.0, 242.0
+                        br, bg, bb = 222.0, 228.0, 232.0
+                        glyph = "/" if u < sb_x else ("\\" if u > sb_x + 0.003 else "|")
+                    elif 0.82 < rel_y <= 1.02 and abs(u - sb_x) <= 0.020:
+                        fr, fg, fb = 92.0, 102.0, 114.0
+                        br, bg, bb = 68.0, 76.0, 88.0
+                        glyph = "="
+
+                bg_bob = 0.0035 * math.sin(t_now * 1.75)
+                bx = sim.barge_x
+                if abs(u - bx) < 0.042 and 0.478 + bg_bob <= v <= 0.544 + bg_bob:
+                    teal = self._blend_mood_rgb(m0, m1, "barge_teal", bt)
+                    # Pontoon hull
+                    if 0.522 + bg_bob <= v <= 0.538 + bg_bob and abs(u - bx) <= 0.038:
+                        fr, fg, fb = 148.0, 108.0, 82.0
+                        br, bg, bb = 96.0, 68.0, 54.0
+                        glyph = "#"
+                    # Cabin on right of pontoon
+                    elif 0.502 + bg_bob <= v <= 0.524 + bg_bob and 0.004 <= (u - bx) <= 0.026:
+                        fr, fg, fb = 188.0, 146.0, 96.0
+                        br, bg, bb = 128.0, 96.0, 66.0
+                        glyph = "[" if (u - bx) < 0.012 else "]"
+                    # Articulated teal excavator boom angled left
+                    elif 0.482 + bg_bob <= v <= 0.526 + bg_bob and -0.028 <= (u - bx) <= 0.010:
+                        boom_y = 0.486 + bg_bob + abs((u - bx) + 0.010) * 1.85
+                        if abs(v - boom_y) < 0.012:
+                            fr, fg, fb = teal[0] * 1.2, teal[1] * 1.2, teal[2] * 1.2
+                            br, bg, bb = teal
+                            glyph = "/" if (u - bx) < -0.010 else "\\"
+
+                # 5. Foreground Grass Meadow, Bushes & Dappled Tree Shadow
+                hedge_y = sim.hedge_left_y(u)
+                bush_y = sim.bush_right_y(u)
+                if v >= grass_y or v >= hedge_y or v >= bush_y:
+                    g_sun = self._blend_mood_rgb(m0, m1, "grass_sun", bt)
+                    g_fg = self._blend_mood_rgb(m0, m1, "grass_fg", bt)
+                    g_shd = self._blend_mood_rgb(m0, m1, "grass_shd", bt)
+                    l_dk = self._blend_mood_rgb(m0, m1, "leaf_dk", bt)
+                    l_md = self._blend_mood_rgb(m0, m1, "leaf_md", bt)
+                    l_lt = self._blend_mood_rgb(m0, m1, "leaf_lt", bt)
+
+                    if v >= hedge_y and v < 0.695 and u < 0.285:
+                        ht = clamp((v - hedge_y) / 0.09, 0.0, 1.0)
+                        c_h = mix_rgb(tuple(int(c) for c in l_lt), tuple(int(c) for c in l_dk), ht * 0.85)  # type: ignore[arg-type]
+                        br, bg, bb = c_h
+                        fr, fg, fb = c_h[0] * 1.15, c_h[1] * 1.15, c_h[2] * 1.15
+                        glyph = "*" if ht < 0.28 else ("w" if n_cell > 0.45 else "#")
+                    elif v >= bush_y and v < 0.785 and u > 0.895:
+                        bt_r = clamp((v - bush_y) / 0.11, 0.0, 1.0)
+                        c_b = mix_rgb(tuple(int(c) for c in l_lt), tuple(int(c) for c in l_dk), bt_r * 0.88)  # type: ignore[arg-type]
+                        br, bg, bb = c_b
+                        fr, fg, fb = c_b[0] * 1.14, c_b[1] * 1.14, c_b[2] * 1.14
+                        glyph = "+" if bt_r < 0.30 else ("m" if n_cell > 0.5 else "#")
+                    else:
+                        gt = clamp((v - grass_y) / max(0.01, 1.0 - grass_y), 0.0, 1.0)
+                        base_g = (
+                            mix(g_sun[0], g_fg[0], gt),
+                            mix(g_sun[1], g_fg[1], gt),
+                            mix(g_sun[2], g_fg[2], gt),
+                        )
+                        # Diagonal dappled tree shadow + bench shadow
+                        sh_dx = (u - (0.20 + wind * 0.6)) / 0.34
+                        sh_dy = (v - 0.81) / 0.125
+                        tree_sh = smoothstep(1.15, 0.42, math.hypot(sh_dx, sh_dy))
+                        dapple = 0.5 + 0.5 * math.sin((u + wind * 0.7) * 42.0 + v * 28.0)
+                        tree_sh *= 0.66 + 0.34 * dapple
+                        b_sh = smoothstep(1.05, 0.35, math.hypot((u - 0.57) / 0.21, (v - 0.84) / 0.075))
+                        sh_amt = clamp(max(tree_sh, b_sh * 0.88), 0.0, 0.92)
+                        br = mix(base_g[0], g_shd[0], sh_amt)
+                        bg = mix(base_g[1], g_shd[1], sh_amt)
+                        bb = mix(base_g[2], g_shd[2], sh_amt)
+                        fr, fg, fb = br * 1.14, bg * 1.14, bb * 1.14
+                        grass_sway = math.sin(u * 30.0 - t_now * 2.4 + v * 12.0)
+                        if n_cell > 0.965 and v > 0.74:
+                            # Tiny pink/cream wildflower clovers
+                            fr = mix(248.0, 190.0, night_amt)
+                            fg = mix(178.0, 168.0, night_amt)
+                            fb = mix(196.0, 210.0, night_amt)
+                            glyph = "*" if n_cell > 0.985 else "."
+                        else:
+                            glyph = "/" if grass_sway > 0.45 else ("," if n_cell > 0.55 else ("'" if n_cell > 0.28 else ";"))
+
+                # 6. Hero 3/4 Slatted Wooden Park Bench (Center Foreground)
+                # Concrete pedestal blocks
+                for bx0, bx1, by0, by1 in ((0.402, 0.454, 0.788, 0.850), (0.640, 0.692, 0.818, 0.892)):
+                    if bx0 <= u <= bx1 and by0 <= v <= by1:
+                        c_dk = self._blend_mood_rgb(m0, m1, "concrete_dk", bt)
+                        c_lt = self._blend_mood_rgb(m0, m1, "concrete_lt", bt)
+                        side_t = smoothstep(bx0, bx1, u)
+                        br = mix(c_dk[0], c_lt[0], side_t)
+                        bg = mix(c_dk[1], c_lt[1], side_t)
+                        bb = mix(c_dk[2], c_lt[2], side_t)
+                        fr, fg, fb = br * 1.12, bg * 1.12, bb * 1.12
+                        glyph = "H" if side_t > 0.52 else "#"
+
+                # Slatted wooden backrest + seat lip + 3 dark iron straps
+                if 0.376 <= u <= 0.716:
+                    bu = clamp((u - 0.376) / (0.692 - 0.376), 0.0, 1.0)
+                    top_y = mix(0.667, 0.696, bu)
+                    bot_y = mix(0.768, 0.798, bu)
+                    if u <= 0.694 and top_y <= v <= bot_y:
+                        bv = (v - top_y) / max(0.001, bot_y - top_y)
+                        strap_hit = False
+                        for su in (0.10, 0.47, 0.89):
+                            if abs(bu - (su + bv * 0.032)) < 0.022:
+                                strap_hit = True
+                                break
+                        if strap_hit:
+                            ic = self._blend_mood_rgb(m0, m1, "iron", bt)
+                            br, bg, bb = ic
+                            fr, fg, fb = ic[0] + 46.0, ic[1] + 54.0, ic[2] + 64.0
+                            glyph = "|"
+                        else:
+                            w_dk = self._blend_mood_rgb(m0, m1, "wood_dk", bt)
+                            w_md = self._blend_mood_rgb(m0, m1, "wood_md", bt)
+                            w_lt = self._blend_mood_rgb(m0, m1, "wood_lt", bt)
+                            slat_f = (bv * 4.0) % 1.0
+                            if slat_f > 0.84:
+                                br, bg, bb = w_dk
+                                fr, fg, fb = w_dk[0] * 1.1, w_dk[1] * 1.1, w_dk[2] * 1.1
+                                glyph = "_"
+                            elif slat_f < 0.22:
+                                br, bg, bb = w_lt
+                                fr, fg, fb = w_lt[0] * 1.12, w_lt[1] * 1.12, w_lt[2] * 1.12
+                                glyph = "="
+                            else:
+                                br, bg, bb = w_md
+                                fr, fg, fb = w_md[0] * 1.12, w_md[1] * 1.12, w_md[2] * 1.12
+                                glyph = "#" if n_cell > 0.45 else "-"
+                    elif u > 0.686 and 0.774 <= v <= 0.806:
+                        w_lt = self._blend_mood_rgb(m0, m1, "wood_lt", bt)
+                        br, bg, bb = w_lt
+                        fr, fg, fb = w_lt[0] * 1.15, w_lt[1] * 1.15, w_lt[2] * 1.15
+                        glyph = "="
+
+                # 7. Hero Left-Foreground Tree Trunk, Forked Boughs & Swaying Leaf Canopy
+                trunk_cx = 0.182 + 0.005 * math.sin(v * 7.5) + wind * max(0.0, 0.72 - v) * 0.45
+                trunk_half = 0.011 + 0.008 * smoothstep(0.60, 0.73, v)
+                b_dk = self._blend_mood_rgb(m0, m1, "bark_dk", bt)
+                b_lt = self._blend_mood_rgb(m0, m1, "bark_lt", bt)
+                if 0.27 <= v <= 0.728 and abs(u - trunk_cx) <= trunk_half:
+                    side_b = clamp((u - (trunk_cx - trunk_half)) / max(0.001, 2.0 * trunk_half), 0.0, 1.0)
+                    br = mix(b_dk[0], b_lt[0], side_b)
+                    bg = mix(b_dk[1], b_lt[1], side_b)
+                    bb = mix(b_dk[2], b_lt[2], side_b)
+                    fr, fg, fb = br * 1.18, bg * 1.18, bb * 1.18
+                    glyph = "|" if side_b > 0.55 else ("#" if n_cell > 0.4 else "I")
+                # Forked upper branches visible under the canopy
+                elif 0.14 <= v <= 0.34 and 0.03 <= u <= 0.34:
+                    for x0, y0, x1, y1, bw in (
+                        (0.180, 0.315, 0.075, 0.220, 0.0070),
+                        (0.184, 0.300, 0.290, 0.210, 0.0065),
+                        (0.178, 0.270, 0.130, 0.165, 0.0055),
+                        (0.186, 0.255, 0.245, 0.155, 0.0052),
+                    ):
+                        dx_b, dy_b = x1 - x0, y1 - y0
+                        seg2 = dx_b * dx_b + dy_b * dy_b
+                        t_b = clamp(((u - (x0 + wind * 0.4)) * dx_b + (v - y0) * dy_b) / seg2, 0.0, 1.0)
+                        px_b = x0 + wind * 0.4 + dx_b * t_b
+                        py_b = y0 + dy_b * t_b
+                        if math.hypot((u - px_b) * 1.4, v - py_b) < bw:
+                            br, bg, bb = b_dk
+                            fr, fg, fb = b_lt
+                            glyph = "\\" if dx_b < 0.0 else "/"
+                            break
+
+                # Swaying multi-cluster leaf canopy
+                if u < 0.54 and v < 0.44:
+                    canopy_d = 0.0
+                    canopy_lit = 0.5
+                    for cx0, cy0, rx, ry, tb, sph in TREE_CANOPY_CLUSTERS:
+                        sway_x = wind * (1.1 + 0.35 * math.sin(t_now * 2.1 + sph))
+                        sway_y = abs(wind) * 0.22 * math.cos(t_now * 2.3 + sph)
+                        dx = (u - (cx0 + sway_x)) / rx
+                        dy = (v - (cy0 + sway_y)) / ry
+                        d2 = dx * dx + dy * dy
+                        if d2 < 1.12:
+                            jitter = 0.82 + 0.28 * math.sin(u * 55.0 + v * 48.0 + sph)
+                            val = (1.12 - d2) * jitter
+                            if val > canopy_d:
+                                canopy_d = val
+                                canopy_lit = clamp(tb + dx * 0.25 - dy * 0.30, 0.0, 1.0)
+                    if canopy_d > 0.24:
+                        l_dk = self._blend_mood_rgb(m0, m1, "leaf_dk", bt)
+                        l_md = self._blend_mood_rgb(m0, m1, "leaf_md", bt)
+                        l_lt = self._blend_mood_rgb(m0, m1, "leaf_lt", bt)
+                        if canopy_lit < 0.48:
+                            t_l = canopy_lit / 0.48
+                            lc = (mix(l_dk[0], l_md[0], t_l), mix(l_dk[1], l_md[1], t_l), mix(l_dk[2], l_md[2], t_l))
+                        else:
+                            t_l = (canopy_lit - 0.48) / 0.52
+                            lc = (mix(l_md[0], l_lt[0], t_l), mix(l_md[1], l_lt[1], t_l), mix(l_md[2], l_lt[2], t_l))
+                        br, bg, bb = lc
+                        fr, fg, fb = lc[0] * 1.18, lc[1] * 1.18, lc[2] * 1.18
+                        glyph = "*" if canopy_lit > 0.72 else ("@" if canopy_d > 0.84 else ("#" if canopy_d > 0.56 else ("w" if n_cell > 0.45 else "+")))
+
+                # 8. Incandescent Beat-Synced Atmospheric Wavefront Highlight
+                if wf > 0.04:
+                    wfc = self._blend_mood_rgb(m0, m1, "wavefront", bt)
+                    fr = mix(fr, wfc[0], wf * 0.85)
+                    fg = mix(fg, wfc[1], wf * 0.85)
+                    fb = mix(fb, wfc[2], wf * 0.85)
+                    if wf > 0.55 and glyph in (" ", ".", ":"):
+                        glyph = "+" if wf > 0.78 else "*"
+
+                # 9. Ambient Sparks (Water Glints, Drifting Leaves, Fireflies, Distant Birds)
+                sp = spark_map.get((x, y))
+                if sp is not None:
+                    life = sp.age / max(0.01, sp.max_age)
+                    fade = math.sin(life * math.pi)
+                    tw = 0.55 + 0.45 * math.sin(t_now * 7.5 + sp.phase)
+                    if sp.kind == "firefly":
+                        fr, fg, fb = 255.0, 246.0, 142.0
+                        glyph = sp.glyph
+                    elif sp.kind == "glint":
+                        lg = self._blend_mood_rgb(m0, m1, "lake_glint", bt)
+                        fr = mix(fr, lg[0], clamp(fade * tw, 0.0, 1.0))
+                        fg = mix(fg, lg[1], clamp(fade * tw, 0.0, 1.0))
+                        fb = mix(fb, lg[2], clamp(fade * tw, 0.0, 1.0))
+                        glyph = sp.glyph
+                    elif sp.kind == "leaf":
+                        l_lt = self._blend_mood_rgb(m0, m1, "leaf_lt", bt)
+                        fr, fg, fb = l_lt[0] * 1.15, l_lt[1] * 1.15, l_lt[2] * 1.15
+                        glyph = sp.glyph
+                    elif sp.kind == "bird":
+                        fr, fg, fb = 54.0, 68.0, 82.0 if night_amt < 0.5 else 196.0
+                        glyph = sp.glyph
+
+                # Compose ANSI cell (lakeside tinted backdrop vs pitch-black void glow)
+                r_f = int(clamp(fr, 0.0, 255.0))
+                g_f = int(clamp(fg, 0.0, 255.0))
+                b_f = int(clamp(fb, 0.0, 255.0))
+                if is_void:
+                    cells[row_off + x] = f"\033[48;2;0;0;0m\033[38;2;{r_f};{g_f};{b_f}m{glyph}"
+                else:
+                    r_b = int(clamp(br * 0.66, 0.0, 255.0))
+                    g_b = int(clamp(bg * 0.66, 0.0, 255.0))
+                    b_b = int(clamp(bb * 0.66, 0.0, 255.0))
+                    cells[row_off + x] = f"\033[48;2;{r_b};{g_b};{b_b}m\033[38;2;{r_f};{g_f};{b_f}m{glyph}"
+
+        # Differential terminal update
+        out: list[str] = []
+        if len(self.prev_cells) != len(cells):
+            for y in range(rows):
+                out.append(f"\033[{y + 1};1H")
+                out.extend(cells[y * cols : (y + 1) * cols])
+        else:
+            for y in range(rows):
+                off = y * cols
+                x = 0
+                while x < cols:
+                    idx = off + x
+                    if cells[idx] != self.prev_cells[idx]:
+                        out.append(f"\033[{y + 1};{x + 1}H")
+                        while x < cols and cells[off + x] != self.prev_cells[off + x]:
+                            out.append(cells[off + x])
+                            x += 1
+                    else:
+                        x += 1
+        self.prev_cells = cells
+        return "".join(out)
+
+
+def run_animation(
+    mode: str = "lakeside",
+    fps: float = 30.0,
+    mood_key: str = "lakeside-noon",
+    beat_interval: float = 5.5,
+    seed: int | None = None,
+    max_frames: int | None = None,
+) -> None:
+    """Run the fullscreen double-buffered 24-bit True Color Lakeside ASCII animation."""
+    mood_idx = next((i for i, m in enumerate(ATMOSPHERES) if m["key"] == mood_key), 0)
+    frame_interval = 1.0 / max(1.0, fps)
+
+    term = shutil.get_terminal_size((128, 38))
+    cols = max(56, term.columns)
+    rows = max(20, term.lines)
+
+    sim = LakesideSimulation(mood_idx=mood_idx, beat_interval=beat_interval, seed=seed)
+    renderer = LakesideAsciiRenderer(cols=cols, rows=rows, mode=mode)
+
+    running = True
+
+    def _handle_signal(_signum: int, _frame: object) -> None:
+        nonlocal running
+        running = False
+
+    prev_sigterm = signal.signal(signal.SIGTERM, _handle_signal)
+    stdout = sys.stdout
+    try:
+        stdout.write("\033[?1049h\033[?25l\033[48;2;0;0;0m\033[2J\033[H")
+        stdout.flush()
+
+        last_time = time.perf_counter()
+        frames_done = 0
+        while running:
+            now = time.perf_counter()
+            dt = now - last_time
+            last_time = now
+
+            cur_term = shutil.get_terminal_size((cols, rows))
+            new_cols = max(56, cur_term.columns)
+            new_rows = max(20, cur_term.lines)
+            if new_cols != cols or new_rows != rows:
+                cols, rows = new_cols, new_rows
+                renderer.resize(cols, rows)
+                stdout.write("\033[48;2;0;0;0m\033[2J")
+
+            sim.step(dt if dt > 0.0 else frame_interval)
+            stdout.write(renderer.render_frame(sim))
+            stdout.flush()
+
+            frames_done += 1
+            if max_frames is not None and frames_done >= max_frames:
+                break
+
+            sleep_time = frame_interval - (time.perf_counter() - now)
+            if sleep_time > 0.0:
+                time.sleep(sleep_time)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        signal.signal(signal.SIGTERM, prev_sigterm)
+        stdout.write("\033[0m\033[?25h\033[?1049l")
+        stdout.flush()
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Real-time 2.5D atmospheric ASCII Lakeside Park animation"
+    )
+    parser.add_argument(
+        "--mode",
+        choices=("lakeside", "void"),
+        default="lakeside",
+        help="Render mode: lakeside (atmospheric tinted ASCII, default) or void (pitch-black glow)",
+    )
+    parser.add_argument("--fps", type=float, default=30.0, help="Target frame rate (default: 30)")
+    parser.add_argument(
+        "--mood",
+        choices=tuple(str(m["key"]) for m in ATMOSPHERES),
+        default="lakeside-noon",
+        help="Starting atmospheric mood key (default: lakeside-noon)",
+    )
+    parser.add_argument(
+        "--beat",
+        type=float,
+        default=5.5,
+        help="Seconds between beat-synced atmospheric light waves (default: 5.5)",
+    )
+    parser.add_argument("--seed", type=int, default=None, help="Optional RNG seed")
+    return parser.parse_args(argv)
+
+
+if __name__ == "__main__":
+    args = parse_args()
+    run_animation(
+        mode=args.mode,
+        fps=args.fps,
+        mood_key=args.mood,
+        beat_interval=args.beat,
+        seed=args.seed,
+    )
+</script>
+
+  <script>
+  (() => {
+    "use strict";
+
+    const TAU = Math.PI * 2;
+    const clamp = (v, lo, hi) => (v < lo ? lo : (v > hi ? hi : v));
+    const mix = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (e0, e1, x) => {
+      if (e1 === e0) return 0;
+      const t = clamp((x - e0) / (e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+
+    function hash2(ix, iy) {
+      let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263);
+      n = (n ^ (n >>> 13)) >>> 0;
+      n = Math.imul(n, 1274126177) >>> 0;
+      return ((n ^ (n >>> 16)) & 0xffff) / 65535;
+    }
+
+    /* =====================================================================
+       12 Curated Lakeside Atmospheric Time-of-Day & Climate Moods
+       Mood 0 ("Lakeside Noon") faithfully matches the measured RGB palette
+       of the reference lakeside park pixel art.
+       ===================================================================== */
+    const ATMOSPHERES = [
+      {
+        key: "lakeside-noon",
+        name: "Lakeside Noon",
+        swatch: ["#a6dce0", "#9ed068"],
+        skyTop: [194, 224, 224], skyMid: [224, 238, 228], skyHor: [249, 241, 222],
+        cloudLit: [253, 246, 230], cloudShd: [212, 226, 224],
+        mtnFar: [176, 208, 212], mtnNear: [130, 178, 192],
+        lakeTop: [208, 230, 224], lakeBot: [182, 216, 214], lakeGlint: [254, 252, 238],
+        sandbar: [210, 208, 186],
+        leafDk: [42, 76, 70], leafMd: [66, 128, 86], leafLt: [166, 200, 126],
+        barkDk: [68, 56, 48], barkLt: [132, 118, 92],
+        grassSun: [188, 212, 102], grassFg: [140, 186, 74], grassShd: [66, 134, 76],
+        woodDk: [80, 50, 38], woodMd: [148, 86, 58], woodLt: [192, 124, 82],
+        iron: [42, 52, 60], concreteDk: [104, 118, 108], concreteLt: [156, 168, 154],
+        bargeTeal: [46, 160, 152], wavefront: [255, 253, 236],
+        night: 0.0, firefly: 0.0, star: 0.0, cityGlow: 0.0
+      },
+      {
+        key: "sunlit-breeze",
+        name: "Sunlit Breeze",
+        swatch: ["#68c6f2", "#b8e06a"],
+        skyTop: [122, 198, 236], skyMid: [182, 226, 240], skyHor: [244, 246, 232],
+        cloudLit: [255, 253, 244], cloudShd: [184, 214, 228],
+        mtnFar: [142, 192, 214], mtnNear: [96, 156, 186],
+        lakeTop: [166, 218, 236], lakeBot: [124, 194, 218], lakeGlint: [255, 255, 246],
+        sandbar: [214, 210, 182],
+        leafDk: [34, 74, 66], leafMd: [58, 134, 82], leafLt: [176, 214, 118],
+        barkDk: [66, 54, 44], barkLt: [132, 112, 84],
+        grassSun: [192, 220, 96], grassFg: [132, 192, 72], grassShd: [58, 130, 74],
+        woodDk: [86, 50, 36], woodMd: [158, 92, 58], woodLt: [204, 134, 86],
+        iron: [40, 52, 64], concreteDk: [106, 120, 114], concreteLt: [162, 174, 166],
+        bargeTeal: [36, 174, 168], wavefront: [240, 255, 255],
+        night: 0.0, firefly: 0.0, star: 0.0, cityGlow: 0.0
+      },
+      {
+        key: "warm-afternoon",
+        name: "Warm Afternoon",
+        swatch: ["#f2c874", "#70b8b0"],
+        skyTop: [152, 198, 218], skyMid: [218, 224, 206], skyHor: [255, 230, 184],
+        cloudLit: [255, 244, 212], cloudShd: [208, 204, 192],
+        mtnFar: [162, 188, 194], mtnNear: [118, 154, 168],
+        lakeTop: [194, 214, 206], lakeBot: [154, 192, 190], lakeGlint: [255, 240, 198],
+        sandbar: [214, 198, 164],
+        leafDk: [46, 72, 58], leafMd: [82, 126, 72], leafLt: [194, 204, 108],
+        barkDk: [76, 56, 44], barkLt: [144, 114, 80],
+        grassSun: [206, 206, 92], grassFg: [154, 178, 66], grassShd: [74, 124, 68],
+        woodDk: [96, 52, 34], woodMd: [168, 92, 52], woodLt: [218, 140, 82],
+        iron: [48, 52, 56], concreteDk: [116, 118, 104], concreteLt: [168, 166, 144],
+        bargeTeal: [58, 152, 140], wavefront: [255, 242, 196],
+        night: 0.05, firefly: 0.0, star: 0.0, cityGlow: 0.05
+      },
+      {
+        key: "golden-hour",
+        name: "Golden Hour",
+        swatch: ["#ffaa46", "#ffd97d"],
+        skyTop: [118, 148, 188], skyMid: [228, 186, 146], skyHor: [255, 204, 124],
+        cloudLit: [255, 224, 158], cloudShd: [188, 148, 134],
+        mtnFar: [156, 144, 156], mtnNear: [112, 114, 134],
+        lakeTop: [228, 188, 142], lakeBot: [168, 152, 146], lakeGlint: [255, 232, 152],
+        sandbar: [202, 172, 132],
+        leafDk: [44, 58, 50], leafMd: [96, 114, 58], leafLt: [224, 188, 86],
+        barkDk: [68, 44, 34], barkLt: [152, 102, 62],
+        grassSun: [212, 182, 74], grassFg: [152, 146, 56], grassShd: [64, 96, 62],
+        woodDk: [94, 44, 28], woodMd: [176, 86, 44], woodLt: [236, 144, 74],
+        iron: [44, 42, 48], concreteDk: [112, 102, 92], concreteLt: [172, 152, 126],
+        bargeTeal: [62, 138, 132], wavefront: [255, 234, 168],
+        night: 0.14, firefly: 0.0, star: 0.0, cityGlow: 0.18
+      },
+      {
+        key: "amber-sunset",
+        name: "Amber Sunset",
+        swatch: ["#ff6638", "#7c468c"],
+        skyTop: [74, 72, 128], skyMid: [196, 104, 102], skyHor: [255, 152, 78],
+        cloudLit: [255, 182, 104], cloudShd: [132, 78, 106],
+        mtnFar: [118, 86, 122], mtnNear: [78, 64, 98],
+        lakeTop: [222, 134, 94], lakeBot: [134, 94, 112], lakeGlint: [255, 206, 116],
+        sandbar: [162, 114, 92],
+        leafDk: [30, 42, 46], leafMd: [76, 82, 54], leafLt: [214, 138, 72],
+        barkDk: [52, 32, 30], barkLt: [136, 76, 52],
+        grassSun: [184, 126, 62], grassFg: [118, 102, 54], grassShd: [44, 64, 56],
+        woodDk: [74, 34, 28], woodMd: [160, 72, 42], woodLt: [236, 126, 68],
+        iron: [34, 30, 42], concreteDk: [92, 78, 78], concreteLt: [152, 118, 104],
+        bargeTeal: [54, 116, 122], wavefront: [255, 216, 156],
+        night: 0.30, firefly: 0.12, star: 0.10, cityGlow: 0.45
+      },
+      {
+        key: "rose-twilight",
+        name: "Rose Twilight",
+        swatch: ["#f074b4", "#5856a8"],
+        skyTop: [54, 54, 112], skyMid: [156, 94, 146], skyHor: [244, 146, 166],
+        cloudLit: [252, 174, 188], cloudShd: [106, 72, 118],
+        mtnFar: [98, 78, 124], mtnNear: [62, 58, 96],
+        lakeTop: [188, 124, 152], lakeBot: [102, 86, 126], lakeGlint: [255, 198, 214],
+        sandbar: [132, 104, 116],
+        leafDk: [24, 36, 48], leafMd: [56, 78, 74], leafLt: [166, 122, 138],
+        barkDk: [44, 30, 38], barkLt: [110, 74, 80],
+        grassSun: [128, 116, 92], grassFg: [82, 96, 72], grassShd: [34, 54, 62],
+        woodDk: [62, 32, 38], woodMd: [132, 68, 66], woodLt: [198, 114, 108],
+        iron: [28, 28, 42], concreteDk: [80, 74, 88], concreteLt: [132, 118, 132],
+        bargeTeal: [58, 114, 132], wavefront: [255, 206, 232],
+        night: 0.48, firefly: 0.32, star: 0.30, cityGlow: 0.72
+      },
+      {
+        key: "blue-hour",
+        name: "Blue Hour",
+        swatch: ["#2a54b8", "#74a6ff"],
+        skyTop: [20, 34, 78], skyMid: [46, 78, 138], skyHor: [108, 138, 188],
+        cloudLit: [138, 166, 212], cloudShd: [44, 66, 112],
+        mtnFar: [52, 76, 122], mtnNear: [32, 52, 92],
+        lakeTop: [76, 112, 164], lakeBot: [44, 76, 122], lakeGlint: [178, 216, 255],
+        sandbar: [78, 92, 112],
+        leafDk: [14, 28, 44], leafMd: [32, 66, 78], leafLt: [86, 136, 146],
+        barkDk: [28, 28, 42], barkLt: [68, 72, 92],
+        grassSun: [68, 108, 104], grassFg: [44, 86, 82], grassShd: [18, 42, 56],
+        woodDk: [44, 30, 38], woodMd: [96, 62, 66], woodLt: [144, 102, 104],
+        iron: [20, 26, 40], concreteDk: [56, 68, 86], concreteLt: [96, 114, 134],
+        bargeTeal: [44, 132, 154], wavefront: [186, 230, 255],
+        night: 0.72, firefly: 0.68, star: 0.64, cityGlow: 0.92
+      },
+      {
+        key: "starlit-night",
+        name: "Starlit Night",
+        swatch: ["#142458", "#ffe47a"],
+        skyTop: [6, 10, 28], skyMid: [14, 24, 56], skyHor: [34, 52, 94],
+        cloudLit: [58, 78, 118], cloudShd: [18, 28, 56],
+        mtnFar: [24, 38, 70], mtnNear: [14, 24, 48],
+        lakeTop: [26, 44, 82], lakeBot: [14, 28, 58], lakeGlint: [186, 224, 255],
+        sandbar: [46, 56, 72],
+        leafDk: [8, 18, 28], leafMd: [22, 48, 56], leafLt: [64, 114, 116],
+        barkDk: [18, 18, 28], barkLt: [50, 54, 70],
+        grassSun: [38, 74, 72], grassFg: [24, 58, 58], grassShd: [10, 26, 38],
+        woodDk: [32, 22, 28], woodMd: [74, 48, 50], woodLt: [118, 82, 78],
+        iron: [14, 18, 28], concreteDk: [38, 48, 62], concreteLt: [74, 88, 106],
+        bargeTeal: [36, 128, 146], wavefront: [196, 238, 255],
+        night: 1.0, firefly: 1.0, star: 1.0, cityGlow: 1.0
+      },
+      {
+        key: "moonlit-mist",
+        name: "Moonlit Mist",
+        swatch: ["#4090b8", "#d2f6ff"],
+        skyTop: [12, 24, 46], skyMid: [32, 58, 86], skyHor: [86, 124, 148],
+        cloudLit: [132, 174, 194], cloudShd: [38, 64, 88],
+        mtnFar: [48, 82, 106], mtnNear: [28, 54, 76],
+        lakeTop: [74, 122, 146], lakeBot: [40, 82, 108], lakeGlint: [224, 252, 255],
+        sandbar: [82, 104, 112],
+        leafDk: [12, 28, 36], leafMd: [34, 74, 80], leafLt: [106, 168, 168],
+        barkDk: [24, 28, 36], barkLt: [68, 82, 92],
+        grassSun: [68, 118, 108], grassFg: [42, 90, 82], grassShd: [16, 44, 52],
+        woodDk: [38, 32, 36], woodMd: [88, 66, 66], woodLt: [142, 116, 108],
+        iron: [18, 26, 36], concreteDk: [56, 74, 84], concreteLt: [108, 134, 144],
+        bargeTeal: [54, 166, 178], wavefront: [224, 255, 255],
+        night: 0.85, firefly: 0.82, star: 0.84, cityGlow: 0.88
+      },
+      {
+        key: "first-light",
+        name: "First Light",
+        swatch: ["#5c78c8", "#ffbe9e"],
+        skyTop: [48, 68, 126], skyMid: [132, 136, 176], skyHor: [246, 192, 162],
+        cloudLit: [255, 214, 186], cloudShd: [118, 116, 152],
+        mtnFar: [112, 126, 162], mtnNear: [78, 98, 136],
+        lakeTop: [176, 168, 174], lakeBot: [114, 136, 162], lakeGlint: [255, 224, 194],
+        sandbar: [148, 140, 136],
+        leafDk: [28, 48, 56], leafMd: [62, 96, 82], leafLt: [164, 166, 132],
+        barkDk: [48, 38, 42], barkLt: [112, 92, 86],
+        grassSun: [136, 154, 104], grassFg: [94, 132, 82], grassShd: [42, 78, 70],
+        woodDk: [64, 38, 36], woodMd: [132, 76, 62], woodLt: [194, 122, 96],
+        iron: [32, 36, 48], concreteDk: [86, 92, 98], concreteLt: [138, 140, 142],
+        bargeTeal: [54, 136, 142], wavefront: [255, 232, 206],
+        night: 0.34, firefly: 0.16, star: 0.22, cityGlow: 0.42
+      },
+      {
+        key: "morning-mist",
+        name: "Morning Mist",
+        swatch: ["#b8e4f0", "#ffd4d8"],
+        skyTop: [162, 206, 226], skyMid: [222, 228, 234], skyHor: [255, 228, 220],
+        cloudLit: [255, 244, 240], cloudShd: [198, 210, 222],
+        mtnFar: [170, 198, 214], mtnNear: [134, 170, 192],
+        lakeTop: [218, 226, 228], lakeBot: [184, 210, 218], lakeGlint: [255, 244, 240],
+        sandbar: [204, 198, 188],
+        leafDk: [42, 74, 72], leafMd: [74, 128, 96], leafLt: [168, 202, 146],
+        barkDk: [68, 56, 54], barkLt: [128, 114, 102],
+        grassSun: [176, 206, 124], grassFg: [130, 180, 94], grassShd: [68, 128, 86],
+        woodDk: [82, 52, 46], woodMd: [144, 86, 68], woodLt: [192, 126, 98],
+        iron: [44, 52, 64], concreteDk: [108, 118, 118], concreteLt: [158, 168, 166],
+        bargeTeal: [54, 158, 160], wavefront: [255, 244, 248],
+        night: 0.06, firefly: 0.0, star: 0.0, cityGlow: 0.08
+      },
+      {
+        key: "spring-clear",
+        name: "Spring Clear",
+        swatch: ["#88e0d8", "#a8e67a"],
+        skyTop: [146, 218, 224], skyMid: [202, 238, 232], skyHor: [244, 248, 230],
+        cloudLit: [254, 252, 240], cloudShd: [194, 224, 224],
+        mtnFar: [158, 206, 210], mtnNear: [112, 174, 186],
+        lakeTop: [190, 232, 228], lakeBot: [156, 214, 214], lakeGlint: [254, 255, 242],
+        sandbar: [212, 212, 188],
+        leafDk: [38, 78, 68], leafMd: [62, 136, 86], leafLt: [174, 214, 128],
+        barkDk: [68, 58, 48], barkLt: [128, 118, 92],
+        grassSun: [184, 218, 108], grassFg: [132, 192, 82], grassShd: [60, 134, 78],
+        woodDk: [80, 52, 38], woodMd: [148, 88, 56], woodLt: [194, 128, 84],
+        iron: [42, 54, 62], concreteDk: [104, 120, 112], concreteLt: [156, 170, 158],
+        bargeTeal: [40, 170, 162], wavefront: [236, 255, 244],
+        night: 0.0, firefly: 0.0, star: 0.0, cityGlow: 0.0
+      }
+    ];
+
+    /* =====================================================================
+       Reference Pixel Art Leaf Canopy Clusters & Fluffy Cumulus Clouds
+       ===================================================================== */
+    const TREE_CANOPY = [
+      // Upper overarching crown (faithful to left-top canopy mass)
+      [-0.03, 0.02, 0.11, 0.080, 0.54, 0.0],
+      [ 0.08, 0.01, 0.13, 0.082, 0.62, 0.5],
+      [ 0.21, 0.00, 0.14, 0.084, 0.72, 1.1],
+      [ 0.34, 0.01, 0.13, 0.076, 0.80, 1.7],
+      [ 0.45, 0.00, 0.09, 0.056, 0.86, 2.3],
+      // Mid crown
+      [-0.02, 0.11, 0.12, 0.078, 0.44, 2.8],
+      [ 0.10, 0.10, 0.12, 0.082, 0.48, 3.3],
+      [ 0.23, 0.09, 0.13, 0.078, 0.56, 3.9],
+      [ 0.35, 0.10, 0.11, 0.070, 0.70, 4.4],
+      [ 0.43, 0.09, 0.07, 0.050, 0.78, 5.0],
+      // Lower bough foliage leaving organic sky peeks
+      [ 0.01, 0.20, 0.09, 0.060, 0.50, 5.5],
+      [ 0.11, 0.19, 0.10, 0.066, 0.34, 0.3],
+      [ 0.24, 0.18, 0.10, 0.065, 0.42, 0.9],
+      [ 0.35, 0.18, 0.09, 0.060, 0.64, 1.5],
+      [ 0.41, 0.18, 0.06, 0.044, 0.74, 2.1],
+      // Delicate sunlit overhanging branch tips
+      [ 0.06, 0.27, 0.072, 0.046, 0.66, 2.7],
+      [ 0.14, 0.26, 0.058, 0.042, 0.38, 3.4],
+      [ 0.28, 0.26, 0.074, 0.052, 0.50, 4.0],
+      [ 0.36, 0.25, 0.056, 0.042, 0.74, 4.7],
+      [ 0.01, 0.29, 0.048, 0.036, 0.64, 5.3],
+      [ 0.11, 0.31, 0.042, 0.030, 0.52, 5.9],
+      [ 0.26, 0.34, 0.052, 0.046, 0.56, 0.6],
+      [ 0.30, 0.38, 0.038, 0.038, 0.68, 1.4],
+      [ 0.22, 0.32, 0.036, 0.032, 0.44, 2.2]
+    ];
+
+    const TREE_BRANCHES = [
+      [0.180, 0.325, 0.062, 0.222, 0.0075],
+      [0.184, 0.308, 0.305, 0.205, 0.0070],
+      [0.178, 0.278, 0.125, 0.165, 0.0056],
+      [0.186, 0.260, 0.252, 0.152, 0.0052],
+      [0.120, 0.268, 0.035, 0.262, 0.0046],
+      [0.242, 0.255, 0.282, 0.340, 0.0042]
+    ];
+
+    const CLOUD_PUFFS = [
+      // Upper-mid soft wisps
+      [0.54, 0.05, 0.095, 0.046, 0.0042, 0.86],
+      [0.64, 0.07, 0.088, 0.042, 0.0042, 0.76],
+      // Iconic upper-right fluffy cumulus tower
+      [0.82, 0.11, 0.115, 0.072, 0.0058, 0.92],
+      [0.93, 0.07, 0.130, 0.086, 0.0058, 0.98],
+      [1.02, 0.15, 0.110, 0.068, 0.0058, 0.80],
+      [1.14, 0.10, 0.120, 0.074, 0.0058, 0.90],
+      [1.26, 0.14, 0.110, 0.064, 0.0058, 0.82],
+      // Horizon cloud bank
+      [0.18, 0.36, 0.120, 0.044, 0.0030, 0.74],
+      [0.48, 0.37, 0.135, 0.048, 0.0030, 0.78],
+      [0.74, 0.34, 0.115, 0.050, 0.0034, 0.84],
+      [0.88, 0.31, 0.135, 0.060, 0.0034, 0.92],
+      [1.02, 0.35, 0.125, 0.056, 0.0034, 0.80],
+      [1.22, 0.33, 0.130, 0.054, 0.0034, 0.86],
+      // High sky clouds visible on tall portrait mobile screens
+      [0.36, -0.07, 0.140, 0.062, 0.0052, 0.90],
+      [0.76, -0.09, 0.155, 0.068, 0.0052, 0.94]
+    ];
+
+    /* =====================================================================
+       Beat-Synced Atmospheric Light Wave Engine (12 Time-of-Day Moods)
+       ===================================================================== */
+    class AtmosphereWaveEngine {
+      constructor() {
+        this.prevIdx = 0;
+        this.curIdx = 0;
+        this.beatInterval = 5.5;
+        this.beatTimer = 0;
+        this.beatCount = 1;
+        this.wavePos = 2.4;
+        this.waveActive = false;
+        this.waveSpeed = 0.78;
+      }
+
+      triggerBeat() {
+        this.prevIdx = this.curIdx;
+        this.curIdx = (this.curIdx + 1) % ATMOSPHERES.length;
+        this.wavePos = -0.22;
+        this.waveActive = true;
+        this.beatTimer = 0;
+        this.beatCount += 1;
+      }
+
+      update(dt) {
+        let hit = false;
+        this.beatTimer += dt;
+        if (this.beatTimer >= this.beatInterval) {
+          this.triggerBeat();
+          hit = true;
+        }
+        if (this.waveActive) {
+          this.wavePos += dt * this.waveSpeed;
+          if (this.wavePos >= 2.15) {
+            this.waveActive = false;
+            this.prevIdx = this.curIdx;
+          }
+        }
+        return hit;
+      }
+
+      getBlend(sx, sy) {
+        if (!this.waveActive) return 1.0;
+        const diag = sx * 0.72 + sy * 0.44;
+        return smoothstep(-0.14, 0.14, this.wavePos - diag);
+      }
+
+      getFront(sx, sy) {
+        if (!this.waveActive) return 0.0;
+        const diag = sx * 0.72 + sy * 0.44;
+        const d = (this.wavePos - diag) / 0.085;
+        return Math.exp(-d * d);
+      }
+    }
+
+    /* =====================================================================
+       2.5D Lakeside Park Simulation
+       ===================================================================== */
+    class LakesideSimulation {
+      constructor() {
+        this.simTime = 0;
+        this.windGust = 0;
+        this.windPhase = 0;
+        this.sailboatX = 0.018;
+        this.bargeX = 0.256;
+        this.atmosphere = new AtmosphereWaveEngine();
+        this.layerCount = 9;
+
+        // Optional seamless wind-dissolve -> horizon seed -> reform cycle
+        this.phase = "SCENIC"; // "SCENIC" | "DISSOLVE" | "SEED" | "REFORM"
+        this.phaseTimer = 0;
+        this.dissolveAmt = 0;
+
+        // Interactive pointer breeze / ripple
+        this.pointerActive = false;
+        this.pointerSX = 0.5;
+        this.pointerSY = 0.5;
+        this.pointerEnergy = 0;
+
+        // Live particle pools
+        this.sparks = [];
+        this.sparkAcc = 0;
+
+        // Deterministic starfield for twilight & night moods
+        this.stars = [];
+        for (let i = 0; i < 110; i++) {
+          this.stars.push({
+            sx: hash2(i * 13 + 7, 3),
+            sy: hash2(i * 29 + 11, 19) * 0.46,
+            phase: hash2(i * 7, 41) * TAU,
+            glyph: [".", "*", "+", "'", "."][i % 5],
+            bright: 0.65 + 0.35 * hash2(i * 17, 53)
+          });
+        }
+
+        // Seed initial glints & floating leaves so frame 1 is alive
+        for (let i = 0; i < 24; i++) {
+          this._spawnSpark(i < 16 ? "glint" : "leaf", true);
+        }
+      }
+
+      triggerGust(sx = 0.22, sy = 0.24) {
+        this.windGust = Math.min(2.0, this.windGust + 1.25);
+        for (let i = 0; i < 14; i++) {
+          this.sparks.push({
+            kind: "leaf",
+            sx: clamp(sx + (Math.random() - 0.5) * 0.28, 0.02, 0.96),
+            sy: clamp(sy + (Math.random() - 0.5) * 0.22, 0.06, 0.52),
+            vx: 0.055 + Math.random() * 0.11,
+            vy: 0.024 + Math.random() * 0.065,
+            age: 0,
+            maxAge: 1.8 + Math.random() * 2.5,
+            phase: Math.random() * TAU,
+            glyph: ["~", ",", "'", "*", "/"][i % 5]
+          });
+        }
+      }
+
+      triggerLoop() {
+        if (this.phase === "SCENIC") {
+          this.phase = "DISSOLVE";
+          this.phaseTimer = 0;
+          this.windGust = Math.min(2.2, this.windGust + 1.5);
+          for (let i = 0; i < 42; i++) {
+            this.sparks.push({
+              kind: "glint",
+              sx: Math.random(),
+              sy: 0.15 + Math.random() * 0.72,
+              vx: 0.08 + Math.random() * 0.18,
+              vy: (Math.random() - 0.5) * 0.10,
+              age: 0,
+              maxAge: 1.2 + Math.random() * 1.4,
+              phase: Math.random() * TAU,
+              glyph: ["*", "+", ".", ":", "~"][i % 5]
+            });
+          }
+        }
+      }
+
+      setPointer(sx, sy, active) {
+        this.pointerSX = clamp(sx, 0, 1);
+        this.pointerSY = clamp(sy, 0, 1);
+        this.pointerActive = active;
+        if (active) {
+          this.pointerEnergy = Math.min(1.5, this.pointerEnergy + 0.35);
+          this.windGust = Math.min(1.8, this.windGust + 0.08);
+          if (Math.random() < 0.45 && this.sparks.length < 180) {
+            const mood = ATMOSPHERES[this.atmosphere.curIdx];
+            const kind = mood.firefly > 0.3 && sy > 0.56 ? "firefly" : (sy > 0.46 && sy < 0.68 ? "glint" : "leaf");
+            this.sparks.push({
+              kind,
+              sx: clamp(sx + (Math.random() - 0.5) * 0.04, 0.01, 0.99),
+              sy: clamp(sy + (Math.random() - 0.5) * 0.04, 0.04, 0.96),
+              vx: (Math.random() - 0.35) * 0.08,
+              vy: (Math.random() - 0.4) * 0.05,
+              age: 0,
+              maxAge: 1.2 + Math.random() * 1.6,
+              phase: Math.random() * TAU,
+              glyph: kind === "leaf" ? "~" : (kind === "firefly" ? "*" : "+")
+            });
+          }
+        }
+      }
+
+      _spawnSpark(forceKind = null, randomAge = false) {
+        const mood = ATMOSPHERES[this.atmosphere.curIdx];
+        let kind = forceKind;
+        if (!kind) {
+          const r = Math.random();
+          if (mood.firefly > 0.22 && r < 0.42) kind = "firefly";
+          else if (r < 0.74) kind = "glint";
+          else if (r < 0.95 || mood.night >= 0.45) kind = "leaf";
+          else kind = "bird";
+        }
+        let sp;
+        if (kind === "firefly") {
+          sp = {
+            kind: "firefly",
+            sx: 0.05 + Math.random() * 0.90,
+            sy: 0.60 + Math.random() * 0.34,
+            vx: (Math.random() - 0.5) * 0.032,
+            vy: -0.016 + Math.random() * 0.022,
+            age: 0,
+            maxAge: 2.2 + Math.random() * 2.8,
+            phase: Math.random() * TAU,
+            glyph: ["*", "+", "o", "."][Math.floor(Math.random() * 4)]
+          };
+        } else if (kind === "glint") {
+          sp = {
+            kind: "glint",
+            sx: 0.04 + Math.random() * 0.92,
+            sy: 0.50 + Math.random() * 0.14,
+            vx: -0.005 + Math.random() * 0.015,
+            vy: 0,
+            age: 0,
+            maxAge: 0.55 + Math.random() * 1.15,
+            phase: Math.random() * TAU,
+            glyph: ["*", "+", ".", "'"][Math.floor(Math.random() * 4)]
+          };
+        } else if (kind === "leaf") {
+          sp = {
+            kind: "leaf",
+            sx: 0.02 + Math.random() * 0.36,
+            sy: 0.08 + Math.random() * 0.32,
+            vx: (0.026 + Math.random() * 0.068) * (1 + this.windGust * 0.65),
+            vy: 0.020 + Math.random() * 0.048,
+            age: 0,
+            maxAge: 2.2 + Math.random() * 2.8,
+            phase: Math.random() * TAU,
+            glyph: ["~", ",", "'", "*", "/"][Math.floor(Math.random() * 5)]
+          };
+        } else {
+          const fromLeft = Math.random() < 0.6;
+          sp = {
+            kind: "bird",
+            sx: fromLeft ? -0.02 : 1.02,
+            sy: 0.10 + Math.random() * 0.26,
+            vx: fromLeft ? (0.044 + Math.random() * 0.02) : -(0.042 + Math.random() * 0.02),
+            vy: (Math.random() - 0.5) * 0.008,
+            age: 0,
+            maxAge: 9.0 + Math.random() * 7.0,
+            phase: Math.random() * TAU,
+            glyph: "v"
+          };
+        }
+        if (randomAge) sp.age = Math.random() * sp.maxAge * 0.7;
+        this.sparks.push(sp);
+      }
+
+      step(dt) {
+        dt = Math.min(dt, 0.05);
+        this.simTime += dt;
+        this.windPhase += dt * (1.35 + this.windGust * 0.9);
+        this.windGust *= Math.exp(-1.12 * dt);
+        this.pointerEnergy *= Math.exp(-2.4 * dt);
+
+        // Beat-synced 12-mood atmospheric wave
+        const beatHit = this.atmosphere.update(dt);
+        if (beatHit) {
+          this.windGust = Math.min(1.4, this.windGust + 0.52);
+        }
+
+        // Loop dissolve -> horizon seed -> reform state machine
+        if (this.phase === "DISSOLVE") {
+          this.phaseTimer += dt;
+          this.dissolveAmt = smoothstep(0, 1.55, this.phaseTimer);
+          if (this.phaseTimer >= 1.65) {
+            this.phase = "SEED";
+            this.phaseTimer = 0;
+            this.atmosphere.triggerBeat();
+          }
+        } else if (this.phase === "SEED") {
+          this.phaseTimer += dt;
+          this.dissolveAmt = 1.0;
+          if (this.phaseTimer >= 1.05) {
+            this.phase = "REFORM";
+            this.phaseTimer = 0;
+          }
+        } else if (this.phase === "REFORM") {
+          this.phaseTimer += dt;
+          this.dissolveAmt = 1.0 - smoothstep(0, 1.45, this.phaseTimer);
+          if (this.phaseTimer >= 1.50) {
+            this.phase = "SCENIC";
+            this.phaseTimer = 0;
+            this.dissolveAmt = 0;
+          }
+        } else {
+          this.dissolveAmt = 0;
+        }
+
+        // Sailboat gliding calmly across far left water
+        this.sailboatX += dt * 0.0044;
+        if (this.sailboatX > 1.42) this.sailboatX = -0.04;
+
+        // Teal crane barge gently swaying on the lake
+        this.bargeX = 0.254 + 0.008 * Math.sin(this.simTime * 0.24);
+
+        // Update particles
+        const mood = ATMOSPHERES[this.atmosphere.curIdx];
+        const spawnRate = 16 + this.windGust * 16 + mood.firefly * 12;
+        this.sparkAcc += dt * spawnRate + (beatHit ? 10 : 0);
+        while (this.sparkAcc >= 1 && this.sparks.length < 160) {
+          this.sparkAcc -= 1;
+          this._spawnSpark();
+        }
+
+        const t = this.simTime;
+        const alive = [];
+        for (let i = 0; i < this.sparks.length; i++) {
+          const s = this.sparks[i];
+          s.age += dt;
+          if (s.age >= s.maxAge) continue;
+          if (s.kind === "leaf") {
+            s.sx += (s.vx + 0.018 * Math.sin(t * 3.1 + s.phase)) * dt;
+            s.sy += (s.vy + 0.012 * Math.cos(t * 2.4 + s.phase)) * dt;
+            if (s.sy > 0.98 || s.sx > 1.06) continue;
+          } else if (s.kind === "firefly") {
+            s.sx += (s.vx + 0.016 * Math.sin(t * 1.9 + s.phase)) * dt;
+            s.sy += (s.vy + 0.014 * Math.cos(t * 2.3 + s.phase)) * dt;
+          } else if (s.kind === "bird") {
+            s.sx += s.vx * dt;
+            s.sy += (s.vy + 0.006 * Math.sin(t * 4.5 + s.phase)) * dt;
+            s.glyph = Math.sin(t * 7.2 + s.phase) > 0 ? "v" : "^";
+            if (s.sx < -0.06 || s.sx > 1.06) continue;
+          } else {
+            s.sx += s.vx * dt;
+          }
+          alive.push(s);
+        }
+        this.sparks = alive;
+      }
+    }
+
+    /* =====================================================================
+       High-Speed Sparse-Glyph-Atlas ASCII Renderer + Additive Phosphor Bloom
+       Renders 10,000+ crisp real monospace glyphs at locked 60 fps directly
+       into an ImageData buffer with zero fillText per-cell overhead.
+       ===================================================================== */
+    const GLYPH_CHARSET = " .'`-,:;~^\"!|/\\()=+<>*?vwrtxz#%&8$@[]HIo_";
+
+    class LakesideAsciiRenderer {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext("2d", { alpha: false });
+        this.bufCanvas = document.createElement("canvas");
+        this.bufCtx = this.bufCanvas.getContext("2d", { alpha: false });
+        this.glowCanvas = document.createElement("canvas");
+        this.glowCtx = this.glowCanvas.getContext("2d");
+        this.glowSmall = document.createElement("canvas");
+        this.glowSmallCtx = this.glowSmall.getContext("2d");
+
+        this.cols = 240;
+        this.rows = 60;
+        this.cellW = 5;
+        this.cellH = 8;
+        this.cssW = 1280;
+        this.cssH = 480;
+        this.bufW = 1280;
+        this.bufH = 480;
+        this.renderScale = 1;
+
+        this.imgData = null;
+        this.u32 = null;
+        this.glowImg = null;
+        this.glyphAtlas = new Map();
+        this.sparkIdxMap = new Int16Array(0);
+        this.starIdxMap = new Int16Array(0);
+
+        // Precomputed per-column buffers
+        this.colU = new Float32Array(0);
+        this.colMFar = new Float32Array(0);
+        this.colMNear = new Float32Array(0);
+        this.colGrass = new Float32Array(0);
+        this.colHedge = new Float32Array(0);
+        this.colBush = new Float32Array(0);
+
+        this.renderMode = "lakeside"; // "lakeside" | "void"
+        this.glowLevel = 0; // 0: HIGH, 1: CRT, 2: SOFT, 3: RAW
+        this.lastLetterCount = 0;
+      }
+
+      _buildGlyphAtlas(cw, ch) {
+        this.glyphAtlas.clear();
+        const c = document.createElement("canvas");
+        c.width = cw;
+        c.height = ch;
+        const gctx = c.getContext("2d", { willReadFrequently: true });
+        const fontPx = Math.max(7, Math.round(ch * 0.94));
+        const fontStr = `700 ${fontPx}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace`;
+
+        for (let i = 0; i < GLYPH_CHARSET.length; i++) {
+          const chStr = GLYPH_CHARSET[i];
+          if (chStr === " ") {
+            this.glyphAtlas.set(chStr, null);
+            continue;
+          }
+          gctx.clearRect(0, 0, cw, ch);
+          gctx.fillStyle = "#ffffff";
+          gctx.font = fontStr;
+          gctx.textAlign = "center";
+          gctx.textBaseline = "middle";
+          gctx.fillText(chStr, cw * 0.5, ch * 0.54);
+          const data = gctx.getImageData(0, 0, cw, ch).data;
+          const pts = [];
+          for (let py = 0; py < ch; py++) {
+            for (let px = 0; px < cw; px++) {
+              const a = data[(py * cw + px) * 4 + 3];
+              if (a >= 34) {
+                pts.push(px, py, a);
+              }
+            }
+          }
+          this.glyphAtlas.set(chStr, pts.length ? new Uint16Array(pts) : null);
+        }
+      }
+
+      resize(cssW, cssH) {
+        this.cssW = Math.max(240, Math.round(cssW));
+        this.cssH = Math.max(160, Math.round(cssH));
+        const isMobile = this.cssW <= 820;
+        this.renderScale = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.0);
+
+        const targetCols = isMobile
+          ? clamp(Math.round(this.cssW / 3.9), 84, 132)
+          : clamp(Math.round(this.cssW / 5.1), 178, 256);
+
+        const physW = Math.round(this.cssW * this.renderScale);
+        const physH = Math.round(this.cssH * this.renderScale);
+
+        this.cellW = Math.max(4, Math.floor(physW / targetCols));
+        this.cellH = Math.max(7, Math.round(this.cellW * (isMobile ? 1.62 : 1.58)));
+        this.cols = Math.max(60, Math.floor(physW / this.cellW));
+        this.rows = Math.max(26, Math.floor(physH / this.cellH));
+
+        this.bufW = this.cols * this.cellW;
+        this.bufH = this.rows * this.cellH;
+
+        this.canvas.width = physW;
+        this.canvas.height = physH;
+        this.bufCanvas.width = this.bufW;
+        this.bufCanvas.height = this.bufH;
+        this.imgData = this.bufCtx.createImageData(this.bufW, this.bufH);
+        this.u32 = new Uint32Array(this.imgData.data.buffer);
+
+        this.glowCanvas.width = this.cols;
+        this.glowCanvas.height = this.rows;
+        this.glowImg = this.glowCtx.createImageData(this.cols, this.rows);
+        this.glowSmall.width = Math.max(24, this.cols >> 2);
+        this.glowSmall.height = Math.max(12, this.rows >> 2);
+
+        this.sparkIdxMap = new Int16Array(this.cols * this.rows);
+        this.starIdxMap = new Int16Array(this.cols * this.rows);
+
+        this.colU = new Float32Array(this.cols);
+        this.colMFar = new Float32Array(this.cols);
+        this.colMNear = new Float32Array(this.cols);
+        this.colGrass = new Float32Array(this.cols);
+        this.colHedge = new Float32Array(this.cols);
+        this.colBush = new Float32Array(this.cols);
+
+        this._buildGlyphAtlas(this.cellW, this.cellH);
+      }
+
+      render(sim) {
+        if (!this.imgData) return;
+
+        const cols = this.cols;
+        const rows = this.rows;
+        const cw = this.cellW;
+        const ch = this.cellH;
+        const bufW = this.bufW;
+        const pixels = this.imgData.data;
+        const u32 = this.u32;
+        const glowPx = this.glowImg.data;
+        glowPx.fill(0);
+
+        const m0 = ATMOSPHERES[sim.atmosphere.prevIdx];
+        const m1 = ATMOSPHERES[sim.atmosphere.curIdx];
+        const waveActive = sim.atmosphere.waveActive;
+        const t = sim.simTime;
+        const isVoid = this.renderMode === "void";
+        const wind = Math.sin(sim.windPhase) * (0.007 + 0.015 * sim.windGust);
+
+        // Aspect-balanced scenic projection (natural proportions on desktop & mobile)
+        const stageAspect = this.cssW / this.cssH;
+        const isPortrait = stageAspect < 1.15;
+        let uLeft, uSpan, vCompress, benchShift;
+        if (stageAspect > 1.55) {
+          uSpan = 1.0 + (stageAspect / 1.46 - 1.0) * 0.54;
+          uLeft = -0.02;
+          vCompress = 1.0;
+          benchShift = (uSpan - 1.0) * 0.36;
+        } else if (isPortrait) {
+          uSpan = 0.86;
+          uLeft = 0.01;
+          vCompress = clamp(stageAspect / 1.02, 0.70, 0.96);
+          benchShift = -0.025;
+        } else {
+          uSpan = 1.0;
+          uLeft = 0.0;
+          vCompress = 1.0;
+          benchShift = 0.0;
+        }
+        const uRight = uLeft + uSpan;
+        const bushEdge = uRight - 0.105;
+
+        // Precompute per-column curves once per frame
+        const colU = this.colU;
+        const colMFar = this.colMFar;
+        const colMNear = this.colMNear;
+        const colGrass = this.colGrass;
+        const colHedge = this.colHedge;
+        const colBush = this.colBush;
+        for (let x = 0; x < cols; x++) {
+          const sx = (x + 0.5) / cols;
+          const u = uLeft + sx * uSpan;
+          colU[x] = u;
+          colMFar[x] = 0.456
+            - 0.022 * Math.cos((u - 0.14) * 5.0)
+            - 0.014 * Math.sin(u * 10.4 + 0.5)
+            - 0.020 * Math.exp(-Math.pow((u - (uRight - 0.04)) / 0.20, 2))
+            + 0.015 * Math.exp(-Math.pow((u - 0.44) / 0.15, 2));
+          colMNear[x] = 0.482
+            - 0.064 * Math.exp(-Math.pow((u - 0.07) / 0.22, 2))
+            - 0.056 * Math.exp(-Math.pow((u - (uRight - 0.01)) / 0.17, 2))
+            - 0.008 * Math.exp(-Math.pow((u - 0.68) / 0.24, 2))
+            - 0.004 * Math.sin(u * 17.0);
+          colGrass[x] = 0.618
+            + 0.036 * smoothstep(0.24, 0.88 + benchShift * 0.4, u)
+            - 0.014 * Math.exp(-Math.pow((u - (0.62 + benchShift * 0.5)) / 0.16, 2))
+            + 0.005 * Math.sin(u * 23.0 + 0.8);
+          colHedge[x] = u < 0.29
+            ? 0.612 - 0.036 * smoothstep(0.29, 0.21, u) - 0.012 * Math.sin(u * 38.0) - 0.007 * Math.cos(u * 67.0)
+            : 2.0;
+          colBush[x] = u > bushEdge
+            ? 0.718 - 0.074 * smoothstep(bushEdge, bushEdge + 0.065, u) - 0.010 * Math.sin(u * 48.0)
+            : 2.0;
+        }
+
+        // Pre-index sparks & stars to grid cells in O(N)
+        const sparkMap = this.sparkIdxMap;
+        const starMap = this.starIdxMap;
+        sparkMap.fill(-1);
+        starMap.fill(-1);
+        for (let i = 0; i < sim.sparks.length; i++) {
+          const sp = sim.sparks[i];
+          const gx = Math.floor(sp.sx * cols);
+          const gy = Math.floor(sp.sy * rows);
+          if (gx >= 0 && gx < cols && gy >= 0 && gy < rows) {
+            sparkMap[gy * cols + gx] = i;
+          }
+        }
+        for (let i = 0; i < sim.stars.length; i++) {
+          const st = sim.stars[i];
+          const gx = Math.floor(st.sx * cols);
+          const gy = Math.floor(st.sy * rows);
+          if (gx >= 0 && gx < cols && gy >= 0 && gy < rows) {
+            starMap[gy * cols + gx] = i;
+          }
+        }
+
+        // Precompute drifting cloud & swayed canopy centers once per frame
+        const cloudsX = new Float32Array(CLOUD_PUFFS.length);
+        for (let i = 0; i < CLOUD_PUFFS.length; i++) {
+          const cp = CLOUD_PUFFS[i];
+          cloudsX[i] = ((cp[0] + t * cp[4]) % 1.56) - 0.14;
+        }
+        const canCX = new Float32Array(TREE_CANOPY.length);
+        const canCY = new Float32Array(TREE_CANOPY.length);
+        for (let c = 0; c < TREE_CANOPY.length; c++) {
+          const cl = TREE_CANOPY[c];
+          canCX[c] = cl[0] + wind * (1.15 + 0.38 * Math.sin(t * 2.2 + cl[5]));
+          canCY[c] = cl[1] + Math.abs(wind) * 0.22 * Math.cos(t * 2.4 + cl[5]);
+        }
+
+        const dissolve = sim.dissolveAmt;
+        const isSeedPhase = sim.phase === "SEED";
+        const seedPulse = 0.75 + 0.25 * Math.sin(t * 7.5);
+        const ptrEnergy = sim.pointerEnergy;
+        const ptrSX = sim.pointerSX;
+        const ptrSY = sim.pointerSY;
+        const buLeft = 0.376 + benchShift;
+        const buRight = 0.692 + benchShift;
+        const buLip = 0.718 + benchShift;
+        const c1x0 = 0.402 + benchShift, c1x1 = 0.454 + benchShift;
+        const c2x0 = 0.640 + benchShift, c2x1 = 0.692 + benchShift;
+        const moonX = 0.72 + benchShift * 0.65;
+        const moonY = 0.12;
+        const sbBob = 0.0038 * Math.sin(t * 2.1 + 0.4);
+        const bgBob = 0.0035 * Math.sin(t * 1.75);
+        const sbX = sim.sailboatX;
+        const bx = sim.bargeX;
+        const pilings = [0.335, 0.438, 0.512, 0.648, 0.835];
+
+        let letterCount = 0;
+
+        for (let y = 0; y < rows; y++) {
+          const sy = (y + 0.5) / rows;
+          const v = 0.52 + (sy - 0.52) / vCompress;
+          const rowCellOff = y * cols;
+          const basePy = y * ch;
+          const skyT = clamp((v + 0.12) / 0.60, 0, 1);
+
+          for (let x = 0; x < cols; x++) {
+            const sx = (x + 0.5) / cols;
+            const u = colU[x];
+            const cellIdx = rowCellOff + x;
+            const nCell = hash2(x, y);
+
+            // Handle LOOP wind-dissolve & glowing horizon seed light
+            if (dissolve > 0.01) {
+              if (isSeedPhase) {
+                const dxS = (sx - 0.50) * stageAspect;
+                const dyS = sy - 0.52;
+                const distS = Math.hypot(dxS, dyS);
+                let fr = 0, fg = 0, fb = 0, chStr = " ";
+                if (distS < 0.055 * seedPulse) {
+                  chStr = distS < 0.022 ? "@" : (distS < 0.038 ? "*" : "+");
+                  const core = clamp(1 - distS / (0.055 * seedPulse), 0, 1);
+                  fr = 120 + 135 * core;
+                  fg = 225 + 30 * core;
+                  fb = 255;
+                } else if (distS < 0.24 && nCell > 0.94) {
+                  chStr = nCell > 0.97 ? "*" : ".";
+                  fr = 88; fg = 212; fb = 255;
+                }
+                if (chStr !== " ") {
+                  letterCount++;
+                  const gi = cellIdx * 4;
+                  glowPx[gi] = fr; glowPx[gi + 1] = fg; glowPx[gi + 2] = fb; glowPx[gi + 3] = 240;
+                }
+                this._paintCell(pixels, u32, bufW, x * cw, basePy, cw, ch, 0, 0, 0, fr, fg, fb, chStr);
+                continue;
+              } else {
+                const sweep = sx * 0.65 + nCell * 0.55;
+                if (sweep < dissolve * 1.18) {
+                  let fr = 0, fg = 0, fb = 0, chStr = " ";
+                  if (sweep > dissolve * 1.18 - 0.14 && nCell > 0.42) {
+                    chStr = nCell > 0.78 ? "*" : (nCell > 0.58 ? "+" : ".");
+                    fr = 220; fg = 250; fb = 255;
+                    letterCount++;
+                    const gi = cellIdx * 4;
+                    glowPx[gi] = fr; glowPx[gi + 1] = fg; glowPx[gi + 2] = fb; glowPx[gi + 3] = 220;
+                  }
+                  this._paintCell(pixels, u32, bufW, x * cw, basePy, cw, ch, 0, 0, 0, fr, fg, fb, chStr);
+                  continue;
+                }
+              }
+            }
+
+            // Beat-synced diagonal atmospheric blend & incandescent wavefront
+            let bt = 1.0, wf = 0.0;
+            if (waveActive) {
+              const diag = sx * 0.72 + sy * 0.44;
+              const diff = sim.atmosphere.wavePos - diag;
+              bt = smoothstep(-0.14, 0.14, diff);
+              const d = diff / 0.082;
+              wf = Math.exp(-d * d);
+            }
+
+            const nightAmt = mix(m0.night, m1.night, bt);
+            const starAmt = mix(m0.star, m1.star, bt);
+            const cityAmt = mix(m0.cityGlow, m1.cityGlow, bt);
+            const bgDim = isVoid ? 0.0 : mix(0.87, 0.78, nightAmt);
+
+            // Pointer localized breeze
+            let localWind = wind;
+            if (ptrEnergy > 0.03) {
+              const pd = Math.hypot((sx - ptrSX) * 1.4, sy - ptrSY);
+              if (pd < 0.24) {
+                localWind += (1 - pd / 0.24) * 0.022 * ptrEnergy * Math.sin(t * 7.0 - pd * 24.0);
+              }
+            }
+
+            let br = 0, bg = 0, bb = 0;
+            let fr = 0, fg = 0, fb = 0;
+            let glyph = ".";
+            let glowStrength = 0;
+
+            /* -------------------------------------------------------------
+               LAYER 1: Luminous Pastel Sky Gradient + Bayer Dither + Night Sky
+               ------------------------------------------------------------- */
+            if (skyT < 0.54) {
+              const k = skyT / 0.54;
+              br = mix(mix(m0.skyTop[0], m1.skyTop[0], bt), mix(m0.skyMid[0], m1.skyMid[0], bt), k);
+              bg = mix(mix(m0.skyTop[1], m1.skyTop[1], bt), mix(m0.skyMid[1], m1.skyMid[1], bt), k);
+              bb = mix(mix(m0.skyTop[2], m1.skyTop[2], bt), mix(m0.skyMid[2], m1.skyMid[2], bt), k);
+            } else {
+              const k = (skyT - 0.54) / 0.46;
+              br = mix(mix(m0.skyMid[0], m1.skyMid[0], bt), mix(m0.skyHor[0], m1.skyHor[0], bt), k);
+              bg = mix(mix(m0.skyMid[1], m1.skyMid[1], bt), mix(m0.skyHor[1], m1.skyHor[1], bt), k);
+              bb = mix(mix(m0.skyMid[2], m1.skyMid[2], bt), mix(m0.skyHor[2], m1.skyHor[2], bt), k);
+            }
+
+            const bayer = ((x & 1) * 2 + (y & 1)) * 0.25;
+            if (isVoid) {
+              const skyVis = 0.24 + 0.14 * skyT;
+              fr = br * skyVis; fg = bg * skyVis; fb = bb * skyVis;
+              glyph = (x + y) % 3 === 0 ? "." : ((x + y) % 5 === 0 ? ":" : " ");
+            } else {
+              // Subtle retro sky dither keeping bright pastel daylight crisp & airy
+              const skyHi = nightAmt < 0.45 ? 1.06 : 1.18;
+              fr = Math.min(255, br * skyHi);
+              fg = Math.min(255, bg * skyHi);
+              fb = Math.min(255, bb * skyHi);
+              glyph = (bayer > 0.45 && nCell > 0.36) ? ":" : ((x + y) % 2 === 0 ? "." : "'");
+            }
+
+            // Stars & Crescent Moon in Twilight / Night
+            if (starAmt > 0.08 && v < 0.44) {
+              const stIdx = starMap[cellIdx];
+              if (stIdx >= 0) {
+                const st = sim.stars[stIdx];
+                const tw = (0.45 + 0.55 * Math.sin(t * 2.8 + st.phase)) * st.bright * starAmt;
+                if (tw > 0.22) {
+                  glyph = st.glyph;
+                  fr = mix(fr, 255, tw);
+                  fg = mix(fg, 248, tw);
+                  fb = mix(fb, 224, tw);
+                  glowStrength = Math.max(glowStrength, tw * 0.95);
+                }
+              }
+              const md = Math.hypot((u - moonX) * 1.48, v - moonY);
+              const mdCut = Math.hypot((u - (moonX + 0.015)) * 1.48, v - (moonY - 0.012));
+              if (md < 0.036 && mdCut > 0.028) {
+                glyph = md < 0.022 ? "@" : "(";
+                fr = mix(fr, 255, starAmt);
+                fg = mix(fg, 250, starAmt);
+                fb = mix(fb, 214, starAmt);
+                glowStrength = Math.max(glowStrength, starAmt * 1.15);
+              }
+            }
+
+            /* -------------------------------------------------------------
+               LAYER 2: Drifting Fluffy Cumulus Clouds
+               ------------------------------------------------------------- */
+            if (v < 0.45) {
+              let cloudD = 0, cloudShade = 0.78;
+              for (let i = 0; i < CLOUD_PUFFS.length; i++) {
+                const cp = CLOUD_PUFFS[i];
+                const dx = (u - cloudsX[i]) / cp[2];
+                if (dx > 1.0 || dx < -1.0) continue;
+                const dy = (v - cp[1]) / cp[3];
+                if (dy > 1.0 || dy < -1.0) continue;
+                const d2 = dx * dx + dy * dy;
+                if (d2 < 1.0) {
+                  const val = (1.0 - d2) * (0.76 + 0.24 * Math.sin(u * 22.0 + v * 15.0 + i));
+                  if (val > cloudD) {
+                    cloudD = val;
+                    cloudShade = clamp(cp[5] - dy * 0.28, 0.20, 1.0);
+                  }
+                }
+              }
+              if (cloudD > 0.14) {
+                const csR = mix(m0.cloudShd[0], m1.cloudShd[0], bt);
+                const csG = mix(m0.cloudShd[1], m1.cloudShd[1], bt);
+                const csB = mix(m0.cloudShd[2], m1.cloudShd[2], bt);
+                const clR = mix(m0.cloudLit[0], m1.cloudLit[0], bt);
+                const clG = mix(m0.cloudLit[1], m1.cloudLit[1], bt);
+                const clB = mix(m0.cloudLit[2], m1.cloudLit[2], bt);
+                const cm = smoothstep(0.14, 0.70, cloudD) * cloudShade;
+                const ca = smoothstep(0.14, 0.40, cloudD);
+                const cr = mix(csR, clR, cm);
+                const cg = mix(csG, clG, cm);
+                const cb = mix(csB, clB, cm);
+                br = mix(br, cr, ca);
+                bg = mix(bg, cg, ca);
+                bb = mix(bb, cb, ca);
+                fr = isVoid ? cr * 0.88 : Math.min(255, br * 1.12);
+                fg = isVoid ? cg * 0.88 : Math.min(255, bg * 1.12);
+                fb = isVoid ? cb * 0.88 : Math.min(255, bb * 1.12);
+                glyph = cloudD > 0.66 ? "@" : (cloudD > 0.44 ? "#" : (cloudD > 0.27 ? "=" : ":"));
+                if (cloudD > 0.64 && nightAmt < 0.4) glowStrength = Math.max(glowStrength, 0.24);
+              }
+            }
+
+            /* -------------------------------------------------------------
+               LAYER 3: Continuous Layered Misty Mountains & Shore Town
+               ------------------------------------------------------------- */
+            const mFarY = colMFar[x];
+            const mNearY = colMNear[x];
+            if (v >= mFarY && v < 0.508) {
+              const mr = mix(m0.mtnFar[0], m1.mtnFar[0], bt);
+              const mg = mix(m0.mtnFar[1], m1.mtnFar[1], bt);
+              const mb = mix(m0.mtnFar[2], m1.mtnFar[2], bt);
+              br = mr; bg = mg; bb = mb;
+              fr = mr * 1.09; fg = mg * 1.09; fb = mb * 1.09;
+              glyph = (v - mFarY) < 0.011 ? "^" : (nCell > 0.46 ? ":" : ";");
+            }
+            if (v >= mNearY && v < 0.508) {
+              const mr = mix(m0.mtnNear[0], m1.mtnNear[0], bt);
+              const mg = mix(m0.mtnNear[1], m1.mtnNear[1], bt);
+              const mb = mix(m0.mtnNear[2], m1.mtnNear[2], bt);
+              br = mr; bg = mg; bb = mb;
+              fr = mr * 1.12; fg = mg * 1.12; fb = mb * 1.12;
+              glyph = (v - mNearY) < 0.011 ? "/" : (nCell > 0.62 ? "/" : (nCell < 0.30 ? "\\" : "="));
+            }
+            // Distant white lakeside town buildings (glowing amber/cyan at dusk & night)
+            if (v >= 0.494 && v <= 0.508 && u > 0.33) {
+              const bh = hash2(x, 7);
+              if (bh > 0.46) {
+                if (cityAmt > 0.20) {
+                  const tw = 0.62 + 0.38 * Math.sin(t * 3.1 + x * 1.7);
+                  const warm = bh > 0.66;
+                  fr = warm ? 255 : 176;
+                  fg = warm ? 216 * tw + 35 : 236;
+                  fb = warm ? 124 : 255;
+                  br = fr * 0.45; bg = fg * 0.45; bb = fb * 0.45;
+                  glyph = tw > 0.80 ? "*" : ":";
+                  glowStrength = Math.max(glowStrength, cityAmt * 0.92);
+                } else {
+                  br = 244; bg = 246; bb = 240;
+                  fr = 255; fg = 255; fb = 248;
+                  glyph = bh > 0.72 ? "=" : ":";
+                }
+              }
+            }
+
+            /* -------------------------------------------------------------
+               LAYER 4: Sparkling Lake Water, Sandbar, Delicate Pilings & Reflections
+               ------------------------------------------------------------- */
+            const grassY = colGrass[x];
+            if (v >= 0.508 && v < grassY) {
+              const wt = clamp((v - 0.508) / Math.max(0.01, grassY - 0.508), 0, 1);
+              const ltR = mix(m0.lakeTop[0], m1.lakeTop[0], bt);
+              const ltG = mix(m0.lakeTop[1], m1.lakeTop[1], bt);
+              const ltB = mix(m0.lakeTop[2], m1.lakeTop[2], bt);
+              const lbR = mix(m0.lakeBot[0], m1.lakeBot[0], bt);
+              const lbG = mix(m0.lakeBot[1], m1.lakeBot[1], bt);
+              const lbB = mix(m0.lakeBot[2], m1.lakeBot[2], bt);
+              const lgR = mix(m0.lakeGlint[0], m1.lakeGlint[0], bt);
+              const lgG = mix(m0.lakeGlint[1], m1.lakeGlint[1], bt);
+              const lgB = mix(m0.lakeGlint[2], m1.lakeGlint[2], bt);
+
+              const rip = 0.5 + 0.5 * Math.sin(u * 46.0 - t * 2.25 + Math.sin(v * 68.0 + t * 1.45) * 1.55);
+              const sunCol = 0.42 + 0.58 * Math.exp(-Math.pow((u - (0.66 + benchShift * 0.55)) / 0.34, 2));
+              let shimmer = smoothstep(0.66, 0.98, rip) * sunCol;
+              if (ptrEnergy > 0.05) {
+                const pd = Math.hypot((sx - ptrSX) * 1.6, sy - ptrSY);
+                if (pd < 0.18) shimmer = Math.min(1, shimmer + (1 - pd / 0.18) * 0.65 * ptrEnergy);
+              }
+
+              br = mix(ltR, lbR, wt);
+              bg = mix(ltG, lbG, wt);
+              bb = mix(ltB, lbB, wt);
+              fr = mix(br * (isVoid ? 0.78 : 0.96), lgR, shimmer);
+              fg = mix(bg * (isVoid ? 0.84 : 0.98), lgG, shimmer);
+              fb = mix(bb * (isVoid ? 0.95 : 1.02), lgB, shimmer);
+              glyph = shimmer > 0.64 ? "=" : (rip > 0.55 ? "~" : (nCell > 0.36 ? "-" : "."));
+              if (shimmer > 0.68) glowStrength = Math.max(glowStrength, shimmer * 0.72);
+
+              // Moonlight shimmer path on dark lake at night
+              if (starAmt > 0.25) {
+                const mPath = Math.exp(-Math.pow((u - moonX) / (0.045 + wt * 0.075), 2));
+                const mWave = 0.5 + 0.5 * Math.sin(v * 110.0 - t * 3.4 + u * 24.0);
+                if (mPath * mWave * starAmt > 0.26) {
+                  const mp = clamp(mPath * mWave * starAmt * 1.35, 0, 1);
+                  fr = mix(fr, 245, mp);
+                  fg = mix(fg, 252, mp);
+                  fb = mix(fb, 232, mp);
+                  glyph = mp > 0.65 ? "=" : "~";
+                  glowStrength = Math.max(glowStrength, mp * 0.95);
+                }
+              }
+
+              // Sandbar / breakwater pier + two tiny shore tufts + slender pilings
+              const sbThick = u < 0.38 ? 0.012 : 0.006;
+              if (Math.abs(v - 0.548) <= sbThick * 0.5) {
+                br = mix(m0.sandbar[0], m1.sandbar[0], bt);
+                bg = mix(m0.sandbar[1], m1.sandbar[1], bt);
+                bb = mix(m0.sandbar[2], m1.sandbar[2], bt);
+                fr = br * 1.07; fg = bg * 1.07; fb = bb * 1.07;
+                glyph = u < 0.38 ? "=" : "-";
+              }
+              if (v <= 0.548 && v >= 0.520 && u > 0.04 && u < 0.16) {
+                const t1 = Math.hypot((u - 0.068) / 0.014, (v - 0.538) / 0.011);
+                const t2 = Math.hypot((u - 0.114) / 0.022, (v - 0.537) / 0.016);
+                if (t1 < 1.0 || t2 < 1.0) {
+                  br = mix(m0.leafMd[0], m1.leafMd[0], bt);
+                  bg = mix(m0.leafMd[1], m1.leafMd[1], bt);
+                  bb = mix(m0.leafMd[2], m1.leafMd[2], bt);
+                  fr = mix(m0.leafLt[0], m1.leafLt[0], bt);
+                  fg = mix(m0.leafLt[1], m1.leafLt[1], bt);
+                  fb = mix(m0.leafLt[2], m1.leafLt[2], bt);
+                  glyph = v < 0.536 ? "w" : "#";
+                }
+              }
+              // Delicate 1-cell thin wooden pier pilings tucked beneath sandbar
+              if (v >= 0.548 && v <= 0.573) {
+                for (let p = 0; p < 5; p++) {
+                  if (Math.abs(u - pilings[p]) < 0.0024) {
+                    br = mix(br, 76, 0.72);
+                    bg = mix(bg, 86, 0.72);
+                    bb = mix(bb, 92, 0.72);
+                    fr = 98; fg = 108; fb = 114;
+                    glyph = v > 0.564 ? ":" : "|";
+                    break;
+                  }
+                }
+              }
+              // Subtle teal water reflection under the crane barge
+              if (v >= 0.540 && v <= 0.588 && Math.abs(u - bx) < 0.034) {
+                const refR = 0.5 + 0.5 * Math.sin(v * 145.0 + t * 4.1);
+                if (refR > 0.42) {
+                  const btr = mix(m0.bargeTeal[0], m1.bargeTeal[0], bt);
+                  const btg = mix(m0.bargeTeal[1], m1.bargeTeal[1], bt);
+                  const btb = mix(m0.bargeTeal[2], m1.bargeTeal[2], bt);
+                  br = mix(br, btr * 0.65, 0.44);
+                  bg = mix(bg, btg * 0.65, 0.44);
+                  bb = mix(bb, btb * 0.65, 0.44);
+                  fr = mix(fr, btr, 0.55);
+                  fg = mix(fg, btg, 0.55);
+                  fb = mix(fb, btb, 0.55);
+                  glyph = "~";
+                }
+              }
+            }
+
+            /* -------------------------------------------------------------
+               LAYER 5: Gliding Sailboat & Iconic Teal Crane / Excavator Barge
+               ------------------------------------------------------------- */
+            if (Math.abs(u - sbX) < 0.024 && v >= 0.456 + sbBob && v <= 0.544 + sbBob) {
+              const relY = (v - (0.458 + sbBob)) / 0.075;
+              if (relY >= 0 && relY <= 0.82 && Math.abs(u - sbX) <= 0.019 * relY) {
+                br = 226; bg = 232; bb = 236;
+                fr = 255; fg = 253; fb = 246;
+                glyph = u < sbX - 0.002 ? "/" : (u > sbX + 0.003 ? "\\" : "|");
+              } else if (relY > 0.82 && relY <= 1.02 && Math.abs(u - sbX) <= 0.021) {
+                br = 72; bg = 82; bb = 94;
+                fr = 132; fg = 146; fb = 162;
+                glyph = "=";
+              }
+            }
+
+            if (Math.abs(u - bx) < 0.044 && v >= 0.478 + bgBob && v <= 0.544 + bgBob) {
+              const btr = mix(m0.bargeTeal[0], m1.bargeTeal[0], bt);
+              const btg = mix(m0.bargeTeal[1], m1.bargeTeal[1], bt);
+              const btb = mix(m0.bargeTeal[2], m1.bargeTeal[2], bt);
+              const du = u - bx;
+              if (v >= 0.522 + bgBob && v <= 0.538 + bgBob && Math.abs(du) <= 0.039) {
+                br = 104; bg = 74; bb = 58;
+                fr = 172; fg = 128; fb = 96;
+                glyph = "#";
+              } else if (v >= 0.502 + bgBob && v <= 0.524 + bgBob && du >= 0.004 && du <= 0.027) {
+                br = 136; bg = 102; bb = 70;
+                fr = 212; fg = 168; fb = 112;
+                glyph = du < 0.015 ? "[" : "]";
+              } else if (v >= 0.482 + bgBob && v <= 0.526 + bgBob && du >= -0.030 && du <= 0.010) {
+                const boomY = 0.486 + bgBob + Math.abs(du + 0.010) * 1.85;
+                if (Math.abs(v - boomY) < 0.0125) {
+                  br = btr; bg = btg; bb = btb;
+                  fr = Math.min(255, btr * 1.32);
+                  fg = Math.min(255, btg * 1.32);
+                  fb = Math.min(255, btb * 1.32);
+                  glyph = du < -0.010 ? "/" : "\\";
+                  glowStrength = Math.max(glowStrength, 0.32);
+                }
+              }
+            }
+
+            /* -------------------------------------------------------------
+               LAYER 6: Foreground Grass Meadow, Clipped Bushes & Rich Dappled Shade
+               ------------------------------------------------------------- */
+            const hedgeY = colHedge[x];
+            const bushY = colBush[x];
+            if (v >= grassY || v >= hedgeY || v >= bushY) {
+              const ldkR = mix(m0.leafDk[0], m1.leafDk[0], bt);
+              const ldkG = mix(m0.leafDk[1], m1.leafDk[1], bt);
+              const ldkB = mix(m0.leafDk[2], m1.leafDk[2], bt);
+              const lltR = mix(m0.leafLt[0], m1.leafLt[0], bt);
+              const lltG = mix(m0.leafLt[1], m1.leafLt[1], bt);
+              const lltB = mix(m0.leafLt[2], m1.leafLt[2], bt);
+
+              if (v >= hedgeY && v < 0.695 && u < 0.29) {
+                const ht = clamp((v - hedgeY) / 0.095, 0, 1);
+                br = mix(lltR, ldkR, ht * 0.85);
+                bg = mix(lltG, ldkG, ht * 0.85);
+                bb = mix(lltB, ldkB, ht * 0.85);
+                fr = br * 1.16; fg = bg * 1.16; fb = bb * 1.16;
+                glyph = ht < 0.28 ? "*" : (nCell > 0.45 ? "w" : "#");
+              } else if (v >= bushY && v < 0.790 && u > bushEdge) {
+                const btR = clamp((v - bushY) / 0.115, 0, 1);
+                br = mix(lltR, ldkR, btR * 0.88);
+                bg = mix(lltG, ldkG, btR * 0.88);
+                bb = mix(lltB, ldkB, btR * 0.88);
+                fr = br * 1.16; fg = bg * 1.16; fb = bb * 1.16;
+                glyph = btR < 0.30 ? "+" : (nCell > 0.5 ? "m" : "#");
+              } else {
+                const gt = clamp((v - grassY) / Math.max(0.01, 1.02 - grassY), 0, 1);
+                const baseR = mix(mix(m0.grassSun[0], m1.grassSun[0], bt), mix(m0.grassFg[0], m1.grassFg[0], bt), gt);
+                const baseG = mix(mix(m0.grassSun[1], m1.grassSun[1], bt), mix(m0.grassFg[1], m1.grassFg[1], bt), gt);
+                const baseB = mix(mix(m0.grassSun[2], m1.grassSun[2], bt), mix(m0.grassFg[2], m1.grassFg[2], bt), gt);
+                const ghR = mix(m0.grassShd[0], m1.grassShd[0], bt);
+                const ghG = mix(m0.grassShd[1], m1.grassShd[1], bt);
+                const ghB = mix(m0.grassShd[2], m1.grassShd[2], bt);
+
+                // Sweeping diagonal dappled tree canopy shadow + bench shadow
+                const shDx = (u - (0.17 + localWind * 0.8) - (v - 0.76) * 0.95) / 0.36;
+                const shDy = (v - 0.805) / 0.135;
+                let treeSh = smoothstep(1.18, 0.38, Math.hypot(shDx, shDy));
+                const dapple = 0.5 + 0.5 * Math.sin((u + localWind * 0.8) * 38.0 + v * 26.0) * Math.cos(u * 19.0 - v * 22.0);
+                treeSh *= 0.70 + 0.30 * dapple;
+
+                const bSh = smoothstep(1.08, 0.32, Math.hypot((u - (0.57 + benchShift)) / 0.22, (v - 0.845) / 0.082));
+                const shAmt = clamp(Math.max(treeSh * 0.95, bSh * 0.92), 0, 0.94);
+
+                br = mix(baseR, ghR, shAmt);
+                bg = mix(baseG, ghG, shAmt);
+                bb = mix(baseB, ghB, shAmt);
+                fr = br * (isVoid ? 1.06 : 1.15);
+                fg = bg * (isVoid ? 1.12 : 1.15);
+                fb = bb * (isVoid ? 1.05 : 1.15);
+
+                const grassSway = Math.sin(u * 28.0 - t * 2.5 + v * 12.0 + localWind * 30.0);
+                if (nCell > 0.962 && v > 0.72) {
+                  const isPink = nCell > 0.978;
+                  fr = mix(isPink ? 252 : 254, 188, nightAmt);
+                  fg = mix(isPink ? 174 : 244, 174, nightAmt);
+                  fb = mix(isPink ? 196 : 196, 212, nightAmt);
+                  glyph = nCell > 0.985 ? "*" : ".";
+                } else {
+                  glyph = grassSway > 0.48 ? "/" : (nCell > 0.56 ? "," : (nCell > 0.28 ? "'" : ";"));
+                }
+              }
+            }
+
+            /* -------------------------------------------------------------
+               LAYER 7: Hero 3/4 Slatted Wooden Park Bench, Iron Legs & Footings
+               ------------------------------------------------------------- */
+            // Concrete pedestal footings (seamlessly anchored beneath the iron frame)
+            if ((u >= c1x0 && u <= c1x1 && v >= 0.770 && v <= 0.850) ||
+                (u >= c2x0 && u <= c2x1 && v >= 0.798 && v <= 0.892)) {
+              const cx0 = u < 0.55 + benchShift ? c1x0 : c2x0;
+              const cx1 = u < 0.55 + benchShift ? c1x1 : c2x1;
+              const cy0 = u < 0.55 + benchShift ? 0.770 : 0.798;
+              const sideT = smoothstep(cx0, cx1, u);
+              const topLit = v < cy0 + 0.015 ? 1.08 : 1.0;
+              br = mix(mix(m0.concreteDk[0], m1.concreteDk[0], bt), mix(m0.concreteLt[0], m1.concreteLt[0], bt), sideT) * topLit;
+              bg = mix(mix(m0.concreteDk[1], m1.concreteDk[1], bt), mix(m0.concreteLt[1], m1.concreteLt[1], bt), sideT) * topLit;
+              bb = mix(mix(m0.concreteDk[2], m1.concreteDk[2], bt), mix(m0.concreteLt[2], m1.concreteLt[2], bt), sideT) * topLit;
+              fr = br * 1.14; fg = bg * 1.14; fb = bb * 1.14;
+              glyph = sideT > 0.54 ? "H" : "#";
+            }
+
+            // Slatted cedar wood backrest + iron brackets/legs + protruding seat lip
+            if (u >= buLeft && u <= buLip) {
+              const bu = clamp((u - buLeft) / (buRight - buLeft), 0, 1);
+              const topY = mix(0.667, 0.696, bu);
+              const botY = mix(0.766, 0.796, bu);
+              const frameBotY = botY + 0.018;
+              const icR = mix(m0.iron[0], m1.iron[0], bt);
+              const icG = mix(m0.iron[1], m1.iron[1], bt);
+              const icB = mix(m0.iron[2], m1.iron[2], bt);
+
+              // Continuous dark iron under-frame & pedestal mounting legs
+              if (u >= buLeft + 0.016 && u <= buRight + 0.008 && v > botY && v <= frameBotY) {
+                br = icR; bg = icG; bb = icB;
+                fr = icR + (isVoid ? 90 : 48);
+                fg = icG + (isVoid ? 102 : 56);
+                fb = icB + (isVoid ? 116 : 68);
+                glyph = "=";
+              } else if (u <= buRight + 0.002 && v >= topY && v <= botY) {
+                const bv = (v - topY) / Math.max(0.001, botY - topY);
+                const lean = bv * 0.032;
+                const strapHit =
+                  Math.abs(bu - (0.10 + lean)) < 0.020 ||
+                  Math.abs(bu - (0.47 + lean)) < 0.020 ||
+                  Math.abs(bu - (0.89 + lean)) < 0.020;
+                if (strapHit) {
+                  br = icR; bg = icG; bb = icB;
+                  fr = icR + (isVoid ? 92 : 52);
+                  fg = icG + (isVoid ? 104 : 60);
+                  fb = icB + (isVoid ? 118 : 72);
+                  glyph = "|";
+                } else {
+                  const slatF = (bv * 4.0) % 1.0;
+                  const grain = 0.92 + 0.16 * hash2(x, Math.floor(bv * 16));
+                  if (slatF > 0.86) {
+                    br = mix(m0.woodDk[0], m1.woodDk[0], bt);
+                    bg = mix(m0.woodDk[1], m1.woodDk[1], bt);
+                    bb = mix(m0.woodDk[2], m1.woodDk[2], bt);
+                    fr = br * 1.12; fg = bg * 1.12; fb = bb * 1.12;
+                    glyph = "_";
+                  } else if (slatF < 0.25) {
+                    br = mix(m0.woodLt[0], m1.woodLt[0], bt) * grain;
+                    bg = mix(m0.woodLt[1], m1.woodLt[1], bt) * grain;
+                    bb = mix(m0.woodLt[2], m1.woodLt[2], bt) * grain;
+                    fr = br * 1.12; fg = bg * 1.12; fb = bb * 1.12;
+                    glyph = "=";
+                  } else {
+                    br = mix(m0.woodMd[0], m1.woodMd[0], bt) * grain;
+                    bg = mix(m0.woodMd[1], m1.woodMd[1], bt) * grain;
+                    bb = mix(m0.woodMd[2], m1.woodMd[2], bt) * grain;
+                    fr = br * 1.13; fg = bg * 1.13; fb = bb * 1.13;
+                    glyph = nCell > 0.45 ? "#" : "-";
+                  }
+                }
+              } else if (u > buRight - 0.008 && v >= 0.774 && v <= 0.806) {
+                br = mix(m0.woodLt[0], m1.woodLt[0], bt);
+                bg = mix(m0.woodLt[1], m1.woodLt[1], bt);
+                bb = mix(m0.woodLt[2], m1.woodLt[2], bt);
+                fr = br * 1.16; fg = bg * 1.16; fb = bb * 1.16;
+                glyph = "=";
+              }
+            }
+
+            /* -------------------------------------------------------------
+               LAYER 8: Hero Left-Foreground Tree Trunk, Boughs & Organic Canopy
+               ------------------------------------------------------------- */
+            if (u < 0.54) {
+              const trunkCX = 0.182 + 0.005 * Math.sin(v * 7.5) + localWind * Math.max(0, 0.72 - v) * 0.46;
+              const trunkHalf = 0.0112 + 0.0085 * smoothstep(0.60, 0.73, v);
+              const bdkR = mix(m0.barkDk[0], m1.barkDk[0], bt);
+              const bdkG = mix(m0.barkDk[1], m1.barkDk[1], bt);
+              const bdkB = mix(m0.barkDk[2], m1.barkDk[2], bt);
+              const bltR = mix(m0.barkLt[0], m1.barkLt[0], bt);
+              const bltG = mix(m0.barkLt[1], m1.barkLt[1], bt);
+              const bltB = mix(m0.barkLt[2], m1.barkLt[2], bt);
+
+              if (v >= 0.250 && v <= 0.730 && Math.abs(u - trunkCX) <= trunkHalf) {
+                const sideB = clamp((u - (trunkCX - trunkHalf)) / Math.max(0.001, 2 * trunkHalf), 0, 1);
+                const barkNoise = 0.88 + 0.24 * hash2(x, y >> 1);
+                br = mix(bdkR, bltR, sideB) * barkNoise;
+                bg = mix(bdkG, bltG, sideB) * barkNoise;
+                bb = mix(bdkB, bltB, sideB) * barkNoise;
+                fr = br * (isVoid ? 1.50 : 1.18);
+                fg = bg * (isVoid ? 1.46 : 1.18);
+                fb = bb * (isVoid ? 1.40 : 1.18);
+                glyph = sideB > 0.56 ? "|" : (nCell > 0.42 ? "#" : "I");
+              } else if (v >= 0.13 && v <= 0.35 && u >= 0.02 && u <= 0.34) {
+                for (let b = 0; b < TREE_BRANCHES.length; b++) {
+                  const brn = TREE_BRANCHES[b];
+                  const x0 = brn[0] + localWind * 0.42, y0 = brn[1];
+                  const x1 = brn[2] + localWind * 0.65, y1 = brn[3];
+                  const dxB = x1 - x0, dyB = y1 - y0;
+                  const seg2 = dxB * dxB + dyB * dyB;
+                  const tb = clamp(((u - x0) * dxB + (v - y0) * dyB) / seg2, 0, 1);
+                  if (Math.hypot((u - (x0 + dxB * tb)) * 1.4, v - (y0 + dyB * tb)) < brn[4]) {
+                    br = bdkR; bg = bdkG; bb = bdkB;
+                    fr = bltR * 1.14; fg = bltG * 1.14; fb = bltB * 1.14;
+                    glyph = dxB < 0 ? "\\" : "/";
+                    break;
+                  }
+                }
+              }
+
+              // Swaying Multi-Layer Organic Foliage Crown (lacy fractal edges)
+              if (v < 0.44) {
+                let canD = 0, canLit = 0.5;
+                const leafNoise =
+                  0.18 * Math.sin(u * 44.0 + v * 38.0) +
+                  0.13 * Math.cos(u * 86.0 - v * 62.0) +
+                  0.10 * (nCell - 0.5);
+                const ptrOffX = localWind - wind;
+                for (let c = 0; c < TREE_CANOPY.length; c++) {
+                  const cl = TREE_CANOPY[c];
+                  const dx = (u - (canCX[c] + ptrOffX)) / cl[2];
+                  if (dx > 1.12 || dx < -1.12) continue;
+                  const dy = (v - canCY[c]) / cl[3];
+                  if (dy > 1.12 || dy < -1.12) continue;
+                  const d2 = dx * dx + dy * dy;
+                  if (d2 < 1.14) {
+                    const val = (1.14 - d2) + leafNoise;
+                    if (val > canD) {
+                      canD = val;
+                      canLit = clamp(cl[4] + dx * 0.24 - dy * 0.30 + leafNoise * 0.75, 0, 1);
+                    }
+                  }
+                }
+                if (canD > 0.27) {
+                  const ldkR = mix(m0.leafDk[0], m1.leafDk[0], bt);
+                  const ldkG = mix(m0.leafDk[1], m1.leafDk[1], bt);
+                  const ldkB = mix(m0.leafDk[2], m1.leafDk[2], bt);
+                  const lmdR = mix(m0.leafMd[0], m1.leafMd[0], bt);
+                  const lmdG = mix(m0.leafMd[1], m1.leafMd[1], bt);
+                  const lmdB = mix(m0.leafMd[2], m1.leafMd[2], bt);
+                  const lltR = mix(m0.leafLt[0], m1.leafLt[0], bt);
+                  const lltG = mix(m0.leafLt[1], m1.leafLt[1], bt);
+                  const lltB = mix(m0.leafLt[2], m1.leafLt[2], bt);
+
+                  let lr, lg, lb;
+                  if (canLit < 0.48) {
+                    const k = canLit / 0.48;
+                    lr = mix(ldkR, lmdR, k); lg = mix(ldkG, lmdG, k); lb = mix(ldkB, lmdB, k);
+                  } else {
+                    const k = (canLit - 0.48) / 0.52;
+                    lr = mix(lmdR, lltR, k); lg = mix(lmdG, lltG, k); lb = mix(lmdB, lltB, k);
+                  }
+                  br = lr; bg = lg; bb = lb;
+                  fr = lr * (isVoid ? 1.28 : 1.16);
+                  fg = lg * (isVoid ? 1.30 : 1.16);
+                  fb = lb * (isVoid ? 1.24 : 1.16);
+                  glyph = canLit > 0.72 ? "*" : (canD > 0.86 ? "@" : (canD > 0.58 ? "#" : (nCell > 0.46 ? "w" : "+")));
+                  if (canLit > 0.78) glowStrength = Math.max(glowStrength, 0.24);
+                }
+              }
+            }
+
+            /* -------------------------------------------------------------
+               LAYER 9: Incandescent Beat Wavefront + Live Ambient Sparks
+               ------------------------------------------------------------- */
+            if (wf > 0.04) {
+              const wfR = mix(m0.wavefront[0], m1.wavefront[0], bt);
+              const wfG = mix(m0.wavefront[1], m1.wavefront[1], bt);
+              const wfB = mix(m0.wavefront[2], m1.wavefront[2], bt);
+              fr = mix(fr, wfR, wf * 0.88);
+              fg = mix(fg, wfG, wf * 0.88);
+              fb = mix(fb, wfB, wf * 0.88);
+              if (wf > 0.54 && (glyph === " " || glyph === "." || glyph === ":")) {
+                glyph = wf > 0.78 ? "+" : "*";
+              }
+              glowStrength = Math.max(glowStrength, wf * 1.1);
+            }
+
+            const spIdx = sparkMap[cellIdx];
+            if (spIdx >= 0) {
+              const sp = sim.sparks[spIdx];
+              const fade = Math.sin((sp.age / Math.max(0.01, sp.maxAge)) * Math.PI);
+              const tw = 0.55 + 0.45 * Math.sin(t * 7.5 + sp.phase);
+              if (sp.kind === "firefly") {
+                const ff = clamp(fade * tw, 0, 1);
+                fr = mix(fr, 255, ff);
+                fg = mix(fg, 246, ff);
+                fb = mix(fb, 134, ff);
+                glyph = sp.glyph;
+                glowStrength = Math.max(glowStrength, ff * 1.25);
+              } else if (sp.kind === "glint") {
+                const gl = clamp(fade * tw, 0, 1);
+                fr = mix(fr, 255, gl);
+                fg = mix(fg, 254, gl);
+                fb = mix(fb, 236, gl);
+                glyph = sp.glyph;
+                glowStrength = Math.max(glowStrength, gl * 1.0);
+              } else if (sp.kind === "leaf") {
+                fr = mix(m0.leafLt[0], m1.leafLt[0], bt) * 1.22;
+                fg = mix(m0.leafLt[1], m1.leafLt[1], bt) * 1.22;
+                fb = mix(m0.leafLt[2], m1.leafLt[2], bt) * 1.15;
+                glyph = sp.glyph;
+                glowStrength = Math.max(glowStrength, 0.35);
+              } else if (sp.kind === "bird") {
+                fr = mix(54, 212, nightAmt);
+                fg = mix(68, 224, nightAmt);
+                fb = mix(84, 246, nightAmt);
+                glyph = sp.glyph;
+              }
+            }
+
+            if (glyph !== " ") letterCount++;
+
+            if (glowStrength > 0.16 && this.glowLevel !== 3) {
+              const gi = cellIdx * 4;
+              const gs = clamp(glowStrength, 0, 1);
+              glowPx[gi] = Math.min(255, fr * gs);
+              glowPx[gi + 1] = Math.min(255, fg * gs);
+              glowPx[gi + 2] = Math.min(255, fb * gs);
+              glowPx[gi + 3] = Math.min(255, Math.round(gs * 230));
+            }
+
+            this._paintCell(
+              pixels, u32, bufW, x * cw, basePy, cw, ch,
+              br * bgDim, bg * bgDim, bb * bgDim,
+              fr, fg, fb, glyph
+            );
+          }
+        }
+
+        this.lastLetterCount = letterCount;
+        this.bufCtx.putImageData(this.imgData, 0, 0);
+
+        const ctx = this.ctx;
+        ctx.globalCompositeOperation = "source-over";
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(this.bufCanvas, 0, 0, this.canvas.width, this.canvas.height);
+
+        // Zero-filter fast dual-pass bilinear phosphor bloom (60fps even on software Canvas)
+        if (this.glowLevel !== 3) {
+          this.glowCtx.putImageData(this.glowImg, 0, 0);
+          const sctx = this.glowSmallCtx;
+          sctx.clearRect(0, 0, this.glowSmall.width, this.glowSmall.height);
+          sctx.imageSmoothingEnabled = true;
+          sctx.drawImage(this.glowCanvas, 0, 0, this.glowSmall.width, this.glowSmall.height);
+
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          ctx.imageSmoothingEnabled = true;
+          const alphaNear = this.glowLevel === 2 ? 0.24 : (isVoid ? 0.56 : 0.34);
+          const alphaWide = this.glowLevel === 2 ? 0.18 : (isVoid ? 0.48 : 0.28);
+          ctx.globalAlpha = alphaNear;
+          ctx.drawImage(this.glowCanvas, 0, 0, this.canvas.width, this.canvas.height);
+          ctx.globalAlpha = alphaWide;
+          ctx.drawImage(this.glowSmall, 0, 0, this.canvas.width, this.canvas.height);
+          ctx.restore();
+        }
+
+        // Subtle CRT scanlines when glow mode is CRT (glowLevel === 1)
+        if (this.glowLevel === 1) {
+          ctx.save();
+          ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
+          for (let syPx = 0; syPx < this.canvas.height; syPx += 3) {
+            ctx.fillRect(0, syPx, this.canvas.width, 1);
+          }
+          ctx.restore();
+        }
+      }
+
+      _paintCell(pixels, u32, bufW, x0, y0, cw, ch, br, bg, bb, fr, fg, fb, glyph) {
+        const bgR = br < 0 ? 0 : (br > 255 ? 255 : br | 0);
+        const bgG = bg < 0 ? 0 : (bg > 255 ? 255 : bg | 0);
+        const bgB = bb < 0 ? 0 : (bb > 255 ? 255 : bb | 0);
+        const fgR = fr < 0 ? 0 : (fr > 255 ? 255 : fr | 0);
+        const fgG = fg < 0 ? 0 : (fg > 255 ? 255 : fg | 0);
+        const fgB = fb < 0 ? 0 : (fb > 255 ? 255 : fb | 0);
+
+        const packedBg = (255 << 24) | (bgB << 16) | (bgG << 8) | bgR;
+        for (let py = 0; py < ch; py++) {
+          const rowStart = (y0 + py) * bufW + x0;
+          u32.fill(packedBg, rowStart, rowStart + cw);
+        }
+
+        const mask = this.glyphAtlas.get(glyph);
+        if (!mask) return;
+        for (let i = 0; i < mask.length; i += 3) {
+          const px = mask[i];
+          const py = mask[i + 1];
+          const a = mask[i + 2];
+          const pIdx = ((y0 + py) * bufW + (x0 + px)) * 4;
+          if (a >= 245) {
+            pixels[pIdx] = fgR;
+            pixels[pIdx + 1] = fgG;
+            pixels[pIdx + 2] = fgB;
+          } else {
+            const inv = 255 - a;
+            pixels[pIdx] = (bgR * inv + fgR * a) >> 8;
+            pixels[pIdx + 1] = (bgG * inv + fgG * a) >> 8;
+            pixels[pIdx + 2] = (bgB * inv + fgB * a) >> 8;
+          }
+        }
+      }
+    }
+
+    /* =====================================================================
+       Virtualized Smooth-Scrolling Dark Python Code Editor
+       ===================================================================== */
+    const PY_KEYWORDS = new Set([
+      "from", "import", "as", "def", "class", "return", "if", "elif", "else",
+      "for", "while", "in", "not", "and", "or", "is", "None", "True", "False",
+      "try", "except", "finally", "break", "continue", "pass", "nonlocal", "with"
+    ]);
+    const PY_BUILTINS = new Set([
+      "int", "float", "str", "bool", "list", "tuple", "dict", "set", "range",
+      "len", "min", "max", "abs", "round", "enumerate", "next", "object", "math"
+    ]);
+
+    function escapeHtml(s) {
+      return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function highlightPythonLine(line) {
+      let out = "";
+      let i = 0;
+      const n = line.length;
+      let expectDef = false;
+      let expectCls = false;
+
+      while (i < n) {
+        const ch = line[i];
+        if (ch === "#") {
+          out += `<span class="tok-com">${escapeHtml(line.slice(i))}</span>`;
+          break;
+        }
+        if (ch === '"' || ch === "'") {
+          const triple = line.slice(i, i + 3) === ch + ch + ch;
+          let j = i + (triple ? 3 : 1);
+          while (j < n) {
+            if (triple) {
+              if (line.slice(j, j + 3) === ch + ch + ch) { j += 3; break; }
+              j++;
+            } else {
+              if (line[j] === "\\" && j + 1 < n) { j += 2; continue; }
+              if (line[j] === ch) { j++; break; }
+              j++;
+            }
+          }
+          out += `<span class="tok-str">${escapeHtml(line.slice(i, j))}</span>`;
+          i = j;
+          continue;
+        }
+        if (/[0-9]/.test(ch)) {
+          let j = i;
+          while (j < n && /[0-9._a-fA-Fx]/.test(line[j])) j++;
+          out += `<span class="tok-num">${escapeHtml(line.slice(i, j))}</span>`;
+          i = j;
+          continue;
+        }
+        if (/[A-Za-z_]/.test(ch)) {
+          let j = i;
+          while (j < n && /[A-Za-z0-9_]/.test(line[j])) j++;
+          const word = line.slice(i, j);
+          if (expectDef) {
+            out += `<span class="tok-def">${escapeHtml(word)}</span>`;
+            expectDef = false;
+          } else if (expectCls) {
+            out += `<span class="tok-cls">${escapeHtml(word)}</span>`;
+            expectCls = false;
+          } else if (word === "self") {
+            out += `<span class="tok-self">self</span>`;
+          } else if (PY_KEYWORDS.has(word)) {
+            out += `<span class="tok-kw">${word}</span>`;
+            if (word === "def") expectDef = true;
+            if (word === "class") expectCls = true;
+          } else if (PY_BUILTINS.has(word)) {
+            out += `<span class="tok-bi">${word}</span>`;
+          } else {
+            out += escapeHtml(word);
+          }
+          i = j;
+          continue;
+        }
+        if ("=+-*/%<>!&|^~:".includes(ch)) {
+          out += `<span class="tok-op">${escapeHtml(ch)}</span>`;
+          i++;
+          continue;
+        }
+        out += escapeHtml(ch);
+        i++;
+      }
+      return out;
+    }
+
+    class VirtualCodeScroller {
+      constructor(viewportEl, trackEl, lineInfoEl, rawSource) {
+        this.viewport = viewportEl;
+        this.track = trackEl;
+        this.lineInfo = lineInfoEl;
+        this.rawLines = rawSource.replace(/^\n+|\n+$/g, "").split("\n");
+        this.htmlLines = this.rawLines.map(highlightPythonLine);
+        this.totalLines = this.rawLines.length;
+        this.lineHeight = window.innerWidth <= 820 ? 16 : 19;
+        this.scrollY = 0;
+        this.autoScroll = true;
+        this.speedPx = 15.5;
+        this.lastStart = -1;
+        this.pool = [];
+        this._buildPool();
+      }
+
+      _buildPool() {
+        this.track.innerHTML = "";
+        this.pool = [];
+        const count = Math.ceil((this.viewport.clientHeight || 260) / this.lineHeight) + 6;
+        for (let i = 0; i < count; i++) {
+          const row = document.createElement("div");
+          row.className = "code-line";
+          const ln = document.createElement("span");
+          ln.className = "ln";
+          const src = document.createElement("span");
+          src.className = "src";
+          row.append(ln, src);
+          this.track.appendChild(row);
+          this.pool.push({ row, ln, src });
+        }
+        this.lastStart = -1;
+      }
+
+      resize() {
+        const lh = window.innerWidth <= 820 ? 16 : 19;
+        if (lh !== this.lineHeight || this.pool.length < Math.ceil((this.viewport.clientHeight || 240) / lh) + 4) {
+          this.lineHeight = lh;
+          this._buildPool();
+        }
+      }
+
+      jumpToSymbol(needle) {
+        const idx = this.rawLines.findIndex(l => l.includes(needle));
+        if (idx >= 0) {
+          this.scrollY = Math.max(0, (idx - 3) * this.lineHeight);
+          this.lastStart = -1;
+        }
+      }
+
+      scrubBy(deltaPx) {
+        const maxPx = this.totalLines * this.lineHeight;
+        this.scrollY = ((this.scrollY + deltaPx) % maxPx + maxPx) % maxPx;
+      }
+
+      update(dt) {
+        const maxPx = this.totalLines * this.lineHeight;
+        if (this.autoScroll) {
+          this.scrollY = (this.scrollY + this.speedPx * dt) % maxPx;
+        }
+        const firstIdx = Math.floor(this.scrollY / this.lineHeight);
+        const offsetPx = -(this.scrollY - firstIdx * this.lineHeight);
+        this.track.style.transform = `translate3d(0, ${offsetPx.toFixed(2)}px, 0)`;
+
+        if (firstIdx !== this.lastStart) {
+          this.lastStart = firstIdx;
+          for (let i = 0; i < this.pool.length; i++) {
+            const lineIdx = (firstIdx + i) % this.totalLines;
+            const slot = this.pool[i];
+            slot.ln.textContent = String(lineIdx + 1);
+            slot.src.innerHTML = this.htmlLines[lineIdx];
+          }
+          const focusLine = ((firstIdx + 4) % this.totalLines) + 1;
+          this.lineInfo.textContent = `LN ${focusLine} / ${this.totalLines}`;
+        }
+      }
+    }
+
+    /* =====================================================================
+       Application Wiring & Responsive Controls
+       ===================================================================== */
+    const studioEl = document.getElementById("studio");
+    const stagePane = document.getElementById("stagePane");
+    const canvas = document.getElementById("lakesideCanvas");
+    const tapRipple = document.getElementById("tapRipple");
+    const glowTimerEl = document.getElementById("glowTimer");
+    const timerSubEl = document.getElementById("timerSub");
+    const tabLakeside = document.getElementById("tabLakeside");
+    const tabVoid = document.getElementById("tabVoid");
+    const phaseBadgeEl = document.getElementById("phaseBadge");
+    const colorSwatchEl = document.getElementById("colorSwatch");
+    const paletteNameTopEl = document.getElementById("paletteNameTop");
+    const gridPillEl = document.getElementById("gridPill");
+    const statBeatsEl = document.getElementById("statBeats");
+    const statLayersEl = document.getElementById("statLayers");
+    const statMoodsEl = document.getElementById("statMoods");
+    const statSparksEl = document.getElementById("statSparks");
+    const statLettersEl = document.getElementById("statLetters");
+    const statRunEl = document.getElementById("statRun");
+    const btnGust = document.getElementById("btnGust");
+    const btnBeat = document.getElementById("btnBeat");
+    const btnLoop = document.getElementById("btnLoop");
+    const btnGlow = document.getElementById("btnGlow");
+    const btnPause = document.getElementById("btnPause");
+    const btnSplit = document.getElementById("btnSplit");
+    const splitDivider = document.getElementById("splitDivider");
+    const codeViewport = document.getElementById("codeViewport");
+    const codeTrack = document.getElementById("codeTrack");
+    const editorLineInfo = document.getElementById("editorLineInfo");
+    const editorModeBadge = document.getElementById("editorModeBadge");
+    const btnScrollToggle = document.getElementById("btnScrollToggle");
+
+    const sim = new LakesideSimulation();
+    const renderer = new LakesideAsciiRenderer(canvas);
+    const pySource = document.getElementById("pythonSource").textContent;
+    const codeEditor = new VirtualCodeScroller(codeViewport, codeTrack, editorLineInfo, pySource);
+
+    let paused = false;
+    let fullStage = false;
+    let splitPct = 66.6667;
+    const GLOW_LABELS = ["GLOW: HIGH", "GLOW: CRT", "GLOW: SOFT", "GLOW: RAW"];
+    const GLOW_SHORT = ["HIGH", "CRT", "SOFT", "RAW"];
+
+    function updateGlowButton() {
+      const mobile = window.innerWidth <= 820;
+      btnGlow.textContent = mobile ? GLOW_SHORT[renderer.glowLevel] : GLOW_LABELS[renderer.glowLevel];
+    }
+
+    function setRenderMode(mode) {
+      renderer.renderMode = mode === "void" ? "void" : "lakeside";
+      const isVoid = renderer.renderMode === "void";
+      tabLakeside.classList.toggle("active", !isVoid);
+      tabLakeside.setAttribute("aria-selected", String(!isVoid));
+      tabVoid.classList.toggle("active", isVoid);
+      tabVoid.setAttribute("aria-selected", String(isVoid));
+      timerSubEl.textContent = isVoid
+        ? "LAKESIDE.ASCII // PITCH-BLACK PHOSPHOR MODE · 12 MOODS"
+        : "LAKESIDE.ASCII // 2.5D ATMOSPHERIC SHADER · 12 MOODS";
+      editorModeBadge.textContent = isVoid ? "VOID" : "DAY";
+      codeEditor.jumpToSymbol(isVoid ? "class LakesideAsciiRenderer" : "class LakesideSimulation");
+    }
+
+    function triggerTapRipple(clientX, clientY) {
+      const rect = stagePane.getBoundingClientRect();
+      tapRipple.style.left = `${clientX - rect.left}px`;
+      tapRipple.style.top = `${clientY - rect.top}px`;
+      tapRipple.classList.remove("active");
+      void tapRipple.offsetWidth;
+      tapRipple.classList.add("active");
+    }
+
+    function handleResize() {
+      const rect = stagePane.getBoundingClientRect();
+      renderer.resize(rect.width, rect.height);
+      codeEditor.resize();
+      gridPillEl.textContent = `${renderer.cols}×${renderer.rows}`;
+      updateGlowButton();
+    }
+
+    window.addEventListener("resize", handleResize);
+    if (window.ResizeObserver) {
+      new ResizeObserver(handleResize).observe(stagePane);
+    }
+
+    // Mode tabs
+    tabLakeside.addEventListener("click", () => setRenderMode("lakeside"));
+    tabVoid.addEventListener("click", () => setRenderMode("void"));
+
+    // Stage pointer interaction (drag to send breeze + glints, double-tap for gust)
+    let pointerDown = false;
+    let lastTapTime = 0;
+    stagePane.addEventListener("pointerdown", (e) => {
+      if (e.target.closest("button")) return;
+      pointerDown = true;
+      const rect = stagePane.getBoundingClientRect();
+      const sx = (e.clientX - rect.left) / rect.width;
+      const sy = (e.clientY - rect.top) / rect.height;
+      sim.setPointer(sx, sy, true);
+      triggerTapRipple(e.clientX, e.clientY);
+      const now = performance.now();
+      if (now - lastTapTime < 320) {
+        sim.triggerGust(sx, sy);
+      }
+      lastTapTime = now;
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!pointerDown) return;
+      const rect = stagePane.getBoundingClientRect();
+      const sx = (e.clientX - rect.left) / rect.width;
+      const sy = (e.clientY - rect.top) / rect.height;
+      sim.setPointer(sx, sy, true);
+    });
+    window.addEventListener("pointerup", () => {
+      pointerDown = false;
+      sim.setPointer(sim.pointerSX, sim.pointerSY, false);
+    });
+
+    // Action buttons
+    btnGust.addEventListener("click", () => sim.triggerGust(0.22, 0.24));
+    btnBeat.addEventListener("click", () => sim.atmosphere.triggerBeat());
+    btnLoop.addEventListener("click", () => sim.triggerLoop());
+    btnGlow.addEventListener("click", () => {
+      renderer.glowLevel = (renderer.glowLevel + 1) % 4;
+      updateGlowButton();
+    });
+    btnPause.addEventListener("click", () => {
+      paused = !paused;
+      btnPause.textContent = paused ? "PLAY" : "PAUSE";
+    });
+    btnSplit.addEventListener("click", () => {
+      fullStage = !fullStage;
+      studioEl.classList.toggle("full-stage", fullStage);
+      btnSplit.textContent = fullStage ? "FULL" : "2:1";
+      requestAnimationFrame(handleResize);
+    });
+    btnScrollToggle.addEventListener("click", () => {
+      codeEditor.autoScroll = !codeEditor.autoScroll;
+      btnScrollToggle.textContent = codeEditor.autoScroll ? "AUTO" : "HOLD";
+      btnScrollToggle.classList.toggle("paused", !codeEditor.autoScroll);
+    });
+
+    // Code viewport wheel & touch scrubbing
+    codeViewport.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      codeEditor.scrubBy(e.deltaY * 0.65);
+    }, { passive: false });
+
+    let codeDragY = null;
+    codeViewport.addEventListener("pointerdown", (e) => {
+      codeDragY = e.clientY;
+      codeViewport.setPointerCapture(e.pointerId);
+    });
+    codeViewport.addEventListener("pointermove", (e) => {
+      if (codeDragY === null) return;
+      const dy = codeDragY - e.clientY;
+      codeDragY = e.clientY;
+      codeEditor.scrubBy(dy * 1.1);
+    });
+    codeViewport.addEventListener("pointerup", () => { codeDragY = null; });
+    codeViewport.addEventListener("pointercancel", () => { codeDragY = null; });
+
+    // Draggable 2:1 split divider
+    let dividerDragging = false;
+    splitDivider.addEventListener("pointerdown", (e) => {
+      dividerDragging = true;
+      splitDivider.classList.add("dragging");
+      splitDivider.setPointerCapture(e.pointerId);
+    });
+    splitDivider.addEventListener("pointermove", (e) => {
+      if (!dividerDragging) return;
+      splitPct = clamp((e.clientY / window.innerHeight) * 100, 42, 86);
+      document.documentElement.style.setProperty("--split-top", `${splitPct.toFixed(2)}%`);
+      handleResize();
+    });
+    splitDivider.addEventListener("pointerup", () => {
+      dividerDragging = false;
+      splitDivider.classList.remove("dragging");
+    });
+    splitDivider.addEventListener("dblclick", () => {
+      splitPct = 66.6667;
+      document.documentElement.style.setProperty("--split-top", `${splitPct}%`);
+      handleResize();
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener("keydown", (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      if (k === "1") setRenderMode("lakeside");
+      else if (k === "2") setRenderMode("void");
+      else if (k === " ") { e.preventDefault(); sim.triggerGust(0.22, 0.24); }
+      else if (k === "c") sim.atmosphere.triggerBeat();
+      else if (k === "l") sim.triggerLoop();
+      else if (k === "g") { renderer.glowLevel = (renderer.glowLevel + 1) % 4; updateGlowButton(); }
+      else if (k === "p") { paused = !paused; btnPause.textContent = paused ? "PLAY" : "PAUSE"; }
+      else if (k === "s") btnScrollToggle.click();
+      else if (k === "e") btnSplit.click();
+      else if (k === "f") {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      }
+    });
+
+    // Main animation loop
+    handleResize();
+    let lastTs = performance.now();
+    let fpsSmooth = 60;
+    let hudAcc = 0;
+
+    function frame(ts) {
+      const rawDt = (ts - lastTs) / 1000;
+      lastTs = ts;
+      const dt = Math.min(Math.max(rawDt, 0.001), 0.05);
+
+      if (rawDt > 0.001 && rawDt < 0.25) {
+        fpsSmooth = fpsSmooth * 0.90 + (1 / rawDt) * 0.10;
+      }
+
+      if (!paused) {
+        sim.step(dt);
+        codeEditor.update(dt);
+      }
+
+      renderer.render(sim);
+
+      hudAcc += dt;
+      if (hudAcc >= 0.08) {
+        hudAcc = 0;
+        const mood = ATMOSPHERES[sim.atmosphere.curIdx];
+        glowTimerEl.textContent = `t ${sim.simTime.toFixed(2)}s`;
+        colorSwatchEl.style.background = `linear-gradient(90deg, ${mood.swatch[0]} 0%, ${mood.swatch[1]} 100%)`;
+        paletteNameTopEl.textContent = mood.name;
+        phaseBadgeEl.textContent = sim.phase !== "SCENIC"
+          ? sim.phase
+          : (sim.atmosphere.waveActive ? "WAVE" : (sim.windGust > 0.75 ? "GUST" : ""));
+
+        statBeatsEl.textContent = String(sim.atmosphere.beatCount).padStart(2, "0");
+        statLayersEl.textContent = String(sim.layerCount);
+        statMoodsEl.textContent = `${sim.atmosphere.curIdx + 1}/${ATMOSPHERES.length}`;
+        statSparksEl.textContent = String(sim.sparks.length);
+        statLettersEl.textContent = renderer.lastLetterCount.toLocaleString("en-US");
+        statRunEl.textContent = paused ? "paused" : `running ${Math.round(fpsSmooth)} fps`;
+
+        document.documentElement.style.setProperty("--accent-primary", mood.swatch[0]);
+        document.documentElement.style.setProperty("--accent-secondary", mood.swatch[1]);
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  })();
+  </script>
+</body>
+</html>
