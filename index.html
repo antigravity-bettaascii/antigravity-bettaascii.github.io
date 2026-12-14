@@ -7,9 +7,9 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Betta ASCII" />
-  <title>Betta ASCII — 3D Luminescent Generative Betta Fish</title>
-  <meta name="description" content="Real-time 3D ASCII art animation of a graceful betta fish swimming in pitch-black space with 7 articulated fins, 12 beat-synced color waves, white-hot wavefronts, spark glints, and seamless dissolve-and-reform loop." />
+  <meta name="apple-mobile-web-app-title" content="Betta & Clione ASCII" />
+  <title>Betta &amp; Clione ASCII — 3D Luminescent Generative Sea Creatures</title>
+  <meta name="description" content="Real-time 3D ASCII art animation against a pitch-black void with an instant mode switcher for Betta Fish (7 fins) and Clione Sea Angel (translucent mantle, glowing inner viscera, rhythmic flapping wings)." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23000000'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='monospace' font-weight='700' font-size='18' fill='%2328c8ff'%3E%40%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='38' fill='%23000000'/%3E%3Ctext x='90' y='118' text-anchor='middle' font-family='monospace' font-weight='700' font-size='96' fill='%2328c8ff'%3E%40%3C/text%3E%3C/svg%3E" />
   <style>
@@ -118,7 +118,7 @@
     }
 
     /* =====================================================================
-       Top-Left Elapsed Time Overlay & Top-Right Palette Badge
+       Top-Left Elapsed Time + Mode Switcher & Top-Right Palette Badge
        ===================================================================== */
     .telemetry-top {
       position: absolute;
@@ -137,11 +137,18 @@
     .timer-block {
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 5px;
     }
 
     .timer-row {
       display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+    }
+
+    .timer-readout {
+      display: inline-flex;
       align-items: center;
       gap: 8px;
     }
@@ -170,6 +177,44 @@
       text-shadow:
         0 0 8px rgba(100, 215, 255, 0.62),
         0 0 18px rgba(56, 146, 255, 0.30);
+    }
+
+    .mode-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    .mode-tab {
+      appearance: none;
+      border: 1px solid rgba(164, 196, 234, 0.16);
+      background: rgba(5, 8, 14, 0.72);
+      color: rgba(178, 202, 232, 0.58);
+      border-radius: 3px;
+      padding: 3px 8px;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      line-height: 1.3;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .mode-tab:hover {
+      border-color: rgba(120, 212, 255, 0.42);
+      color: #eaf6ff;
+      background: rgba(20, 32, 52, 0.72);
+    }
+
+    .mode-tab.active {
+      border-color: var(--accent-primary);
+      background: rgba(22, 46, 78, 0.42);
+      color: #f4fbff;
+      text-shadow: 0 0 9px var(--accent-primary);
+      box-shadow: 0 0 12px rgba(64, 198, 255, 0.24), inset 0 0 10px rgba(64, 198, 255, 0.10);
     }
 
     .timer-sub {
@@ -552,8 +597,18 @@
         top: max(10px, env(safe-area-inset-top, 10px));
         gap: 8px;
       }
+      .timer-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+      }
       .glow-timer {
         font-size: 13.5px;
+      }
+      .mode-tab {
+        min-height: 24px;
+        padding: 3px 7px;
+        font-size: 9.5px;
       }
       .timer-sub,
       .palette-name-top,
@@ -625,6 +680,7 @@
 
     @media (max-height: 460px) and (orientation: landscape) {
       .telemetry-top { top: 6px; }
+      .timer-row { flex-direction: row; align-items: center; gap: 8px; }
       .glow-timer { font-size: 12.5px; }
       .terminal-bar { bottom: 5px; flex-direction: row; }
       .editor-pane { min-height: 82px; }
@@ -637,20 +693,26 @@
 </head>
 <body>
   <main id="studio" class="studio">
-    <h1 class="sr-only">Betta ASCII — 3D Luminescent Generative Betta Fish</h1>
+    <h1 class="sr-only">Betta &amp; Clione ASCII — 3D Luminescent Generative Sea Creatures</h1>
 
-    <!-- Top Two-Thirds: High-Resolution 3D ASCII Betta Stage -->
-    <section id="stagePane" class="stage-pane" aria-label="Animated 3D ASCII Betta Fish Stage">
-      <canvas id="bettaCanvas" aria-label="Real-time glowing 3D ASCII art illustration of a betta fish swimming gracefully"></canvas>
+    <!-- Top Two-Thirds: High-Resolution 3D ASCII Creature Stage -->
+    <section id="stagePane" class="stage-pane" aria-label="Animated 3D ASCII Sea Creature Stage">
+      <canvas id="bettaCanvas" aria-label="Real-time glowing 3D ASCII art animation of a betta fish and a clione sea angel"></canvas>
       <div id="tapRipple" class="tap-ripple" aria-hidden="true"></div>
 
-      <header class="telemetry-top" aria-label="Elapsed Time and Palette">
+      <header class="telemetry-top" aria-label="Elapsed Time, Creature Mode Selector, and Palette">
         <div class="timer-block">
           <div class="timer-row">
-            <span id="liveDot" class="live-dot" aria-hidden="true"></span>
-            <time id="glowTimer" class="glow-timer">t 0.00s</time>
+            <div class="timer-readout">
+              <span id="liveDot" class="live-dot" aria-hidden="true"></span>
+              <time id="glowTimer" class="glow-timer">t 0.00s</time>
+            </div>
+            <nav class="mode-switcher" role="tablist" aria-label="Creature Mode">
+              <button id="tabBetta" class="mode-tab active" role="tab" aria-selected="true" type="button" data-mode="betta" title="Betta Fish 3D Mode (Key 1)">[1] BETTA</button>
+              <button id="tabClione" class="mode-tab" role="tab" aria-selected="false" type="button" data-mode="clione" title="Clione Sea Angel 3D Mode (Key 2)">[2] CLIONE</button>
+            </nav>
           </div>
-          <div class="timer-sub">BETTA.ASCII // 3D TERMINAL SHADER</div>
+          <div id="timerSub" class="timer-sub">BETTA.ASCII // 3D TERMINAL SHADER · 7 FINS</div>
         </div>
 
         <div class="top-right-meta">
@@ -664,7 +726,7 @@
       <footer class="terminal-bar" role="toolbar" aria-label="Terminal Telemetry and Controls">
         <div class="status-readout" aria-label="Simulation Status">
           <span class="stat-pair"><span class="stat-k">beats</span><span id="statBeats" class="stat-v warm">01</span></span>
-          <span class="stat-pair"><span class="stat-k">fins</span><span id="statFins" class="stat-v">7</span></span>
+          <span class="stat-pair"><span id="statAppendageLabel" class="stat-k">fins</span><span id="statFins" class="stat-v">7</span></span>
           <span class="stat-pair"><span class="stat-k">colours</span><span id="statColours" class="stat-v warm">1/12</span></span>
           <span class="stat-pair"><span class="stat-k">sparks</span><span id="statSparks" class="stat-v">0</span></span>
           <span class="stat-pair"><span class="stat-k">letters</span><span id="statLetters" class="stat-v warm">0</span></span>
@@ -672,7 +734,7 @@
         </div>
 
         <div class="stage-actions">
-          <button id="btnTurn" class="micro-btn" type="button" title="Wide 3D turn & reversal (Space / Double-tap)">TURN</button>
+          <button id="btnTurn" class="micro-btn" type="button" title="Wide 3D turn or pirouette spin (Space / Double-tap)">TURN</button>
           <button id="btnBeat" class="micro-btn" type="button" title="Trigger beat color wave (C)">BEAT</button>
           <button id="btnLoop" class="micro-btn" type="button" title="Trigger dissolve & reform loop (L)">LOOP</button>
           <button id="btnGlow" class="micro-btn" type="button" title="Cycle glow intensity / CRT (G)">GLOW</button>
@@ -695,7 +757,7 @@
             <span></span><span></span><span></span>
           </div>
           <div class="active-tab">
-            <span class="tab-badge">PY</span>
+            <span id="editorModeBadge" class="tab-badge">PY</span>
             <span>betta_ascii.py</span>
           </div>
         </div>
@@ -717,18 +779,25 @@
   <script type="text/plain" id="pythonSource">
 #!/usr/bin/env python3
 """
-Luminescent 3D ASCII Betta Fish — Terminal Generative Art Engine.
+Luminescent 3D ASCII Betta Fish & Clione (Sea Angel) — Terminal Generative Art Engine.
 
-Simulates an articulated 3D Betta splendens spine with 7 translucent flowing fins
-(caudal, dorsal, anal, twin pelvic, twin pectoral) projected onto a monospace
-terminal grid with 24-bit True Color ANSI rendering against a pitch-black void.
+Simulates two real-time 3D bioluminescent sea creatures projected onto a monospace
+terminal grid with 24-bit True Color ANSI rendering against a pitch-black void:
+
+1. Betta Fish (Betta splendens):
+   Articulated 18-node 3D spine with 7 translucent flowing fins (caudal, dorsal,
+   anal, twin pelvic ribbons, twin pectoral wings) undulating in graceful S-curves
+   with wide 3D turns and reversals.
+
+2. Clione (Sea Angel / Clione limacina):
+   Translucent 3D glass-like mantle with twin cephalic angel horns, a distinct
+   glowing inner visceral core, a slender pointed tail, and two wing-like parapodia
+   flapping rhythmically with buoyant bobbing and smooth 3D rotation.
 
 Features:
-- Perspective 3D swimming motion with S-curve undulation and wide reversals
-- Beat-synced gill-to-fin-tip color waves cycling through 12 curated palettes
-  with an incandescent white-hot wavefront
-- Drifting spark glints (., *, +) along the wake and fin trails
-- Seamless dissolve -> blue seed light -> reform loop transition
+- Beat-synced radial color waves cycling through 12 curated palettes with a
+  white-hot leading wavefront
+- Drifting ASCII spark glints (., *, +) along fin and wing trails
 - Zero external dependencies (Python 3 standard library only)
 """
 
@@ -934,6 +1003,37 @@ def betta_body_profile(t: float, length: float) -> tuple[float, float, float, fl
     snout_lift = -0.030 * length * (max(0.0, 1.0 - t / 0.32) ** 1.55)
     h_lat = (h_up + h_dn) * 0.28
     return (h_up, h_dn, h_lat, snout_lift)
+
+
+def clione_mantle_profile(s: float, height: float) -> tuple[float, float]:
+    """
+    Translucent 3D body radius profile of Clione limacina (Sea Angel)
+    from crown of head dome (s=0) through pinched neck and belly to pointed tail (s=1).
+    Returns: (lateral_radius, anteroposterior_radius)
+    """
+    s = clamp(s, 0.0, 1.0)
+    if s < 0.21:
+        u = s / 0.21
+        dome = math.sin(clamp(u * 1.15, 0.0, 1.0) * math.pi * 0.5) ** 0.60
+        pinch = 1.0 - 0.30 * smoothstep(0.42, 1.0, u)
+        rx = height * 0.122 * dome * pinch
+    else:
+        v = (s - 0.21) / 0.79
+        base = max(0.0, 1.0 - v) ** 1.48
+        belly = math.sin(min(1.0, v / 0.54) * math.pi) ** 1.25
+        rx = height * (0.0854 * base + 0.092 * belly * (1.0 - 0.18 * v))
+    return (rx, rx * 0.90)
+
+
+def clione_viscera_profile(u: float, height: float) -> float:
+    """
+    Inner glowing visceral core radius profile suspended inside the Clione torso.
+    """
+    u = clamp(u, 0.0, 1.0)
+    if u <= 0.0 or u >= 1.0:
+        return 0.0
+    lobe = (math.sin(u * math.pi) ** 0.74) * (1.0 - 0.24 * u)
+    return height * 0.086 * lobe
 
 
 def pick_directional_glyph(dx: float, dy: float, dense: bool) -> str:
@@ -1262,6 +1362,76 @@ class BeatColorWaveEngine:
         hot = max(0.0, 1.0 - dist_front / self.wave_width) ** 2.0 if dist_front < self.wave_width else 0.0
         if hot > 0.01:
             r, g, b = mix_rgb((r, g, b), (255.0, 254.0, 250.0), clamp(hot * 0.96, 0.0, 1.0))
+        return (r, g, b, hot)
+
+    def _eval_clione_mantle(
+        self,
+        pal: dict[str, object],
+        s: float,
+        rim: float,
+        spec: float,
+    ) -> tuple[float, float, float]:
+        glass_base = mix_rgb(pal["primary"], pal["highlight"], clamp(0.32 + 0.56 * rim, 0.0, 1.0))  # type: ignore[arg-type]
+        if s > 0.62:
+            tail_t = smoothstep(0.62, 0.98, s)
+            glass_base = mix_rgb(glass_base, pal["secondary"], tail_t * 0.52)  # type: ignore[arg-type]
+        edge_boost = clamp(rim * 0.52 + spec * 0.65, 0.0, 0.92)
+        return mix_rgb(glass_base, pal["tip"], edge_boost)  # type: ignore[arg-type]
+
+    def _eval_clione_viscera(
+        self,
+        pal: dict[str, object],
+        core_glow: float,
+        pulse: float,
+    ) -> tuple[float, float, float]:
+        g = clamp(core_glow * pulse, 0.0, 1.0)
+        if g < 0.45:
+            return mix_rgb(pal["mid"], pal["secondary"], g / 0.45)  # type: ignore[arg-type]
+        if g < 0.80:
+            return mix_rgb(pal["secondary"], pal["tip"], (g - 0.45) / 0.35)  # type: ignore[arg-type]
+        return mix_rgb(pal["tip"], (255.0, 252.0, 244.0), (g - 0.80) / 0.20)  # type: ignore[arg-type]
+
+    def sample_clione_mantle_rgb(
+        self,
+        d_core: float,
+        s: float,
+        rim: float,
+        spec: float,
+    ) -> tuple[float, float, float, float]:
+        pal_new = PALETTES[self.cur_idx]
+        pal_old = PALETTES[self.prev_idx]
+        if self.wave_radius >= 1.65 or self.cur_idx == self.prev_idx:
+            r, g, b = self._eval_clione_mantle(pal_new, s, rim, spec)
+            return (r, g, b, 0.0)
+        t_blend = 1.0 - smoothstep(self.wave_radius - 0.055, self.wave_radius + 0.055, d_core)
+        c_old = self._eval_clione_mantle(pal_old, s, rim, spec)
+        c_new = self._eval_clione_mantle(pal_new, s, rim, spec)
+        r, g, b = mix_rgb(c_old, c_new, t_blend)
+        df = abs(d_core - self.wave_radius)
+        hot = max(0.0, 1.0 - df / self.wave_width) ** 2.0 if df < self.wave_width else 0.0
+        if hot > 0.01:
+            r, g, b = mix_rgb((r, g, b), (255.0, 254.0, 250.0), clamp(hot * 0.96, 0.0, 1.0))
+        return (r, g, b, hot)
+
+    def sample_clione_viscera_rgb(
+        self,
+        d_core: float,
+        core_glow: float,
+        pulse: float,
+    ) -> tuple[float, float, float, float]:
+        pal_new = PALETTES[self.cur_idx]
+        pal_old = PALETTES[self.prev_idx]
+        if self.wave_radius >= 1.65 or self.cur_idx == self.prev_idx:
+            r, g, b = self._eval_clione_viscera(pal_new, core_glow, pulse)
+            return (r, g, b, 0.0)
+        t_blend = 1.0 - smoothstep(self.wave_radius - 0.05, self.wave_radius + 0.05, d_core)
+        c_old = self._eval_clione_viscera(pal_old, core_glow, pulse)
+        c_new = self._eval_clione_viscera(pal_new, core_glow, pulse)
+        r, g, b = mix_rgb(c_old, c_new, t_blend)
+        df = abs(d_core - self.wave_radius)
+        hot = max(0.0, 1.0 - df / self.wave_width) ** 2.0 if df < self.wave_width else 0.0
+        if hot > 0.01:
+            r, g, b = mix_rgb((r, g, b), (255.0, 254.0, 250.0), clamp(hot * 0.94, 0.0, 1.0))
         return (r, g, b, hot)
 
 
@@ -1738,6 +1908,182 @@ class BettaSimulation3D:
         self._update_sparks(dt, beat_hit)
 
 
+class ClioneSimulation3D:
+    """
+    3D Clione (Sea Angel) simulation featuring a translucent outer mantle,
+    distinct glowing inner visceral core, twin cephalic horns, pointed tail,
+    rhythmic 3D figure-8 flapping parapodia wings, buoyant bobbing, and 3D spin.
+    """
+
+    def __init__(
+        self,
+        world_w: float,
+        world_h: float,
+        palette_idx: int = 0,
+        seed: int | None = None,
+    ) -> None:
+        self.rng = random.Random(seed)
+        self.world_w = world_w
+        self.world_h = world_h
+        self.sim_time = 0.0
+
+        self.body_len = self._compute_height(world_w, world_h)
+        self.cx = world_w * 0.50
+        self.cy = world_h * 0.50
+        self.cz = 0.0
+        self.vx = 0.0
+        self.vy = 0.0
+        self.spin_yaw = 0.35
+        self.tilt_x = 0.08
+        self.tilt_z = 0.0
+        self.flap_phase = 0.0
+        self.drift_a = self.rng.uniform(0.0, TAU)
+        self.drift_b = self.rng.uniform(0.0, TAU)
+
+        self.core_x = self.cx
+        self.core_y = self.cy
+        self.core_z = self.cz
+        self.colors = BeatColorWaveEngine(start_palette=palette_idx, beat_interval=3.0)
+        self.sparks: list[SparkParticle] = []
+        self.spark_acc = 0.0
+
+    @staticmethod
+    def _compute_height(world_w: float, world_h: float) -> float:
+        return clamp(min(world_h * 0.62, world_w * 0.42), 12.0, 50.0)
+
+    def resize(self, new_w: float, new_h: float) -> None:
+        self.world_w = new_w
+        self.world_h = new_h
+        self.body_len = self._compute_height(new_w, new_h)
+        self.cx = clamp(self.cx, new_w * 0.25, new_w * 0.75)
+        self.cy = clamp(self.cy, new_h * 0.28, new_h * 0.72)
+
+    def basis(self) -> tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]:
+        """Compute orthonormal 3D axes (right, down, front) from spin_yaw, tilt_x, tilt_z."""
+        cy, sy = math.cos(self.spin_yaw), math.sin(self.spin_yaw)
+        cx, sx = math.cos(self.tilt_x), math.sin(self.tilt_x)
+        cz, sz = math.cos(self.tilt_z), math.sin(self.tilt_z)
+
+        def rot(x: float, y: float, z: float) -> tuple[float, float, float]:
+            # Ry(spin_yaw) -> Rx(tilt_x) -> Rz(tilt_z)
+            x1 = x * cy + z * sy
+            z1 = -x * sy + z * cy
+            y2 = y * cx - z1 * sx
+            z2 = y * sx + z1 * cx
+            x3 = x1 * cz - y2 * sz
+            y3 = x1 * sz + y2 * cz
+            return (x3, y3, z2)
+
+        return (rot(1.0, 0.0, 0.0), rot(0.0, 1.0, 0.0), rot(0.0, 0.0, 1.0))
+
+    def local_to_world(
+        self,
+        lx: float,
+        ly: float,
+        lz: float,
+        axes: tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]],
+    ) -> tuple[float, float, float]:
+        r_ax, d_ax, f_ax = axes
+        return (
+            self.cx + lx * r_ax[0] + ly * d_ax[0] + lz * f_ax[0],
+            self.cy + lx * r_ax[1] + ly * d_ax[1] + lz * f_ax[1],
+            self.cz + lx * r_ax[2] + ly * d_ax[2] + lz * f_ax[2],
+        )
+
+    def wing_local_point(self, side: float, u: float, v: float) -> tuple[float, float, float]:
+        """Evaluate 3D coordinates of a flapping Clione parapodium wing in local space."""
+        H = self.body_len
+        c = (u - 0.5) * 2.0
+        span = H * 0.62 * v
+        chord = H * (0.105 + 0.265 * (math.sin(clamp(v * 0.92 + 0.08, 0.0, 1.0) * math.pi) ** 0.62))
+        tip_round = math.sqrt(max(0.025, 1.0 - (max(0.0, (v - 0.58) / 0.42) ** 2) * c * c * 0.90))
+        local_y = c * chord * 0.50 * tip_round + H * (0.048 * v * v - 0.026 * math.sin(v * math.pi))
+
+        lag = v * 0.76 + max(0.0, c) * 0.28
+        ph = self.flap_phase - lag
+        flap_ang = 0.58 * math.sin(ph) + 0.10 * math.sin(ph * 2.0) - 0.06
+        row_ang = -0.28 * math.cos(ph) - 0.22 * v
+        twist_ang = 0.52 * math.cos(ph) * (0.32 + 0.68 * v)
+
+        ct, st = math.cos(twist_ang), math.sin(twist_ang)
+        wy0 = local_y * ct
+        wz0 = local_y * st + H * 0.024 * v * (u ** 1.35) * math.sin(v * 7.2 - self.sim_time * 4.3 + u * 5.0)
+
+        cf, sf = math.cos(flap_ang), math.sin(flap_ang)
+        cr_a, sr_a = math.cos(row_ang), math.sin(row_ang)
+        sx = span * cf * cr_a
+        sy = span * sf + wy0
+        sz = span * cf * sr_a + wz0
+
+        return (
+            side * (H * 0.078 + sx),
+            -H * 0.242 + sy,
+            H * 0.012 + sz,
+        )
+
+    def step(self, dt: float) -> None:
+        dt = min(dt, 0.05)
+        self.sim_time += dt
+        t = self.sim_time
+        H = self.body_len
+
+        self.flap_phase += dt * 2.95
+        target_x = self.world_w * (0.50 + 0.14 * math.sin(t * 0.28 + self.drift_a))
+        buoyancy_bob = -H * 0.076 * math.sin(self.flap_phase - 0.62)
+        target_y = self.world_h * (0.50 + 0.055 * math.sin(t * 0.42 + self.drift_b)) + buoyancy_bob
+
+        self.vx = lerp(self.vx, (target_x - self.cx) * 0.65, min(1.0, dt * 2.2))
+        self.vy = lerp(self.vy, (target_y - self.cy) * 1.45, min(1.0, dt * 3.0))
+        self.cx = clamp(self.cx + self.vx * dt, self.world_w * 0.20, self.world_w * 0.80)
+        self.cy = clamp(self.cy + self.vy * dt, self.world_h * 0.26, self.world_h * 0.74)
+        self.cz = H * 0.14 * math.sin(t * 0.36 + self.drift_b)
+
+        s_yaw = math.sin(self.spin_yaw)
+        yaw_cadence = 0.52 + 0.78 * s_yaw * s_yaw
+        self.spin_yaw = wrap_angle(self.spin_yaw + dt * (0.44 + 0.10 * math.sin(t * 0.52)) * yaw_cadence)
+        self.tilt_z = lerp(self.tilt_z, clamp(self.vx * 0.045, -0.24, 0.24) + 0.05 * math.sin(t * 0.9), min(1.0, dt * 2.8))
+        self.tilt_x = lerp(self.tilt_x, 0.13 + 0.10 * math.sin(self.flap_phase * 0.5) + clamp(self.vy * 0.02, -0.14, 0.14), min(1.0, dt * 2.6))
+
+        axes = self.basis()
+        self.core_x, self.core_y, self.core_z = self.local_to_world(0.0, -H * 0.11, 0.0, axes)
+
+        beat_hit = self.colors.update(dt)
+        pal = PALETTES[self.colors.cur_idx]
+        self.spark_acc += dt * 22.0 + (12.0 if beat_hit else 0.0)
+        while self.spark_acc >= 1.0 and len(self.sparks) < 96:
+            self.spark_acc -= 1.0
+            side = -1.0 if self.rng.random() < 0.5 else 1.0
+            lx, ly, lz = self.wing_local_point(side, self.rng.random(), 0.75 + 0.25 * self.rng.random())
+            wx, wy, _ = self.local_to_world(lx, ly, lz, axes)
+            col = pal["tip"] if self.rng.random() < 0.65 else pal["highlight"]  # type: ignore[index]
+            self.sparks.append(
+                SparkParticle(
+                    x=wx + self.rng.uniform(-0.7, 0.7),
+                    y=wy + self.rng.uniform(-0.7, 0.7),
+                    vx=self.rng.uniform(-1.4, 1.4),
+                    vy=self.rng.uniform(-1.2, 0.8),
+                    age=0.0,
+                    max_age=self.rng.uniform(0.9, 2.1),
+                    phase=self.rng.uniform(0.0, TAU),
+                    r=col[0],
+                    g=col[1],
+                    b=col[2],
+                    ch=self.rng.choice(SPARK_GLYPHS),
+                )
+            )
+        alive: list[SparkParticle] = []
+        for s in self.sparks:
+            s.age += dt
+            if s.age >= s.max_age:
+                continue
+            s.x += s.vx * dt
+            s.y += s.vy * dt
+            s.vx *= math.exp(-1.3 * dt)
+            s.vy *= math.exp(-1.1 * dt)
+            alive.append(s)
+        self.sparks = alive
+
+
 class AsciiRenderer:
     """24-bit True Color directional monospace renderer with synchronized ANSI output."""
 
@@ -2159,12 +2505,132 @@ class AsciiRenderer:
             return ":" if h % 2 == 0 else ";"
         return "." if h % 3 == 0 else ":"
 
-    def render_frame(self, sim: BettaSimulation3D) -> str:
+    def _draw_clione(self, sim: ClioneSimulation3D) -> None:
+        cols, rows = self.cols, self.rows
+        aspect = self.CELL_ASPECT
+        H = sim.body_len
+        axes = sim.basis()
+        r_ax, d_ax, f_ax = axes
+        inv_reach = 1.0 / max(1.0, H * 0.72)
+        pulse = 0.88 + 0.12 * math.sin(sim.sim_time * 3.4)
+
+        def put_cell(
+            wx: float, wy: float, wz: float,
+            r: float, g: float, b: float,
+            alpha: float, lv: float, k_val: int,
+            dx: float, dy: float, tag: int,
+            additive: bool = False,
+        ) -> None:
+            gx = int(round(wx * aspect))
+            gy = int(round(wy))
+            if gx < 0 or gx >= cols or gy < 0 or gy >= rows:
+                return
+            idx = gy * cols + gx
+            if tag == -2:
+                if wz >= self.zbuf[idx] - 0.08:
+                    self.density[idx] = alpha
+                    self.zbuf[idx] = wz
+                    self.cr[idx] = r; self.cg[idx] = g; self.cb[idx] = b
+                    self.dir_x[idx] = dx; self.dir_y[idx] = dy
+                    self.light[idx] = lv
+                    self.kind[idx] = k_val
+                    self.fin_tag[idx] = -2
+                    self.ch_override[idx] = 0
+            elif additive and self.fin_tag[idx] == -2:
+                if wz > self.zbuf[idx] - 0.10:
+                    vm = clamp(alpha * 0.45, 0.0, 0.56)
+                    self.cr[idx] = min(255.0, self.cr[idx] * (1.0 - vm * 0.35) + r * vm)
+                    self.cg[idx] = min(255.0, self.cg[idx] * (1.0 - vm * 0.35) + g * vm)
+                    self.cb[idx] = min(255.0, self.cb[idx] * (1.0 - vm * 0.35) + b * vm)
+            elif wz >= self.zbuf[idx] - 0.15 or self.density[idx] < 0.08:
+                if self.fin_tag[idx] == -2 and wz < self.zbuf[idx]:
+                    return
+                self.density[idx] = max(self.density[idx], alpha)
+                self.zbuf[idx] = max(self.zbuf[idx], wz)
+                self.cr[idx] = r; self.cg[idx] = g; self.cb[idx] = b
+                self.dir_x[idx] = dx; self.dir_y[idx] = dy
+                self.light[idx] = lv
+                self.kind[idx] = k_val
+                self.fin_tag[idx] = tag
+
+        # 1. Glowing inner visceral core suspended inside torso
+        for iu in range(22):
+            u = iu / 21.0
+            rad = clione_viscera_profile(u, H)
+            if rad <= 0.05:
+                continue
+            ly = lerp(-H * 0.24, H * 0.12, u)
+            for ip in range(28):
+                phi = (ip / 28.0) * TAU
+                cp, sp = math.cos(phi), math.sin(phi)
+                for rf in (0.45, 0.85, 1.0):
+                    wx, wy, wz = sim.local_to_world(cp * rad * rf, ly, sp * rad * rf, axes)
+                    nz = cp * r_ax[2] + sp * f_ax[2]
+                    if rf > 0.9 and nz < -0.15:
+                        continue
+                    d_core = math.sqrt((wx - sim.core_x) ** 2 + (wy - sim.core_y) ** 2 + (wz - sim.core_z) ** 2) * inv_reach
+                    core_g = clamp(0.42 + 0.58 * (1.0 - rf * 0.45) + 0.25 * max(0.0, nz), 0.2, 1.0)
+                    r, g, b, hot = sim.colors.sample_clione_viscera_rgb(d_core, core_g, pulse)
+                    put_cell(wx, wy, wz, r, g, b, clamp(0.72 + 0.28 * core_g, 0.0, 1.0), clamp(core_g + hot * 0.3, 0.0, 1.0), 4, d_ax[0], d_ax[1], -2)
+
+        # 2. Twin rhythmic flapping wing-like parapodia
+        for side in (-1.0, 1.0):
+            for iv in range(18):
+                v = iv / 17.0
+                for iu in range(14):
+                    u = iu / 13.0
+                    lx, ly, lz = sim.wing_local_point(side, u, v)
+                    wx, wy, wz = sim.local_to_world(lx, ly, lz, axes)
+                    d_core = math.sqrt((wx - sim.core_x) ** 2 + (wy - sim.core_y) ** 2 + (wz - sim.core_z) ** 2) * inv_reach
+                    ray_c = 0.5 + 0.5 * math.cos(u * 10.0 * TAU)
+                    ray_rib = ray_c * ray_c
+                    rim_b = math.sin(clamp((v - 0.65) / 0.35, 0.0, 1.0) * math.pi) * 0.72 if v > 0.65 else 0.0
+                    r, g, b, hot = sim.colors.sample_fin_rgb(d_core, v, ray_rib, 0.5, rim_b, 0.30)
+                    put_cell(wx, wy, wz, r, g, b, clamp(0.46 + 0.36 * ray_rib + 0.24 * rim_b + hot * 0.25, 0.0, 1.0), clamp(0.45 + 0.4 * ray_rib + rim_b, 0.0, 1.0), 3 if rim_b > 0.22 else 2, r_ax[0] * side, d_ax[1] + 0.3, 100, additive=True)
+
+        # 3. Translucent outer glass mantle & pointed tail with Fresnel rim glow
+        for is_idx in range(44):
+            s = is_idx / 43.0
+            rx, rz = clione_mantle_profile(s, H)
+            ly = lerp(-H * 0.48, H * 0.56, s)
+            tf = max(0.0, (s - 0.46) / 0.54)
+            sway_x = H * 0.065 * tf * tf * math.sin(sim.flap_phase * 0.5 - tf * 2.1)
+            sway_z = H * 0.048 * tf * tf * math.cos(sim.flap_phase * 0.5 - tf * 1.8)
+            for ip in range(32):
+                phi = (ip / 32.0) * TAU
+                cp, sp = math.cos(phi), math.sin(phi)
+                wx, wy, wz = sim.local_to_world(sway_x + cp * rx, ly, sway_z + sp * rz, axes)
+                nnz = cp * r_ax[2] + sp * f_ax[2]
+                rim = (1.0 - clamp(abs(nnz), 0.0, 1.0)) ** 1.45
+                spec = clamp(cp * 0.25 + max(0.0, nnz) * 0.75, 0.0, 1.0) ** 5.0
+                if rim < 0.22 and spec < 0.25 and s < 0.72:
+                    continue
+                d_core = math.sqrt((wx - sim.core_x) ** 2 + (wy - sim.core_y) ** 2 + (wz - sim.core_z) ** 2) * inv_reach
+                r, g, b, hot = sim.colors.sample_clione_mantle_rgb(d_core, s, rim, spec)
+                alpha = clamp(0.24 + 0.68 * rim + 0.35 * spec + (0.35 if s > 0.72 else 0.0) + hot * 0.3, 0.0, 1.0)
+                put_cell(wx, wy, wz, r, g, b, alpha, clamp(0.35 + 0.55 * rim + spec, 0.0, 1.0), 3 if rim > 0.52 else 1, d_ax[0], d_ax[1], 200, additive=True)
+
+        # 4. Twin translucent cephalic angel horns
+        for side in (-1.0, 1.0):
+            for ih in range(8):
+                u = ih / 7.0
+                lx = side * (H * 0.056 + H * 0.036 * u)
+                ly = -H * 0.445 - H * 0.095 * u
+                lz = H * 0.014 + H * 0.018 * u
+                wx, wy, wz = sim.local_to_world(lx, ly, lz, axes)
+                d_core = math.sqrt((wx - sim.core_x) ** 2 + (wy - sim.core_y) ** 2 + (wz - sim.core_z) ** 2) * inv_reach
+                r, g, b, _ = sim.colors.sample_clione_mantle_rgb(d_core, 0.04, 0.78, 0.45)
+                put_cell(wx, wy, wz, r, g, b, 0.82 - 0.22 * u, 0.85, 3, side * 0.35, -0.92, 220, additive=False)
+
+    def render_frame(self, sim: BettaSimulation3D | ClioneSimulation3D) -> str:
         self._clear()
-        self._draw_body(sim)
-        for fin in sim.all_fins:
-            self._draw_fin(fin, sim)
-        self._draw_sparks(sim)
+        if isinstance(sim, ClioneSimulation3D):
+            self._draw_clione(sim)
+        else:
+            self._draw_body(sim)
+            for fin in sim.all_fins:
+                self._draw_fin(fin, sim)
+        self._draw_sparks(sim)  # type: ignore[arg-type]
 
         cols, rows = self.cols, self.rows
         density, cr, cg, cb, ch_override = self.density, self.cr, self.cg, self.cb, self.ch_override
@@ -2204,13 +2670,14 @@ class AsciiRenderer:
 
 
 def run_animation(
+    creature: str = "betta",
     fps: float = 30.0,
     bg_mode: str = "void",
     palette_key: str = "electric-magenta",
     seed: int | None = None,
     max_frames: int | None = None,
 ) -> None:
-    """Run the fullscreen double-buffered 24-bit True Color ASCII Betta animation."""
+    """Run the fullscreen double-buffered 24-bit True Color 3D ASCII creature animation."""
     bg_rgb = BG_PRESETS.get(bg_mode, BG_PRESETS["void"])
     palette_idx = next((i for i, p in enumerate(PALETTES) if p["key"] == palette_key), 0)
     frame_interval = 1.0 / max(1.0, fps)
@@ -2219,7 +2686,11 @@ def run_animation(
     cols = max(48, term.columns)
     rows = max(18, term.lines)
 
-    sim = BettaSimulation3D(world_w=cols * 0.5, world_h=float(rows), palette_idx=palette_idx, seed=seed)
+    sim: BettaSimulation3D | ClioneSimulation3D
+    if creature == "clione":
+        sim = ClioneSimulation3D(world_w=cols * 0.5, world_h=float(rows), palette_idx=palette_idx, seed=seed)
+    else:
+        sim = BettaSimulation3D(world_w=cols * 0.5, world_h=float(rows), palette_idx=palette_idx, seed=seed)
     for _ in range(60):
         sim.step(1.0 / 30.0)
     renderer = AsciiRenderer(cols=cols, rows=rows, bg_rgb=bg_rgb)
@@ -2273,7 +2744,13 @@ def run_animation(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Real-time 3D luminescent ASCII Betta fish animation with 12 beat-synced palettes"
+        description="Real-time 3D luminescent ASCII Betta Fish & Clione (Sea Angel) animation"
+    )
+    parser.add_argument(
+        "--creature",
+        choices=("betta", "clione"),
+        default="betta",
+        help="Creature model to render: betta (default) or clione",
     )
     parser.add_argument("--fps", type=float, default=30.0, help="Target frame rate (default: 30)")
     parser.add_argument(
@@ -2296,6 +2773,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 if __name__ == "__main__":
     args = parse_args()
     run_animation(
+        creature=args.creature,
         fps=args.fps,
         bg_mode=args.bg,
         palette_key=args.palette,
@@ -2721,13 +3199,87 @@ if __name__ == "__main__":
         }
         return hot;
       }
+
+      _evalClioneMantle(pal, s, rim, spec, meridian, out) {
+        // Crystalline translucent shell: primary -> highlight -> luminous tip at Fresnel rim
+        const glassMix = clamp(0.28 + 0.56 * rim + 0.16 * meridian, 0.0, 1.0);
+        mixRgb(pal.primary, pal.highlight, glassMix, out);
+        if (s > 0.58) {
+          const tailT = smoothstep(0.58, 0.98, s);
+          mixRgb(out, pal.secondary, tailT * 0.54, out);
+        }
+        const edgeBoost = clamp(rim * 0.48 + spec * 0.72, 0.0, 0.94);
+        if (edgeBoost > 0.01) {
+          mixRgb(out, pal.tip, edgeBoost, out);
+        }
+        if (spec > 0.42) {
+          mixRgb(out, WHITE_HOT, clamp((spec - 0.42) * 1.1, 0.0, 0.78), out);
+        }
+        return out;
+      }
+
+      _evalClioneViscera(pal, coreGlow, pulse, out) {
+        // Distinct incandescent inner organ glowing vividly through the translucent mantle
+        const g = clamp(coreGlow * pulse, 0.0, 1.0);
+        if (g < 0.40) {
+          mixRgb(pal.mid, pal.secondary, g / 0.40, out);
+        } else if (g < 0.78) {
+          mixRgb(pal.secondary, pal.tip, (g - 0.40) / 0.38, out);
+        } else {
+          mixRgb(pal.tip, WHITE_HOT, (g - 0.78) / 0.22, out);
+        }
+        return out;
+      }
+
+      sampleClioneMantle(dCore, s, rim, spec, meridian, out) {
+        const palNew = PALETTES[this.curIdx];
+        if (this.waveRadius >= 1.65 || this.curIdx === this.prevIdx) {
+          this._evalClioneMantle(palNew, s, rim, spec, meridian, out);
+          return 0.0;
+        }
+        const palOld = PALETTES[this.prevIdx];
+        const tBlend = 1.0 - smoothstep(this.waveRadius - 0.055, this.waveRadius + 0.055, dCore);
+        this._evalClioneMantle(palOld, s, rim, spec, meridian, this._tmpA);
+        this._evalClioneMantle(palNew, s, rim, spec, meridian, this._tmpB);
+        mixRgb(this._tmpA, this._tmpB, tBlend, out);
+
+        const df = Math.abs(dCore - this.waveRadius);
+        const hot = df < this.waveWidth ? Math.pow(1.0 - df / this.waveWidth, 1.9) : 0.0;
+        if (hot > 0.01) {
+          mixRgb(out, WHITE_HOT, clamp(hot * 0.98, 0.0, 1.0), out);
+        }
+        return hot;
+      }
+
+      sampleClioneViscera(dCore, coreGlow, pulse, out) {
+        const palNew = PALETTES[this.curIdx];
+        if (this.waveRadius >= 1.65 || this.curIdx === this.prevIdx) {
+          this._evalClioneViscera(palNew, coreGlow, pulse, out);
+          return 0.0;
+        }
+        const palOld = PALETTES[this.prevIdx];
+        const tBlend = 1.0 - smoothstep(this.waveRadius - 0.05, this.waveRadius + 0.05, dCore);
+        this._evalClioneViscera(palOld, coreGlow, pulse, this._tmpA);
+        this._evalClioneViscera(palNew, coreGlow, pulse, this._tmpB);
+        mixRgb(this._tmpA, this._tmpB, tBlend, out);
+
+        const df = Math.abs(dCore - this.waveRadius);
+        const hot = df < this.waveWidth ? Math.pow(1.0 - df / this.waveWidth, 2.0) : 0.0;
+        if (hot > 0.01) {
+          mixRgb(out, WHITE_HOT, clamp(hot * 0.95, 0.0, 1.0), out);
+        }
+        return hot;
+      }
     }
 
     // =========================================================================
     // 3D Betta Simulation with 7 Fins, Spark Glints, and Dissolve/Reform Loop
     // =========================================================================
     class BettaSimulation3D {
-      constructor(worldW, worldH) {
+      constructor(worldW, worldH, sharedColors) {
+        this.creatureKind = "betta";
+        this.appendageLabel = "fins";
+        this.appendageCount = 7;
         this.NUM_NODES = 18;
         this.worldW = worldW;
         this.worldH = worldH;
@@ -2754,7 +3306,7 @@ if __name__ == "__main__":
         this.npitch = new Float64Array(this.NUM_NODES);
         this.ncurv = new Float64Array(this.NUM_NODES);
 
-        this.colors = new BeatColorWaveEngine();
+        this.colors = sharedColors || new BeatColorWaveEngine();
         this.sparks = [];
         this.sparkAcc = 0.0;
 
@@ -3438,6 +3990,419 @@ if __name__ == "__main__":
     }
 
     // =========================================================================
+    // 3D Clione (Sea Angel / Clione limacina) Geometry & Buoyant Flight Engine
+    // =========================================================================
+    function clioneMantleProfile(s, H) {
+      s = clamp(s, 0.0, 1.0);
+      let rx;
+      if (s < 0.21) {
+        const u = s / 0.21;
+        const dome = Math.pow(Math.sin(clamp(u * 1.15, 0.0, 1.0) * Math.PI * 0.5), 0.58);
+        const pinch = 1.0 - 0.30 * smoothstep(0.42, 1.0, u);
+        rx = H * 0.124 * dome * pinch;
+      } else {
+        const v = (s - 0.21) / 0.79;
+        const base = Math.pow(Math.max(0.0, 1.0 - v), 1.48);
+        const belly = Math.pow(Math.sin(Math.min(1.0, v / 0.54) * Math.PI), 1.24);
+        rx = H * (0.0868 * base + 0.094 * belly * (1.0 - 0.18 * v));
+      }
+      return [rx, rx * 0.90];
+    }
+
+    function clioneVisceraProfile(u, H) {
+      u = clamp(u, 0.0, 1.0);
+      if (u <= 0.0 || u >= 1.0) return 0.0;
+      const lobe = Math.pow(Math.sin(u * Math.PI), 0.72) * (1.0 - 0.24 * u);
+      return H * 0.088 * lobe;
+    }
+
+    class ClioneSimulation3D {
+      constructor(worldW, worldH, sharedColors) {
+        this.creatureKind = "clione";
+        this.appendageLabel = "wings";
+        this.appendageCount = 2;
+        this.worldW = worldW;
+        this.worldH = worldH;
+        this.simTime = 0.0;
+
+        this.loopPhase = "SWIM";
+        this.loopTimer = 0.0;
+        this.swimDuration = 34.2;
+        this.dissolveDuration = 2.8;
+        this.seedDuration = 1.4;
+        this.reformDuration = 2.2;
+        this.needDissolveCapture = false;
+        this.dissolveParticles = [];
+        this.reformRadius = 2.0;
+
+        this.bodyLen = this._computeHeight(worldW, worldH);
+        this.colors = sharedColors || new BeatColorWaveEngine();
+        this.sparks = [];
+        this.sparkAcc = 0.0;
+
+        this._resetPose();
+      }
+
+      _resetPose() {
+        this.cx = this.worldW * 0.50;
+        this.cy = this.worldH * 0.50;
+        this.cz = 0.0;
+        this.vx = 0.0;
+        this.vy = 0.0;
+        this.spinYaw = 0.42;
+        this.spinBoost = 0.0;
+        this.tiltX = 0.10;
+        this.tiltZ = 0.04;
+        this.flapPhase = 0.45;
+        this.driftA = Math.random() * TAU;
+        this.driftB = Math.random() * TAU;
+        this.lure = null;
+
+        const axes = this.basis();
+        const [gx, gy, gz] = this.localToWorld(0.0, -this.bodyLen * 0.10, 0.0, axes);
+        this.coreX = gx; this.coreY = gy; this.coreZ = gz;
+        this.gillX = gx; this.gillY = gy; this.gillZ = gz;
+      }
+
+      _computeHeight(worldW, worldH) {
+        const isPortrait = worldH > worldW * 1.12;
+        const byH = worldH * (isPortrait ? 0.50 : 0.66);
+        const byW = worldW * (isPortrait ? 0.62 : 0.40);
+        return clamp(Math.min(byH, byW), 16.0, 62.0);
+      }
+
+      resize(newW, newH) {
+        if (Math.abs(newW - this.worldW) < 0.2 && Math.abs(newH - this.worldH) < 0.2) return;
+        const sx = newW / Math.max(1.0, this.worldW);
+        const sy = newH / Math.max(1.0, this.worldH);
+        this.worldW = newW;
+        this.worldH = newH;
+        this.bodyLen = this._computeHeight(newW, newH);
+        this.cx = clamp(this.cx * sx, newW * 0.24, newW * 0.76);
+        this.cy = clamp(this.cy * sy, newH * 0.34, newH * 0.72);
+      }
+
+      triggerManualTurn() {
+        if (this.loopPhase !== "SWIM") return;
+        this.spinBoost = 2.65;
+        this.lure = null;
+        this.colors.triggerBeat();
+        this._burstWaveSparks(22);
+      }
+
+      triggerManualLoop() {
+        if (this.loopPhase === "SWIM") {
+          this.loopPhase = "DISSOLVE";
+          this.loopTimer = 0.0;
+          this.needDissolveCapture = true;
+        }
+      }
+
+      setLure(wx, wy) {
+        if (this.loopPhase !== "SWIM") return;
+        this.lure = { x: wx, y: wy, ttl: 4.8 };
+      }
+
+      projectPoint(wx, wy, wz, cellAspect) {
+        const cx = this.worldW * 0.5;
+        const cy = this.worldH * 0.5;
+        const persp = PERSPECTIVE_FOV / Math.max(22.0, PERSPECTIVE_FOV - wz);
+        return [
+          (cx + (wx - cx) * persp) * cellAspect,
+          cy + (wy - cy) * persp,
+          persp,
+        ];
+      }
+
+      basis() {
+        const cy = Math.cos(this.spinYaw), sy = Math.sin(this.spinYaw);
+        const cx = Math.cos(this.tiltX),   sx = Math.sin(this.tiltX);
+        const cz = Math.cos(this.tiltZ),   sz = Math.sin(this.tiltZ);
+        function rot(x, y, z) {
+          const x1 = x * cy + z * sy;
+          const z1 = -x * sy + z * cy;
+          const y2 = y * cx - z1 * sx;
+          const z2 = y * sx + z1 * cx;
+          const x3 = x1 * cz - y2 * sz;
+          const y3 = x1 * sz + y2 * cz;
+          return [x3, y3, z2];
+        }
+        return {
+          r: rot(1.0, 0.0, 0.0),
+          d: rot(0.0, 1.0, 0.0),
+          f: rot(0.0, 0.0, 1.0),
+        };
+      }
+
+      localToWorld(lx, ly, lz, axes) {
+        const r = axes.r, d = axes.d, f = axes.f;
+        return [
+          this.cx + lx * r[0] + ly * d[0] + lz * f[0],
+          this.cy + lx * r[1] + ly * d[1] + lz * f[1],
+          this.cz + lx * r[2] + ly * d[2] + lz * f[2],
+        ];
+      }
+
+      tailSwayLocal(s) {
+        const H = this.bodyLen;
+        if (s <= 0.44) return [0.0, 0.0];
+        const tf = (s - 0.44) / 0.56;
+        const tf2 = tf * tf;
+        const sx = H * 0.072 * tf2 * Math.sin(this.flapPhase * 0.50 - tf * 2.15 + this.driftA * 0.4) - clamp(this.vx * 0.14, -H * 0.08, H * 0.08) * tf2;
+        const sz = H * 0.056 * tf2 * Math.cos(this.flapPhase * 0.50 - tf * 1.85);
+        return [sx, sz];
+      }
+
+      wingLocalPoint(side, u, v) {
+        const H = this.bodyLen;
+        const c = (u - 0.5) * 2.0; // -1 leading edge, +1 trailing edge
+        const span = H * 0.62 * v;
+        const chordEnv = Math.pow(Math.sin(clamp(v * 0.92 + 0.08, 0.0, 1.0) * Math.PI), 0.62);
+        const chord = H * (0.105 + 0.265 * chordEnv);
+        const tipCut = Math.max(0.0, (v - 0.58) / 0.42);
+        const tipRound = Math.sqrt(Math.max(0.025, 1.0 - tipCut * tipCut * c * c * 0.90));
+        const localY = c * chord * 0.50 * tipRound + H * (0.048 * v * v - 0.026 * Math.sin(v * Math.PI));
+
+        // Rhythmic 3D figure-8 pteropod rowing & feathering twist with fluid spanwise lag
+        const lag = v * 0.76 + Math.max(0.0, c) * 0.28;
+        const ph = this.flapPhase - lag;
+        const flapAng = 0.58 * Math.sin(ph) + 0.10 * Math.sin(ph * 2.0) - 0.06;
+        const rowAng = -0.28 * Math.cos(ph) - 0.22 * v;
+        const twistAng = 0.52 * Math.cos(ph) * (0.32 + 0.68 * v);
+
+        const ct = Math.cos(twistAng), st = Math.sin(twistAng);
+        const flutter = H * 0.024 * v * Math.pow(u, 1.35) * Math.sin(v * 7.2 - this.simTime * 4.3 + u * 5.0);
+        const wy0 = localY * ct;
+        const wz0 = localY * st + flutter;
+
+        const cf = Math.cos(flapAng), sf = Math.sin(flapAng);
+        const cr = Math.cos(rowAng),  sr = Math.sin(rowAng);
+        const sx = span * cf * cr;
+        const sy = span * sf + wy0;
+        const sz = span * cf * sr + wz0;
+
+        return [
+          side * (H * 0.078 + sx),
+          -H * 0.242 + sy,
+          H * 0.012 + sz,
+        ];
+      }
+
+      _updateMotion(dt) {
+        const t = this.simTime;
+        const H = this.bodyLen;
+        const isPortrait = this.worldH > this.worldW * 1.12;
+
+        // Rhythmic wing-flap frequency speeds up gracefully during pirouette burst
+        const flapRate = 2.95 + this.spinBoost * 0.65;
+        this.flapPhase += dt * flapRate;
+        this.spinBoost *= Math.exp(-1.55 * dt);
+
+        // Graceful Lissajous drift + wingbeat-synced gentle upward buoyancy bob
+        const driftSpanX = isPortrait ? 0.12 : 0.17;
+        let targetX = this.worldW * (0.50 + driftSpanX * Math.sin(t * 0.26 + this.driftA) + 0.04 * Math.cos(t * 0.51 + this.driftB));
+        const buoyancyBob = -H * 0.068 * Math.sin(this.flapPhase - 0.62) - H * 0.014 * Math.sin(this.flapPhase * 2.0 - 0.4);
+        const baseYFrac = isPortrait ? 0.50 : 0.54;
+        let targetY = this.worldH * (baseYFrac + 0.045 * Math.sin(t * 0.38 + this.driftB)) + buoyancyBob;
+
+        if (this.lure) {
+          this.lure.ttl -= dt;
+          const dist = Math.hypot(this.lure.x - this.cx, this.lure.y - this.cy);
+          if (this.lure.ttl <= 0.0 || dist < H * 0.22) {
+            this.lure = null;
+          } else {
+            targetX = clamp(this.lure.x, this.worldW * 0.20, this.worldW * 0.80);
+            targetY = clamp(this.lure.y, this.worldH * 0.34, this.worldH * 0.72) + buoyancyBob * 0.55;
+          }
+        }
+
+        const pullK = this.lure ? 1.35 : 0.68;
+        this.vx = lerp(this.vx, (targetX - this.cx) * pullK, Math.min(1.0, dt * 2.4));
+        this.vy = lerp(this.vy, (targetY - this.cy) * 1.55, Math.min(1.0, dt * 3.1));
+
+        this.cx = clamp(this.cx + this.vx * dt, this.worldW * 0.18, this.worldW * 0.82);
+        this.cy = clamp(this.cy + this.vy * dt, this.worldH * (isPortrait ? 0.26 : 0.36), this.worldH * 0.74);
+        this.cz = H * 0.14 * Math.sin(t * 0.34 + this.driftB);
+
+        // Smooth 360-deg 3D axial rotation lingering gracefully through iconic 3/4 wing views
+        const sYaw = Math.sin(this.spinYaw);
+        const yawCadence = 0.52 + 0.78 * sYaw * sYaw;
+        const baseSpin = (0.44 + 0.10 * Math.sin(t * 0.52 + this.driftA)) * yawCadence;
+        this.spinYaw = wrapAngle(this.spinYaw + (baseSpin + this.spinBoost) * dt);
+        const desiredTiltZ = clamp(this.vx * 0.048, -0.26, 0.26) + 0.055 * Math.sin(t * 0.82 + this.driftB);
+        const desiredTiltX = 0.13 + 0.10 * Math.sin(this.flapPhase * 0.50) + clamp(this.vy * 0.018, -0.15, 0.15);
+        this.tiltZ = lerp(this.tiltZ, desiredTiltZ, Math.min(1.0, dt * 2.6));
+        this.tiltX = lerp(this.tiltX, desiredTiltX, Math.min(1.0, dt * 2.5));
+
+        const axes = this.basis();
+        const [gx, gy, gz] = this.localToWorld(0.0, -H * 0.10, 0.0, axes);
+        this.coreX = gx; this.coreY = gy; this.coreZ = gz;
+        this.gillX = gx; this.gillY = gy; this.gillZ = gz;
+      }
+
+      _burstWaveSparks(count) {
+        const pal = PALETTES[this.colors.curIdx];
+        for (let i = 0; i < count && this.sparks.length < 150; i++) {
+          const ang = Math.random() * TAU;
+          const spd = 2.0 + Math.random() * 5.0;
+          const col = i % 3 === 0 ? WHITE_HOT : (i % 2 === 0 ? pal.tip : pal.highlight);
+          this.sparks.push({
+            x: this.coreX + (Math.random() - 0.5) * this.bodyLen * 0.32,
+            y: this.coreY + (Math.random() - 0.5) * this.bodyLen * 0.38,
+            z: this.coreZ + (Math.random() - 0.5) * 4.0,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd * 0.85,
+            age: 0.0,
+            maxAge: 0.90 + Math.random() * 1.45,
+            phase: Math.random() * TAU,
+            r: col[0], g: col[1], b: col[2],
+            code: SPARK_CODES[(Math.random() * SPARK_CODES.length) | 0],
+          });
+        }
+      }
+
+      _updateSparks(dt, beatHit) {
+        const pal = PALETTES[this.colors.curIdx];
+        if (beatHit) this._burstWaveSparks(20);
+
+        if (this.loopPhase === "SWIM" || this.loopPhase === "REFORM") {
+          const rate = 24.0 + (this.spinBoost > 0.4 ? 22.0 : 0.0) + (this.colors.waveRadius < 1.3 ? 26.0 : 0.0);
+          this.sparkAcc += dt * rate;
+          const axes = this.basis();
+          while (this.sparkAcc >= 1.0 && this.sparks.length < 140) {
+            this.sparkAcc -= 1.0;
+            let sx, sy, sz;
+            if (Math.random() < 0.78) {
+              const side = Math.random() < 0.5 ? -1.0 : 1.0;
+              const [lx, ly, lz] = this.wingLocalPoint(side, Math.random(), 0.72 + Math.random() * 0.28);
+              [sx, sy, sz] = this.localToWorld(lx, ly, lz, axes);
+            } else {
+              const [twx, twz] = this.tailSwayLocal(0.95);
+              [sx, sy, sz] = this.localToWorld(twx, this.bodyLen * 0.54, twz, axes);
+            }
+            const isHot = this.colors.waveRadius < 1.25 && Math.random() < 0.35;
+            const col = isHot ? WHITE_HOT : (Math.random() < 0.55 ? pal.tip : pal.highlight);
+            this.sparks.push({
+              x: sx + (Math.random() - 0.5) * 1.4,
+              y: sy + (Math.random() - 0.5) * 1.4,
+              z: sz,
+              vx: (Math.random() - 0.5) * 2.2 - this.vx * 0.25,
+              vy: (Math.random() - 0.42) * 2.0 + 0.45,
+              age: 0.0,
+              maxAge: 0.95 + Math.random() * 1.95,
+              phase: Math.random() * TAU,
+              r: col[0], g: col[1], b: col[2],
+              code: SPARK_CODES[(Math.random() * SPARK_CODES.length) | 0],
+            });
+          }
+        } else if (this.loopPhase === "SEED") {
+          this.sparkAcc += dt * 32.0;
+          const cx = this.worldW * 0.5, cy = this.worldH * 0.5;
+          while (this.sparkAcc >= 1.0 && this.sparks.length < 90) {
+            this.sparkAcc -= 1.0;
+            const ang = Math.random() * TAU;
+            const dist = 5.0 + Math.random() * (this.bodyLen * 0.62);
+            const sx = cx + Math.cos(ang) * dist;
+            const sy = cy + Math.sin(ang) * dist * 0.80;
+            const pull = 3.2 + Math.random() * 3.0;
+            this.sparks.push({
+              x: sx, y: sy, z: 0.0,
+              vx: -Math.cos(ang) * pull - Math.sin(ang) * 1.6,
+              vy: -Math.sin(ang) * pull * 0.80 + Math.cos(ang) * 1.2,
+              age: 0.0,
+              maxAge: 0.65 + Math.random() * 0.65,
+              phase: Math.random() * TAU,
+              r: 68 + Math.random() * 90,
+              g: 185 + Math.random() * 70,
+              b: 255,
+              code: SPARK_CODES[(Math.random() * SPARK_CODES.length) | 0],
+            });
+          }
+        }
+
+        const next = [];
+        for (let i = 0; i < this.sparks.length; i++) {
+          const s = this.sparks[i];
+          s.age += dt;
+          if (s.age >= s.maxAge) continue;
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.vx *= Math.exp(-1.20 * dt);
+          s.vy *= Math.exp(-1.10 * dt);
+          next.push(s);
+        }
+        this.sparks = next;
+      }
+
+      _updateDissolveParticles(dt) {
+        if (this.dissolveParticles.length === 0) return;
+        const cx = this.worldW * 0.5, cy = this.worldH * 0.5;
+        const next = [];
+        for (let i = 0; i < this.dissolveParticles.length; i++) {
+          const p = this.dissolveParticles[i];
+          p.age += dt;
+          if (p.age >= p.maxAge) continue;
+          const dx = p.x - cx, dy = p.y - cy;
+          const swirl = p.swirl * dt;
+          p.vx += (-dy * 0.045 * swirl) + Math.sin(this.simTime * 2.4 + p.phase) * 1.6 * dt;
+          p.vy += ( dx * 0.045 * swirl) + Math.cos(this.simTime * 2.1 + p.phase) * 1.4 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= Math.exp(-0.65 * dt);
+          p.vy *= Math.exp(-0.65 * dt);
+          next.push(p);
+        }
+        this.dissolveParticles = next;
+      }
+
+      step(dt) {
+        dt = Math.min(dt, 0.05);
+        this.simTime += dt;
+        this.loopTimer += dt;
+
+        if (this.loopPhase === "SWIM") {
+          this._updateMotion(dt);
+          const beatHit = this.colors.update(dt, true);
+          this._updateSparks(dt, beatHit);
+          if (this.loopTimer >= this.swimDuration) {
+            this.loopPhase = "DISSOLVE";
+            this.loopTimer = 0.0;
+            this.needDissolveCapture = true;
+          }
+        } else if (this.loopPhase === "DISSOLVE") {
+          this._updateDissolveParticles(dt);
+          this._updateSparks(dt, false);
+          if (this.loopTimer >= this.dissolveDuration) {
+            this.loopPhase = "SEED";
+            this.loopTimer = 0.0;
+            this.dissolveParticles = [];
+            this._resetPose();
+          }
+        } else if (this.loopPhase === "SEED") {
+          this._updateSparks(dt, false);
+          if (this.loopTimer >= this.seedDuration) {
+            this.loopPhase = "REFORM";
+            this.loopTimer = 0.0;
+            this.reformRadius = 0.0;
+            this.colors.triggerBeat();
+            this._burstWaveSparks(24);
+          }
+        } else if (this.loopPhase === "REFORM") {
+          this._updateMotion(dt);
+          this.colors.update(dt, false);
+          this._updateSparks(dt, false);
+          const prog = clamp(this.loopTimer / this.reformDuration, 0.0, 1.0);
+          this.reformRadius = smoothstep(0.0, 1.0, prog) * 1.45;
+          if (this.loopTimer >= this.reformDuration) {
+            this.loopPhase = "SWIM";
+            this.loopTimer = 0.0;
+            this.reformRadius = 2.0;
+          }
+        }
+      }
+    }
+
+    // =========================================================================
     // High-Resolution 3D ASCII Renderer + Fast 2-Pass Phosphor Bloom
     // =========================================================================
     function pickDirectionalCode(dx, dy, dense) {
@@ -4077,6 +5042,735 @@ if __name__ == "__main__":
         }
       }
 
+      // =======================================================================
+      // 3D Clione (Sea Angel) Translucent Mantle, Glowing Core & Wing Passes
+      // =======================================================================
+      _rasterizeClioneVisceraTriangle(
+        x0, y0, z0, nx0, ny0, nz0, d0,
+        x1, y1, z1, nx1, ny1, nz1, d1,
+        x2, y2, z2, nx2, ny2, nz2, d2,
+        sim, pulse, intensityScale, rgbTmp
+      ) {
+        const cols = this.cols, rows = this.rows;
+        let minX = Math.floor(Math.min(x0, x1, x2));
+        let maxX = Math.floor(Math.max(x0, x1, x2));
+        let minY = Math.floor(Math.min(y0, y1, y2));
+        let maxY = Math.floor(Math.max(y0, y1, y2));
+        if (maxX < 0 || minX >= cols || maxY < 0 || minY >= rows) return;
+        if (minX < 0) minX = 0;
+        if (maxX >= cols) maxX = cols - 1;
+        if (minY < 0) minY = 0;
+        if (maxY >= rows) maxY = rows - 1;
+
+        const denom = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
+        if (Math.abs(denom) < 1e-5) return;
+        const invDenom = 1.0 / denom;
+        const dw0dx = (y1 - y2) * invDenom;
+        const dw0dy = (x2 - x1) * invDenom;
+        const dw1dx = (y2 - y0) * invDenom;
+        const dw1dy = (x0 - x2) * invDenom;
+
+        const pxS = minX + 0.5, pyS = minY + 0.5;
+        let w0Row = ((y1 - y2) * (pxS - x2) + (x2 - x1) * (pyS - y2)) * invDenom;
+        let w1Row = ((y2 - y0) * (pxS - x2) + (x0 - x2) * (pyS - y2)) * invDenom;
+        this._expandBounds(minX, maxX, minY, maxY);
+
+        const { density, zbuf, cr, cg, cb, dirX, dirY, light, kind, finTag, chCode } = this;
+        const colors = sim.colors;
+        const reforming = sim.loopPhase === "REFORM";
+        const reformRad = sim.reformRadius;
+        const lx = 0.20, ly = -0.55, lz = 0.81;
+
+        for (let y = minY; y <= maxY; y++) {
+          let w0 = w0Row, w1 = w1Row;
+          const rowOff = y * cols;
+          for (let x = minX; x <= maxX; x++) {
+            const w2 = 1.0 - w0 - w1;
+            if (w0 >= -0.004 && w1 >= -0.004 && w2 >= -0.004) {
+              const dCore = w0 * d0 + w1 * d1 + w2 * d2;
+              if (reforming && dCore > reformRad) {
+                w0 += dw0dx; w1 += dw1dx; continue;
+              }
+              const z = w0 * z0 + w1 * z1 + w2 * z2;
+              const idx = rowOff + x;
+              if (finTag[idx] !== -2 || z >= zbuf[idx] - 0.04) {
+                const nx = w0 * nx0 + w1 * nx1 + w2 * nx2;
+                const ny = w0 * ny0 + w1 * ny1 + w2 * ny2;
+                const nz = w0 * nz0 + w1 * nz1 + w2 * nz2;
+                const invN = 1.0 / Math.max(1e-5, Math.hypot(nx, ny, nz));
+                const nnx = nx * invN, nny = ny * invN, nnz = nz * invN;
+
+                const ndotl = clamp(nnx * lx + nny * ly + nnz * lz, 0.0, 1.0);
+                const centerHot = Math.pow(clamp(nnz, 0.0, 1.0), 1.25);
+                const coreGlow = clamp((0.36 + 0.42 * centerHot + 0.34 * ndotl) * intensityScale, 0.22, 1.0);
+                let hot = colors.sampleClioneViscera(dCore, coreGlow, pulse, rgbTmp);
+                if (reforming) {
+                  const rf = clamp(1.0 - (reformRad - dCore) / 0.18, 0.0, 1.0);
+                  if (rf > 0.01) {
+                    mixRgb(rgbTmp, WHITE_HOT, rf * 0.90, rgbTmp);
+                    hot = Math.max(hot, rf);
+                  }
+                }
+                density[idx] = clamp(0.68 + 0.32 * coreGlow + 0.20 * hot, 0.0, 1.0);
+                zbuf[idx] = z;
+                cr[idx] = rgbTmp[0]; cg[idx] = rgbTmp[1]; cb[idx] = rgbTmp[2];
+                dirX[idx] = -nny; dirY[idx] = nnx;
+                light[idx] = clamp(coreGlow + hot * 0.32, 0.0, 1.0);
+                kind[idx] = 7;
+                finTag[idx] = -2;
+                chCode[idx] = 0;
+              }
+            }
+            w0 += dw0dx;
+            w1 += dw1dx;
+          }
+          w0Row += dw0dy;
+          w1Row += dw1dy;
+        }
+      }
+
+      _rasterizeClioneMantleTriangle(
+        x0, y0, z0, nx0, ny0, nz0, s0, p0, d0,
+        x1, y1, z1, nx1, ny1, nz1, s1, p1, d1,
+        x2, y2, z2, nx2, ny2, nz2, s2, p2, d2,
+        isFront, isHorn, sim, rgbTmp
+      ) {
+        const cols = this.cols, rows = this.rows;
+        let minX = Math.floor(Math.min(x0, x1, x2));
+        let maxX = Math.floor(Math.max(x0, x1, x2));
+        let minY = Math.floor(Math.min(y0, y1, y2));
+        let maxY = Math.floor(Math.max(y0, y1, y2));
+        if (maxX < 0 || minX >= cols || maxY < 0 || minY >= rows) return;
+        if (minX < 0) minX = 0;
+        if (maxX >= cols) maxX = cols - 1;
+        if (minY < 0) minY = 0;
+        if (maxY >= rows) maxY = rows - 1;
+
+        const denom = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
+        if (Math.abs(denom) < 1e-5) return;
+        const invDenom = 1.0 / denom;
+        const dw0dx = (y1 - y2) * invDenom;
+        const dw0dy = (x2 - x1) * invDenom;
+        const dw1dx = (y2 - y0) * invDenom;
+        const dw1dy = (x0 - x2) * invDenom;
+
+        const pxS = minX + 0.5, pyS = minY + 0.5;
+        let w0Row = ((y1 - y2) * (pxS - x2) + (x2 - x1) * (pyS - y2)) * invDenom;
+        let w1Row = ((y2 - y0) * (pxS - x2) + (x0 - x2) * (pyS - y2)) * invDenom;
+        this._expandBounds(minX, maxX, minY, maxY);
+
+        const { density, zbuf, cr, cg, cb, dirX, dirY, light, kind, finTag, chCode } = this;
+        const colors = sim.colors;
+        const reforming = sim.loopPhase === "REFORM";
+        const reformRad = sim.reformRadius;
+
+        for (let y = minY; y <= maxY; y++) {
+          let w0 = w0Row, w1 = w1Row;
+          const rowOff = y * cols;
+          for (let x = minX; x <= maxX; x++) {
+            const w2 = 1.0 - w0 - w1;
+            if (w0 >= -0.004 && w1 >= -0.004 && w2 >= -0.004) {
+              const dCore = w0 * d0 + w1 * d1 + w2 * d2;
+              if (reforming && dCore > reformRad) {
+                w0 += dw0dx; w1 += dw1dx; continue;
+              }
+              const s = clamp(w0 * s0 + w1 * s1 + w2 * s2, 0.0, 1.0);
+              const phi = w0 * p0 + w1 * p1 + w2 * p2;
+              const nx = w0 * nx0 + w1 * nx1 + w2 * nx2;
+              const ny = w0 * ny0 + w1 * ny1 + w2 * ny2;
+              const nz = w0 * nz0 + w1 * nz1 + w2 * nz2;
+              const invN = 1.0 / Math.max(1e-5, Math.hypot(nx, ny, nz));
+              const nnx = nx * invN, nny = ny * invN, nnz = nz * invN;
+
+              const rim = Math.pow(1.0 - clamp(Math.abs(nnz), 0.0, 1.0), 1.38);
+              const spec = isFront ? Math.pow(clamp(nnx * 0.22 + nny * (-0.54) + nnz * 0.81, 0.0, 1.0), 6.2) : 0.0;
+              const merC = 0.5 + 0.5 * Math.cos(phi * 10.0);
+              const meridian = merC * merC * merC;
+              const tailBoost = smoothstep(0.60, 0.96, s);
+
+              let hot = colors.sampleClioneMantle(dCore, s, rim, spec, meridian, rgbTmp);
+              if (reforming) {
+                const rf = clamp(1.0 - (reformRad - dCore) / 0.18, 0.0, 1.0);
+                if (rf > 0.01) {
+                  mixRgb(rgbTmp, WHITE_HOT, rf * 0.88, rgbTmp);
+                  hot = Math.max(hot, rf);
+                }
+              }
+
+              const z = w0 * z0 + w1 * z1 + w2 * z2;
+              const idx = rowOff + x;
+              const prevTag = finTag[idx];
+              const r = rgbTmp[0], g = rgbTmp[1], b = rgbTmp[2];
+
+              if (!isFront) {
+                // Back glass wall of translucent mantle (subtle gossamer depth behind viscera)
+                const alphaBack = clamp(0.11 + 0.26 * rim + 0.08 * meridian + 0.24 * tailBoost + 0.30 * hot, 0.0, 0.62);
+                if (alphaBack > density[idx] && prevTag === -1) {
+                  density[idx] = alphaBack;
+                  zbuf[idx] = z;
+                  cr[idx] = r * 0.62; cg[idx] = g * 0.62; cb[idx] = b * 0.68;
+                  dirX[idx] = -nny; dirY[idx] = nnx;
+                  light[idx] = clamp(0.24 + 0.40 * rim + 0.30 * hot, 0.0, 1.0);
+                  kind[idx] = 6;
+                  finTag[idx] = 50000;
+                  chCode[idx] = 0;
+                }
+              } else {
+                // Front crystalline translucent mantle wall (Fresnel edge glow + see-through glass)
+                const hornBoost = isHorn ? 0.38 : 0.0;
+                const alphaFront = clamp(
+                  0.16 + 0.72 * rim + 0.44 * spec + 0.16 * meridian + 0.42 * tailBoost + hornBoost + 0.42 * hot,
+                  0.0,
+                  1.0
+                );
+                if (prevTag === -2) {
+                  // Glass shell in front of the glowing inner viscera: preserve glowing core!
+                  if (z >= zbuf[idx] - 0.12) {
+                    const glassSheen = clamp(0.08 + rim * 0.56 + spec * 0.46 + meridian * 0.12 + hot * 0.76, 0.0, 0.84);
+                    cr[idx] = Math.min(255.0, cr[idx] * (1.0 - glassSheen * 0.38) + r * glassSheen);
+                    cg[idx] = Math.min(255.0, cg[idx] * (1.0 - glassSheen * 0.38) + g * glassSheen);
+                    cb[idx] = Math.min(255.0, cb[idx] * (1.0 - glassSheen * 0.38) + b * glassSheen);
+                    if (rim > 0.62 || spec > 0.56 || hot > 0.52) {
+                      dirX[idx] = -nny; dirY[idx] = nnx;
+                      light[idx] = Math.min(1.0, light[idx] + 0.18);
+                    }
+                  }
+                } else if (prevTag >= 30000 && prevTag < 40000) {
+                  // Translucent front mantle overlapping a far/near wing
+                  if (z >= zbuf[idx] - 0.08) {
+                    const vm = clamp(alphaFront * 0.72, 0.0, 0.85);
+                    cr[idx] = Math.min(255.0, cr[idx] * (1.0 - vm * 0.45) + r * vm);
+                    cg[idx] = Math.min(255.0, cg[idx] * (1.0 - vm * 0.45) + g * vm);
+                    cb[idx] = Math.min(255.0, cb[idx] * (1.0 - vm * 0.45) + b * vm);
+                    density[idx] = Math.min(1.0, Math.max(density[idx], alphaFront));
+                    zbuf[idx] = z;
+                    if (rim > 0.44 || spec > 0.45) {
+                      dirX[idx] = -nny; dirY[idx] = nnx;
+                      kind[idx] = rim > 0.52 ? 3 : 6;
+                    }
+                  }
+                } else if (prevTag !== 60000 || z >= zbuf[idx] - 0.04 || alphaFront > density[idx]) {
+                  // Open void or back mantle: crisp luminous crystal glass shell
+                  const lum = clamp(0.44 + 0.58 * rim + 0.48 * spec + 0.24 * tailBoost + 0.45 * hot + hornBoost * 0.4, 0.32, 1.25);
+                  const br = clamp(r * lum, 0.0, 255.0);
+                  const bg = clamp(g * lum, 0.0, 255.0);
+                  const bb = clamp(b * lum, 0.0, 255.0);
+                  if (prevTag === 50000) {
+                    // Combine faint back glass wall with bright front glass wall
+                    cr[idx] = Math.min(255.0, cr[idx] * 0.35 + br);
+                    cg[idx] = Math.min(255.0, cg[idx] * 0.35 + bg);
+                    cb[idx] = Math.min(255.0, cb[idx] * 0.35 + bb);
+                    density[idx] = Math.min(1.0, Math.max(density[idx], alphaFront));
+                  } else {
+                    cr[idx] = br; cg[idx] = bg; cb[idx] = bb;
+                    density[idx] = alphaFront;
+                  }
+                  zbuf[idx] = z;
+                  dirX[idx] = -nny; dirY[idx] = nnx;
+                  light[idx] = clamp(0.28 + 0.55 * rim + 0.45 * spec + 0.30 * tailBoost + 0.35 * hot, 0.0, 1.0);
+                  kind[idx] = (rim > 0.46 || tailBoost > 0.42 || isHorn || hot > 0.42) ? 3 : 6;
+                  finTag[idx] = isHorn ? 61000 : 60000;
+                  chCode[idx] = 0;
+                }
+              }
+            }
+            w0 += dw0dx;
+            w1 += dw1dx;
+          }
+          w0Row += dw0dy;
+          w1Row += dw1dy;
+        }
+      }
+
+      _rasterizeClioneWingTriangle(
+        x0, y0, z0, u0, v0, d0,
+        x1, y1, z1, u1, v1, d1,
+        x2, y2, z2, u2, v2, d2,
+        flowDx, flowDy, wingTag, sim, rgbTmp
+      ) {
+        const cols = this.cols, rows = this.rows;
+        let minX = Math.floor(Math.min(x0, x1, x2));
+        let maxX = Math.floor(Math.max(x0, x1, x2));
+        let minY = Math.floor(Math.min(y0, y1, y2));
+        let maxY = Math.floor(Math.max(y0, y1, y2));
+        if (maxX < 0 || minX >= cols || maxY < 0 || minY >= rows) return;
+        if (minX < 0) minX = 0;
+        if (maxX >= cols) maxX = cols - 1;
+        if (minY < 0) minY = 0;
+        if (maxY >= rows) maxY = rows - 1;
+
+        const denom = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
+        if (Math.abs(denom) < 1e-5) return;
+        const invDenom = 1.0 / denom;
+        const dw0dx = (y1 - y2) * invDenom;
+        const dw0dy = (x2 - x1) * invDenom;
+        const dw1dx = (y2 - y0) * invDenom;
+        const dw1dy = (x0 - x2) * invDenom;
+
+        const pxS = minX + 0.5, pyS = minY + 0.5;
+        let w0Row = ((y1 - y2) * (pxS - x2) + (x2 - x1) * (pyS - y2)) * invDenom;
+        let w1Row = ((y2 - y0) * (pxS - x2) + (x0 - x2) * (pyS - y2)) * invDenom;
+        this._expandBounds(minX, maxX, minY, maxY);
+
+        const { density, zbuf, cr, cg, cb, dirX, dirY, light, kind, finTag, chCode } = this;
+        const colors = sim.colors;
+        const tPhase = sim.simTime * 3.1 + (wingTag & 1) * 1.4;
+        const reforming = sim.loopPhase === "REFORM";
+        const reformRad = sim.reformRadius;
+
+        for (let y = minY; y <= maxY; y++) {
+          let w0 = w0Row, w1 = w1Row;
+          const rowOff = y * cols;
+          for (let x = minX; x <= maxX; x++) {
+            const w2 = 1.0 - w0 - w1;
+            if (w0 >= -0.003 && w1 >= -0.003 && w2 >= -0.003) {
+              const dCore = w0 * d0 + w1 * d1 + w2 * d2;
+              if (reforming && dCore > reformRad) {
+                w0 += dw0dx; w1 += dw1dx; continue;
+              }
+              const u = clamp(w0 * u0 + w1 * u1 + w2 * u2, 0.0, 1.0);
+              const v = Math.max(0.0, w0 * v0 + w1 * v1 + w2 * v2);
+              const edgeLim = 0.955 + 0.022 * Math.sin(u * 14.0 + tPhase * 0.5);
+              if (v < edgeLim) {
+                let edgeFade = 1.0;
+                if (v > edgeLim - 0.18) {
+                  edgeFade = (edgeLim - v) / 0.18;
+                  edgeFade = edgeFade * edgeFade * (3.0 - 2.0 * edgeFade);
+                }
+                const borderU = Math.min(u, 1.0 - u);
+                const leadTrailRim = smoothstep(0.18, 0.0, borderU) * 0.55;
+                const rayC = 0.5 + 0.5 * Math.cos(u * 9.5 * TAU);
+                const rayRib = (rayC * rayC) * (0.35 + 0.65 * rayC);
+                const pleat = 0.5 + 0.5 * Math.sin(u * 11.0 + v * 6.0 - tPhase);
+                const radialBody = 1.0 - 0.34 * Math.pow(v, 0.85);
+                let rimBand = leadTrailRim * (0.4 + 0.6 * v);
+                if (v > 0.62) {
+                  const rimU = (v - 0.62) / Math.max(0.05, edgeLim - 0.62);
+                  rimBand = Math.max(rimBand, Math.sin(rimU * Math.PI) * 0.78);
+                }
+                const alpha = clamp(
+                  0.80 * edgeFade * (0.26 * radialBody + 0.48 * rayRib + 0.22 * pleat * radialBody) + rimBand * 0.34 * edgeFade,
+                  0.0,
+                  1.0
+                );
+
+                if (alpha > 0.055) {
+                  const idx = rowOff + x;
+                  const z = w0 * z0 + w1 * z1 + w2 * z2;
+                  const prevTag = finTag[idx];
+                  if (prevTag === -2 && z < zbuf[idx] - 0.12) {
+                    w0 += dw0dx; w1 += dw1dx; continue;
+                  }
+
+                  let hot = colors.sampleFin(dCore, v, rayRib, pleat, rimBand, 0.30, rgbTmp);
+                  if (reforming) {
+                    const rf = clamp(1.0 - (reformRad - dCore) / 0.18, 0.0, 1.0);
+                    if (rf > 0.01) {
+                      mixRgb(rgbTmp, WHITE_HOT, rf * 0.88, rgbTmp);
+                      hot = Math.max(hot, rf);
+                    }
+                  }
+                  const r = rgbTmp[0], g = rgbTmp[1], b = rgbTmp[2];
+                  const alphaEff = Math.min(1.0, alpha + hot * 0.28);
+                  const cellKind = (rimBand > 0.26 || hot > 0.42) ? 3 : (rayRib > 0.45 ? 2 : 1);
+
+                  if (prevTag === -2) {
+                    // Wing sweeps in front of viscera: translucent gossamer veil
+                    const vm = clamp(alphaEff * 0.52, 0.0, 0.60);
+                    cr[idx] = Math.min(255.0, cr[idx] * (1.0 - vm * 0.42) + r * vm);
+                    cg[idx] = Math.min(255.0, cg[idx] * (1.0 - vm * 0.42) + g * vm);
+                    cb[idx] = Math.min(255.0, cb[idx] * (1.0 - vm * 0.42) + b * vm);
+                    density[idx] = Math.min(1.0, density[idx] + alphaEff * 0.12);
+                  } else if (prevTag === -1 || prevTag === 50000 || (prevTag === wingTag && alphaEff > density[idx])) {
+                    density[idx] = alphaEff;
+                    zbuf[idx] = z;
+                    cr[idx] = r; cg[idx] = g; cb[idx] = b;
+                    dirX[idx] = flowDx; dirY[idx] = flowDy;
+                    light[idx] = clamp(0.34 + 0.42 * rayRib + 0.24 * pleat + 0.34 * rimBand + 0.36 * hot, 0.0, 1.0);
+                    kind[idx] = cellKind;
+                    finTag[idx] = wingTag;
+                    chCode[idx] = 0;
+                  } else if (prevTag !== wingTag) {
+                    // Wing overlapping opposite wing in 3D rotation
+                    const oldD = density[idx];
+                    const added = alphaEff * 0.82;
+                    const fb = z > zbuf[idx] ? 1.24 : 0.80;
+                    const wNew = (added * fb) / Math.max(1e-4, oldD + added * fb);
+                    const wOld = 1.0 - wNew;
+                    density[idx] = Math.min(0.98, oldD + added * (1.0 - oldD * 0.38));
+                    if (z > zbuf[idx]) {
+                      zbuf[idx] = z;
+                      dirX[idx] = flowDx; dirY[idx] = flowDy;
+                      kind[idx] = cellKind;
+                      finTag[idx] = wingTag;
+                    }
+                    cr[idx] = Math.min(255.0, cr[idx] * wOld + r * wNew + r * 0.18 * added);
+                    cg[idx] = Math.min(255.0, cg[idx] * wOld + g * wNew + g * 0.18 * added);
+                    cb[idx] = Math.min(255.0, cb[idx] * wOld + b * wNew + b * 0.18 * added);
+                  }
+                }
+              }
+            }
+            w0 += dw0dx;
+            w1 += dw1dx;
+          }
+          w0Row += dw0dy;
+          w1Row += dw1dy;
+        }
+      }
+
+      _drawClione(sim, cellAspect, rgbTmp) {
+        const H = sim.bodyLen;
+        const axes = sim.basis();
+        const rAx = axes.r, dAx = axes.d, fAx = axes.f;
+        const cx0 = sim.coreX, cy0 = sim.coreY, cz0 = sim.coreZ;
+        const invReach = 1.0 / Math.max(1.0, H * 0.74);
+        const pulse = 0.88 + 0.12 * Math.sin(sim.simTime * 3.4);
+
+        // Build smooth 3D translucent outer mantle mesh (NS rings x NP slices)
+        const NS = 34, NP = 24;
+        const mCnt = NS * NP;
+        const mWX = new Float64Array(mCnt), mWY = new Float64Array(mCnt), mWZ = new Float64Array(mCnt);
+        const mSX = new Float64Array(mCnt), mSY = new Float64Array(mCnt);
+        const mNX = new Float64Array(mCnt), mNY = new Float64Array(mCnt), mNZ = new Float64Array(mCnt);
+        const mD  = new Float64Array(mCnt), mS  = new Float64Array(mCnt), mP  = new Float64Array(mCnt);
+        const spWX = new Float64Array(NS),  spWY = new Float64Array(NS),  spWZ = new Float64Array(NS);
+
+        for (let is = 0; is < NS; is++) {
+          const s = is / (NS - 1);
+          const [rx, rz] = clioneMantleProfile(s, H);
+          const ly = lerp(-H * 0.48, H * 0.56, s);
+          const [swayX, swayZ] = sim.tailSwayLocal(s);
+          const [scx, scy, scz] = sim.localToWorld(swayX, ly, swayZ, axes);
+          spWX[is] = scx; spWY[is] = scy; spWZ[is] = scz;
+
+          for (let ip = 0; ip < NP; ip++) {
+            const phi = (ip / NP) * TAU;
+            const cp = Math.cos(phi), sp = Math.sin(phi);
+            const [wx, wy, wz] = sim.localToWorld(swayX + cp * rx, ly, swayZ + sp * rz, axes);
+            const [psx, psy] = sim.projectPoint(wx, wy, wz, cellAspect);
+            const k = is * NP + ip;
+            mWX[k] = wx; mWY[k] = wy; mWZ[k] = wz;
+            mSX[k] = psx; mSY[k] = psy;
+            mD[k] = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach;
+            mS[k] = s; mP[k] = phi;
+          }
+        }
+
+        // Smooth outward vertex normals from finite-difference surface tangents
+        for (let is = 0; is < NS; is++) {
+          const iPrev = Math.max(0, is - 1);
+          const iNext = Math.min(NS - 1, is + 1);
+          const scx = spWX[is], scy = spWY[is], scz = spWZ[is];
+          for (let ip = 0; ip < NP; ip++) {
+            const pPrev = (ip + NP - 1) % NP;
+            const pNext = (ip + 1) % NP;
+            const k = is * NP + ip;
+            const kS0 = iPrev * NP + ip, kS1 = iNext * NP + ip;
+            const kP0 = is * NP + pPrev, kP1 = is * NP + pNext;
+
+            const tsx = mWX[kS1] - mWX[kS0], tsy = mWY[kS1] - mWY[kS0], tsz = mWZ[kS1] - mWZ[kS0];
+            const tpx = mWX[kP1] - mWX[kP0], tpy = mWY[kP1] - mWY[kP0], tpz = mWZ[kP1] - mWZ[kP0];
+            let nx = tpy * tsz - tpz * tsy;
+            let ny = tpz * tsx - tpx * tsz;
+            let nz = tpx * tsy - tpy * tsx;
+            const nLen = Math.hypot(nx, ny, nz);
+            if (nLen > 1e-6) {
+              nx /= nLen; ny /= nLen; nz /= nLen;
+              const ox = mWX[k] - scx, oy = mWY[k] - scy, oz = mWZ[k] - scz;
+              if (nx * ox + ny * oy + nz * oz < 0.0) {
+                nx = -nx; ny = -ny; nz = -nz;
+              }
+            } else {
+              // Crown / tail pole fallback
+              const sign = is === 0 ? -1.0 : 1.0;
+              nx = dAx[0] * sign; ny = dAx[1] * sign; nz = dAx[2] * sign;
+            }
+            mNX[k] = nx; mNY[k] = ny; mNZ[k] = nz;
+          }
+        }
+
+        // Pass 1: Back wall of translucent glass mantle
+        for (let is = 0; is < NS - 1; is++) {
+          for (let ip = 0; ip < NP; ip++) {
+            const ip1 = (ip + 1) % NP;
+            const a = is * NP + ip, b = is * NP + ip1;
+            const c = (is + 1) * NP + ip1, d = (is + 1) * NP + ip;
+            const nz1 = (mNZ[a] + mNZ[b] + mNZ[c]) * 0.3333;
+            if (nz1 < 0.08) {
+              this._rasterizeClioneMantleTriangle(
+                mSX[a], mSY[a], mWZ[a], mNX[a], mNY[a], mNZ[a], mS[a], mP[a], mD[a],
+                mSX[b], mSY[b], mWZ[b], mNX[b], mNY[b], mNZ[b], mS[b], mP[b], mD[b],
+                mSX[c], mSY[c], mWZ[c], mNX[c], mNY[c], mNZ[c], mS[c], mP[c], mD[c],
+                false, false, sim, rgbTmp
+              );
+            }
+            const nz2 = (mNZ[a] + mNZ[c] + mNZ[d]) * 0.3333;
+            if (nz2 < 0.08) {
+              this._rasterizeClioneMantleTriangle(
+                mSX[a], mSY[a], mWZ[a], mNX[a], mNY[a], mNZ[a], mS[a], mP[a], mD[a],
+                mSX[c], mSY[c], mWZ[c], mNX[c], mNY[c], mNZ[c], mS[c], mP[c], mD[c],
+                mSX[d], mSY[d], mWZ[d], mNX[d], mNY[d], mNZ[d], mS[d], mP[d], mD[d],
+                false, false, sim, rgbTmp
+              );
+            }
+          }
+        }
+
+        // Pass 2A: Distinct Glowing Inner Core (Viscera) suspended inside torso
+        const drawOrganMesh = (nu, np, sStart, sEnd, radiusFn, intensityScale, organicLobed) => {
+          const cnt = nu * np;
+          const vSX = new Float64Array(cnt), vSY = new Float64Array(cnt), vWZ = new Float64Array(cnt);
+          const vNX = new Float64Array(cnt), vNY = new Float64Array(cnt), vNZ = new Float64Array(cnt);
+          const vD  = new Float64Array(cnt);
+
+          for (let iu = 0; iu < nu; iu++) {
+            const u = iu / (nu - 1);
+            const s = lerp(sStart, sEnd, u);
+            const ly = lerp(-H * 0.48, H * 0.56, s);
+            const [swayX, swayZ] = sim.tailSwayLocal(s);
+            const baseR = radiusFn(u, H);
+            for (let ip = 0; ip < np; ip++) {
+              const phi = (ip / np) * TAU;
+              const cp = Math.cos(phi), sp = Math.sin(phi);
+              const lob = organicLobed ? (1.0 + 0.075 * Math.cos(2.0 * phi) + 0.045 * Math.sin(3.0 * phi + u * 5.0)) : 1.0;
+              const rad = baseR * lob;
+              const [wx, wy, wz] = sim.localToWorld(swayX + cp * rad, ly, swayZ + sp * rad, axes);
+              const [psx, psy] = sim.projectPoint(wx, wy, wz, cellAspect);
+              const nSignY = (u - 0.5) * 0.55;
+              let nx = cp * rAx[0] + nSignY * dAx[0] + sp * fAx[0];
+              let ny = cp * rAx[1] + nSignY * dAx[1] + sp * fAx[1];
+              let nz = cp * rAx[2] + nSignY * dAx[2] + sp * fAx[2];
+              const nl = Math.max(1e-5, Math.hypot(nx, ny, nz));
+              const k = iu * np + ip;
+              vSX[k] = psx; vSY[k] = psy; vWZ[k] = wz;
+              vNX[k] = nx / nl; vNY[k] = ny / nl; vNZ[k] = nz / nl;
+              vD[k] = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach;
+            }
+          }
+
+          for (let iu = 0; iu < nu - 1; iu++) {
+            for (let ip = 0; ip < np; ip++) {
+              const ip1 = (ip + 1) % np;
+              const a = iu * np + ip, b = iu * np + ip1;
+              const c = (iu + 1) * np + ip1, d = (iu + 1) * np + ip;
+              if ((vNZ[a] + vNZ[b] + vNZ[c]) > -0.18) {
+                this._rasterizeClioneVisceraTriangle(
+                  vSX[a], vSY[a], vWZ[a], vNX[a], vNY[a], vNZ[a], vD[a],
+                  vSX[b], vSY[b], vWZ[b], vNX[b], vNY[b], vNZ[b], vD[b],
+                  vSX[c], vSY[c], vWZ[c], vNX[c], vNY[c], vNZ[c], vD[c],
+                  sim, pulse, intensityScale, rgbTmp
+                );
+              }
+              if ((vNZ[a] + vNZ[c] + vNZ[d]) > -0.18) {
+                this._rasterizeClioneVisceraTriangle(
+                  vSX[a], vSY[a], vWZ[a], vNX[a], vNY[a], vNZ[a], vD[a],
+                  vSX[c], vSY[c], vWZ[c], vNX[c], vNY[c], vNZ[c], vD[c],
+                  vSX[d], vSY[d], vWZ[d], vNX[d], vNY[d], vNZ[d], vD[d],
+                  sim, pulse, intensityScale, rgbTmp
+                );
+              }
+            }
+          }
+        };
+
+        // Main bioluminescent visceral core inside torso
+        drawOrganMesh(18, 20, 0.22, 0.56, clioneVisceraProfile, 1.05, true);
+        // Delicate luminous buccal organ inside translucent head dome
+        drawOrganMesh(10, 14, 0.075, 0.165, (u, h) => h * 0.038 * Math.pow(Math.sin(u * Math.PI), 0.72), 0.82, false);
+
+        // Pass 2B: Subtle glowing internal filament connecting head -> core -> mid-tail
+        {
+          const cols = this.cols, rows = this.rows;
+          const reforming = sim.loopPhase === "REFORM";
+          const reformRad = sim.reformRadius;
+          for (let it = 0; it < 26; it++) {
+            const s = lerp(0.15, 0.76, it / 25.0);
+            const ly = lerp(-H * 0.48, H * 0.56, s);
+            const [swayX, swayZ] = sim.tailSwayLocal(s);
+            const [wx, wy, wz] = sim.localToWorld(swayX, ly, swayZ, axes);
+            const dCore = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach;
+            if (reforming && dCore > reformRad) continue;
+            const [psx, psy] = sim.projectPoint(wx, wy, wz, cellAspect);
+            const gx = Math.round(psx), gy = Math.round(psy);
+            if (gx < 0 || gx >= cols || gy < 0 || gy >= rows) continue;
+            const idx = gy * cols + gx;
+            if (this.finTag[idx] === -2) continue;
+            const fade = s < 0.22 ? 0.72 : clamp(1.0 - (s - 0.54) / 0.24, 0.25, 0.82);
+            sim.colors.sampleClioneViscera(dCore, 0.76 * fade, pulse, rgbTmp);
+            this.density[idx] = Math.max(this.density[idx], 0.55 * fade);
+            this.zbuf[idx] = wz;
+            this.cr[idx] = rgbTmp[0]; this.cg[idx] = rgbTmp[1]; this.cb[idx] = rgbTmp[2];
+            this.dirX[idx] = dAx[0]; this.dirY[idx] = dAx[1];
+            this.light[idx] = 0.72 * fade;
+            this.kind[idx] = 7;
+            this.finTag[idx] = -2;
+            this.chCode[idx] = 0;
+            this._expandBounds(gx, gx, gy, gy);
+          }
+        }
+
+        // Pass 3: Twin Wing-Like Parapodia (Rhythmic 3D Figure-8 Flapping)
+        const WU = 16, WV = 10;
+        const wCnt = WU * WV;
+        const wSX = new Float64Array(wCnt), wSY = new Float64Array(wCnt), wWZ = new Float64Array(wCnt), wD = new Float64Array(wCnt);
+        const wingSides = [-1.0, 1.0];
+        for (let wi = 0; wi < 2; wi++) {
+          const side = wingSides[wi];
+          const wingTag = 30000 + wi;
+          for (let iu = 0; iu < WU; iu++) {
+            const u = iu / (WU - 1);
+            for (let iv = 0; iv < WV; iv++) {
+              const v = iv / (WV - 1);
+              const [lx, ly, lz] = sim.wingLocalPoint(side, u, v);
+              const [wx, wy, wz] = sim.localToWorld(lx, ly, lz, axes);
+              const [psx, psy] = sim.projectPoint(wx, wy, wz, cellAspect);
+              const k = iu * WV + iv;
+              wSX[k] = psx; wSY[k] = psy; wWZ[k] = wz;
+              wD[k] = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach;
+            }
+          }
+          for (let iu = 0; iu < WU - 1; iu++) {
+            const u0 = iu / (WU - 1), u1 = (iu + 1) / (WU - 1);
+            for (let iv = 0; iv < WV - 1; iv++) {
+              const v0 = iv / (WV - 1), v1 = (iv + 1) / (WV - 1);
+              const a = iu * WV + iv, b = (iu + 1) * WV + iv;
+              const c = (iu + 1) * WV + (iv + 1), d = iu * WV + (iv + 1);
+              const flowDx = ((wSX[d] - wSX[a]) + (wSX[c] - wSX[b])) * 0.5 / cellAspect;
+              const flowDy = ((wSY[d] - wSY[a]) + (wSY[c] - wSY[b])) * 0.5;
+              this._rasterizeClioneWingTriangle(
+                wSX[a], wSY[a], wWZ[a], u0, v0, wD[a],
+                wSX[b], wSY[b], wWZ[b], u1, v0, wD[b],
+                wSX[c], wSY[c], wWZ[c], u1, v1, wD[c],
+                flowDx, flowDy, wingTag, sim, rgbTmp
+              );
+              this._rasterizeClioneWingTriangle(
+                wSX[a], wSY[a], wWZ[a], u0, v0, wD[a],
+                wSX[c], wSY[c], wWZ[c], u1, v1, wD[c],
+                wSX[d], wSY[d], wWZ[d], u0, v1, wD[d],
+                flowDx, flowDy, wingTag, sim, rgbTmp
+              );
+            }
+          }
+        }
+
+        // Pass 4: Front wall of translucent outer mantle (Fresnel glass highlight + contour)
+        for (let is = 0; is < NS - 1; is++) {
+          for (let ip = 0; ip < NP; ip++) {
+            const ip1 = (ip + 1) % NP;
+            const a = is * NP + ip, b = is * NP + ip1;
+            const c = (is + 1) * NP + ip1, d = (is + 1) * NP + ip;
+            const nz1 = (mNZ[a] + mNZ[b] + mNZ[c]) * 0.3333;
+            if (nz1 >= -0.05) {
+              this._rasterizeClioneMantleTriangle(
+                mSX[a], mSY[a], mWZ[a], mNX[a], mNY[a], mNZ[a], mS[a], mP[a], mD[a],
+                mSX[b], mSY[b], mWZ[b], mNX[b], mNY[b], mNZ[b], mS[b], mP[b], mD[b],
+                mSX[c], mSY[c], mWZ[c], mNX[c], mNY[c], mNZ[c], mS[c], mP[c], mD[c],
+                true, false, sim, rgbTmp
+              );
+            }
+            const nz2 = (mNZ[a] + mNZ[c] + mNZ[d]) * 0.3333;
+            if (nz2 >= -0.05) {
+              this._rasterizeClioneMantleTriangle(
+                mSX[a], mSY[a], mWZ[a], mNX[a], mNY[a], mNZ[a], mS[a], mP[a], mD[a],
+                mSX[c], mSY[c], mWZ[c], mNX[c], mNY[c], mNZ[c], mS[c], mP[c], mD[c],
+                mSX[d], mSY[d], mWZ[d], mNX[d], mNY[d], mNZ[d], mS[d], mP[d], mD[d],
+                true, false, sim, rgbTmp
+              );
+            }
+          }
+        }
+
+        // Pass 4B: Continuous luminous needle spire for the slender pointed tail (s = 0.72..1.00)
+        {
+          const cols = this.cols, rows = this.rows;
+          const reforming = sim.loopPhase === "REFORM";
+          const reformRad = sim.reformRadius;
+          let prevGx = -1, prevGy = -1;
+          for (let it = 0; it < 34; it++) {
+            const u = it / 33.0;
+            const s = lerp(0.72, 1.0, u);
+            const ly = lerp(-H * 0.48, H * 0.56, s);
+            const [swayX, swayZ] = sim.tailSwayLocal(s);
+            const [wx, wy, wz] = sim.localToWorld(swayX, ly, swayZ, axes);
+            const dCore = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach;
+            if (reforming && dCore > reformRad) continue;
+            const [psx, psy] = sim.projectPoint(wx, wy, wz, cellAspect);
+            const gx = Math.round(psx), gy = Math.round(psy);
+            if (gx < 0 || gx >= cols || gy < 0 || gy >= rows) continue;
+            const idx = gy * cols + gx;
+            const tdx = prevGx >= 0 ? (gx - prevGx) / cellAspect : dAx[0];
+            const tdy = prevGy >= 0 ? (gy - prevGy) : dAx[1];
+            prevGx = gx; prevGy = gy;
+            let hot = sim.colors.sampleClioneMantle(dCore, s, 0.85, 0.35 * (1.0 - u), 0.5, rgbTmp);
+            if (reforming) {
+              const rf = clamp(1.0 - (reformRad - dCore) / 0.18, 0.0, 1.0);
+              if (rf > 0.01) { mixRgb(rgbTmp, WHITE_HOT, rf * 0.88, rgbTmp); hot = Math.max(hot, rf); }
+            }
+            const alpha = clamp(0.84 - 0.32 * u + 0.28 * hot, 0.35, 1.0);
+            if (alpha > this.density[idx] * 0.85 || this.finTag[idx] === -1) {
+              this.density[idx] = Math.max(this.density[idx], alpha);
+              this.zbuf[idx] = Math.max(this.zbuf[idx], wz);
+              this.cr[idx] = rgbTmp[0]; this.cg[idx] = rgbTmp[1]; this.cb[idx] = rgbTmp[2];
+              this.dirX[idx] = tdx; this.dirY[idx] = tdy;
+              this.light[idx] = clamp(0.82 - 0.25 * u + 0.3 * hot, 0.35, 1.0);
+              this.kind[idx] = 3;
+              this.finTag[idx] = 60500;
+              this.chCode[idx] = u > 0.94 ? 46 : (u > 0.84 ? 58 : 0); // graceful . : spire tip
+              this._expandBounds(gx, gx, gy, gy);
+            }
+          }
+        }
+
+        // Pass 5: Twin Delicate Translucent Cephalic Angel Horns crowning the head dome
+        const HN = 8, HP = 10;
+        const hSX = new Float64Array(HN * HP), hSY = new Float64Array(HN * HP), hWZ = new Float64Array(HN * HP);
+        const hNX = new Float64Array(HN * HP), hNY = new Float64Array(HN * HP), hNZ = new Float64Array(HN * HP);
+        const hD  = new Float64Array(HN * HP);
+        for (const side of [-1.0, 1.0]) {
+          for (let ih = 0; ih < HN; ih++) {
+            const u = ih / (HN - 1);
+            const cxL = side * (H * 0.052 + H * 0.028 * u + H * 0.010 * u * u);
+            const cyL = -H * 0.442 - H * 0.086 * u;
+            const czL = H * 0.010 + H * 0.016 * u;
+            const hr = H * 0.021 * Math.pow(1.0 - u, 0.85) + H * 0.003;
+            for (let ip = 0; ip < HP; ip++) {
+              const phi = (ip / HP) * TAU;
+              const cp = Math.cos(phi), sp = Math.sin(phi);
+              const [wx, wy, wz] = sim.localToWorld(cxL + cp * hr, cyL, czL + sp * hr, axes);
+              const [psx, psy] = sim.projectPoint(wx, wy, wz, cellAspect);
+              const nx = cp * rAx[0] + sp * fAx[0] - 0.25 * dAx[0];
+              const ny = cp * rAx[1] + sp * fAx[1] - 0.25 * dAx[1];
+              const nz = cp * rAx[2] + sp * fAx[2] - 0.25 * dAx[2];
+              const nl = Math.max(1e-5, Math.hypot(nx, ny, nz));
+              const k = ih * HP + ip;
+              hSX[k] = psx; hSY[k] = psy; hWZ[k] = wz;
+              hNX[k] = nx / nl; hNY[k] = ny / nl; hNZ[k] = nz / nl;
+              hD[k] = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach;
+            }
+          }
+          for (let ih = 0; ih < HN - 1; ih++) {
+            for (let ip = 0; ip < HP; ip++) {
+              const ip1 = (ip + 1) % HP;
+              const a = ih * HP + ip, b = ih * HP + ip1;
+              const c = (ih + 1) * HP + ip1, d = (ih + 1) * HP + ip;
+              this._rasterizeClioneMantleTriangle(
+                hSX[a], hSY[a], hWZ[a], hNX[a], hNY[a], hNZ[a], 0.03, 0.0, hD[a],
+                hSX[b], hSY[b], hWZ[b], hNX[b], hNY[b], hNZ[b], 0.03, 0.0, hD[b],
+                hSX[c], hSY[c], hWZ[c], hNX[c], hNY[c], hNZ[c], 0.02, 0.0, hD[c],
+                true, true, sim, rgbTmp
+              );
+              this._rasterizeClioneMantleTriangle(
+                hSX[a], hSY[a], hWZ[a], hNX[a], hNY[a], hNZ[a], 0.03, 0.0, hD[a],
+                hSX[c], hSY[c], hWZ[c], hNX[c], hNY[c], hNZ[c], 0.02, 0.0, hD[c],
+                hSX[d], hSY[d], hWZ[d], hNX[d], hNY[d], hNZ[d], 0.02, 0.0, hD[d],
+                true, true, sim, rgbTmp
+              );
+            }
+          }
+        }
+      }
+
       _chooseGlyphCode(idx, x, y) {
         const ov = this.chCode[idx];
         if (ov !== 0) return ov;
@@ -4085,6 +5779,23 @@ if __name__ == "__main__":
         const d = this.density[idx];
         const L = this.light[idx];
         const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
+
+        // Glowing Clione inner viscera core (incandescent dense bioluminescent glyphs)
+        if (k === 7) {
+          if (L > 0.78) return BODY_PEAK_CODES[h % BODY_PEAK_CODES.length];      // @ 8 $ #
+          if (L > 0.56) return BODY_LIT_CODES[h % BODY_LIT_CODES.length];        // 8 $ # @
+          if (L > 0.38) return (h % 3 === 0) ? 42 : (h % 3 === 1 ? 35 : 43);     // * # +
+          return (h & 1) ? 43 : 59;                                              // + ;
+        }
+
+        // Translucent Clione glass interior (ethereal delicate gossamer glyphs)
+        if (k === 6) {
+          const slashG = pickDirectionalCode(this.dirX[idx], this.dirY[idx], d > 0.68);
+          if (d > 0.74) return (h % 3 === 0) ? 42 : (h % 3 === 1 ? 43 : slashG); // * + slash
+          if (d > 0.44) return (h % 3 === 0) ? slashG : (h % 3 === 1 ? 59 : 58); // slash ; :
+          if (d > 0.22) return (h % 3 === 0) ? 58 : (h % 3 === 1 ? 59 : 46);     // : ; .
+          return 46;                                                             // .
+        }
 
         if (k === 4) {
           if (d < 0.34) return pickDirectionalCode(this.dirX[idx], this.dirY[idx], false);
@@ -4134,9 +5845,13 @@ if __name__ == "__main__":
         const rgbTmp = [0, 0, 0];
 
         if (sim.loopPhase === "SWIM" || sim.loopPhase === "REFORM" || sim.needDissolveCapture) {
-          this._drawBody(sim, cellAspect, rgbTmp);
-          for (let i = 0; i < sim.allFins.length; i++) {
-            this._drawFin(sim.allFins[i], sim, cellAspect, rgbTmp);
+          if (sim.creatureKind === "clione") {
+            this._drawClione(sim, cellAspect, rgbTmp);
+          } else {
+            this._drawBody(sim, cellAspect, rgbTmp);
+            for (let i = 0; i < sim.allFins.length; i++) {
+              this._drawFin(sim.allFins[i], sim, cellAspect, rgbTmp);
+            }
           }
           if (sim.needDissolveCapture) {
             this._captureDissolveParticles(sim, cellAspect);
@@ -4485,12 +6200,21 @@ if __name__ == "__main__":
           applyScrollTransform();
         },
         refresh: () => { refreshMetrics(); applyScrollTransform(); },
+        jumpToSymbol(prefix) {
+          const found = lines.findIndex((l) => l.startsWith(prefix));
+          if (found >= 0) {
+            scrollY = Math.max(0, found - 2) * lineH;
+            touchVelocity = 0;
+            lastStartLine = -1;
+            applyScrollTransform();
+          }
+        },
         toggleAutoScroll,
       };
     }
 
     // =========================================================================
-    // Studio Viewport, High-Resolution Grid, Terminal Status & Controls
+    // Studio Viewport, High-Resolution Grid, Mode Switcher & Terminal Telemetry
     // =========================================================================
     const studio = document.getElementById("studio");
     const stagePane = document.getElementById("stagePane");
@@ -4500,12 +6224,17 @@ if __name__ == "__main__":
 
     const liveDot = document.getElementById("liveDot");
     const glowTimerEl = document.getElementById("glowTimer");
+    const timerSubEl = document.getElementById("timerSub");
+    const tabBetta = document.getElementById("tabBetta");
+    const tabClione = document.getElementById("tabClione");
     const phaseBadgeEl = document.getElementById("phaseBadge");
     const colorSwatch = document.getElementById("colorSwatch");
     const paletteNameTop = document.getElementById("paletteNameTop");
     const gridPill = document.getElementById("gridPill");
+    const editorModeBadge = document.getElementById("editorModeBadge");
 
     const statBeats = document.getElementById("statBeats");
+    const statAppendageLabel = document.getElementById("statAppendageLabel");
     const statFins = document.getElementById("statFins");
     const statColours = document.getElementById("statColours");
     const statSparks = document.getElementById("statSparks");
@@ -4539,9 +6268,58 @@ if __name__ == "__main__":
     let fpsSmooth = 60.0;
     let lastUiMs = 0;
 
-    const sim = new BettaSimulation3D(cols / (cellH / cellW), rows);
+    const sharedColors = new BeatColorWaveEngine();
+    const initWorldW = cols / (cellH / cellW);
+    const bettaSim = new BettaSimulation3D(initWorldW, rows, sharedColors);
+    const clioneSim = new ClioneSimulation3D(initWorldW, rows, sharedColors);
+    let activeMode = "betta";
+    let sim = bettaSim;
+
     const renderer = new GlowingAsciiRenderer(cols, rows);
     const codeEditor = initCodeEditor();
+
+    function setCreatureMode(mode) {
+      if (mode !== "betta" && mode !== "clione") return;
+      const changed = mode !== activeMode;
+      activeMode = mode;
+      sim = mode === "clione" ? clioneSim : bettaSim;
+
+      // Ensure the newly selected creature is active and immediately visible
+      if (sim.loopPhase !== "SWIM") {
+        sim.loopPhase = "SWIM";
+        sim.loopTimer = 0.0;
+        sim.dissolveParticles = [];
+        sim.needDissolveCapture = false;
+        sim.reformRadius = 2.0;
+      }
+
+      const isClione = mode === "clione";
+      tabBetta.classList.toggle("active", !isClione);
+      tabBetta.setAttribute("aria-selected", String(!isClione));
+      tabClione.classList.toggle("active", isClione);
+      tabClione.setAttribute("aria-selected", String(isClione));
+
+      timerSubEl.textContent = isClione
+        ? "CLIONE.ASCII // 3D SEA ANGEL SHADER · 2 WINGS"
+        : "BETTA.ASCII // 3D TERMINAL SHADER · 7 FINS";
+      statAppendageLabel.textContent = sim.appendageLabel;
+      statFins.textContent = String(sim.appendageCount);
+      btnTurn.textContent = isClione ? "SPIN" : "TURN";
+      btnTurn.title = isClione
+        ? "3D pirouette spin & wingbeat burst (Space / Double-tap)"
+        : "Wide 3D turn & reversal (Space / Double-tap)";
+      if (editorModeBadge) {
+        editorModeBadge.textContent = isClione ? "CLIONE" : "BETTA";
+      }
+
+      if (changed) {
+        sim.colors.waveRadius = 0.0;
+        sim._burstWaveSparks(16);
+        codeEditor.jumpToSymbol(isClione ? "class ClioneSimulation3D" : "def betta_body_profile");
+        lastUiMs = 0;
+        drawCurrentFrame(performance.now(), 0.016);
+      }
+    }
 
     function syncViewport() {
       const rect = stagePane.getBoundingClientRect();
@@ -4580,7 +6358,9 @@ if __name__ == "__main__":
       if (newCols !== cols || newRows !== rows) {
         cols = newCols;
         rows = newRows;
-        sim.resize(cols / cellAspect, rows);
+        const wWorld = cols / cellAspect;
+        bettaSim.resize(wWorld, rows);
+        clioneSim.resize(wWorld, rows);
         renderer.resize(cols, rows);
       }
       gridPill.textContent = `${cols}×${rows}`;
@@ -4603,7 +6383,8 @@ if __name__ == "__main__":
       if (nowMs - lastUiMs > 85) {
         lastUiMs = nowMs;
         statBeats.textContent = String(sim.colors.beats).padStart(2, "0");
-        statFins.textContent = String(sim.allFins.length);
+        statAppendageLabel.textContent = sim.appendageLabel;
+        statFins.textContent = String(sim.appendageCount);
         statColours.textContent = `${sim.colors.curIdx + 1}/${PALETTES.length}`;
         statSparks.textContent = String(sim.sparks.length + sim.dissolveParticles.length);
         statLetters.textContent = renderer.activeLetters.toLocaleString("en-US");
@@ -4622,6 +6403,8 @@ if __name__ == "__main__":
         colorSwatch.style.boxShadow = `0 0 9px ${sCss}`;
         liveDot.style.background = pCss;
         liveDot.style.boxShadow = `0 0 8px ${pCss}, 0 0 16px ${sCss}`;
+        document.documentElement.style.setProperty("--accent-primary", pCss);
+        document.documentElement.style.setProperty("--accent-secondary", sCss);
         lastPaletteIdx = pIdx;
       }
     }
@@ -4639,6 +6422,15 @@ if __name__ == "__main__":
       tapRipple.classList.remove("active");
       void tapRipple.offsetWidth;
       tapRipple.classList.add("active");
+    }
+
+    // Mode switcher tab listeners (stop pointerdown propagation so canvas lure does not fire)
+    for (const [btn, mode] of [[tabBetta, "betta"], [tabClione, "clione"]]) {
+      btn.addEventListener("pointerdown", (e) => { e.stopPropagation(); });
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setCreatureMode(mode);
+      });
     }
 
     // Draggable vertical split divider (mouse & touch; double-tap resets 2:1)
@@ -4718,8 +6510,8 @@ if __name__ == "__main__":
       drawCurrentFrame(performance.now(), 0.016);
     });
 
-    // Touch & pointer interaction: tap/drag to guide, double-tap to turn & fire color wave
-    let guidingFish = false;
+    // Touch & pointer interaction: tap/drag to guide, double-tap to turn/spin & fire color wave
+    let guidingCreature = false;
     let lastStageTapMs = 0;
     let lastStageTapX = 0;
     let lastStageTapY = 0;
@@ -4741,29 +6533,33 @@ if __name__ == "__main__":
       if (now - lastStageTapMs < 310 && tapDist < 42) {
         sim.triggerManualTurn();
         lastStageTapMs = 0;
-        guidingFish = false;
+        guidingCreature = false;
       } else {
         lastStageTapMs = now;
         lastStageTapX = e.clientX;
         lastStageTapY = e.clientY;
-        guidingFish = true;
+        guidingCreature = true;
         guideToClientPoint(e.clientX, e.clientY);
       }
       if (paused) drawCurrentFrame(now, 0.016);
     });
 
     canvas.addEventListener("pointermove", (e) => {
-      if (guidingFish && e.buttons !== 0) {
+      if (guidingCreature && e.buttons !== 0) {
         guideToClientPoint(e.clientX, e.clientY);
       }
     });
 
-    const endFishGuide = () => { guidingFish = false; };
-    window.addEventListener("pointerup", endFishGuide);
-    window.addEventListener("pointercancel", endFishGuide);
+    const endGuide = () => { guidingCreature = false; };
+    window.addEventListener("pointerup", endGuide);
+    window.addEventListener("pointercancel", endGuide);
 
     window.addEventListener("keydown", (e) => {
-      if (e.code === "Space") {
+      if (e.key === "1" || e.code === "Digit1" || e.code === "Numpad1") {
+        setCreatureMode("betta");
+      } else if (e.key === "2" || e.code === "Digit2" || e.code === "Numpad2") {
+        setCreatureMode("clione");
+      } else if (e.code === "Space") {
         e.preventDefault();
         sim.triggerManualTurn();
         if (paused) drawCurrentFrame(performance.now(), 0.016);
@@ -4806,13 +6602,18 @@ if __name__ == "__main__":
     });
 
     syncViewport();
-    // Pre-warm physics so all 7 fins are unfurled and sparks are alive on frame 1
+    // Pre-warm both 3D creature engines so switching between [1] BETTA and [2] CLIONE is instant
     for (let i = 0; i < 65; i++) {
-      sim._updateSteering(1.0 / 30.0);
-      sim._enforceSpineConstraints(1.0 / 30.0);
-      sim._updateFins(1.0 / 30.0);
-      sim._updateSparks(1.0 / 30.0, false);
+      bettaSim._updateSteering(1.0 / 30.0);
+      bettaSim._enforceSpineConstraints(1.0 / 30.0);
+      bettaSim._updateFins(1.0 / 30.0);
+      bettaSim._updateSparks(1.0 / 30.0, false);
+
+      clioneSim.simTime += 1.0 / 30.0;
+      clioneSim._updateMotion(1.0 / 30.0);
+      clioneSim._updateSparks(1.0 / 30.0, false);
     }
+    setCreatureMode("betta");
     drawCurrentFrame(performance.now(), 0.016);
 
     let lastTs = performance.now();

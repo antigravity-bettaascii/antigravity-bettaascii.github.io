@@ -1,17 +1,24 @@
 #!/usr/bin/env python3
 """
-Luminescent 3D ASCII Betta Fish — Terminal Generative Art Engine.
+Luminescent 3D ASCII Betta Fish & Clione (Sea Angel) — Terminal Generative Art Engine.
 
-Simulates an articulated 3D Betta splendens spine with 7 translucent flowing fins
-(caudal, dorsal, anal, twin pelvic, twin pectoral) projected onto a monospace
-terminal grid with 24-bit True Color ANSI rendering against a pitch-black void.
+Simulates two real-time 3D bioluminescent sea creatures projected onto a monospace
+terminal grid with 24-bit True Color ANSI rendering against a pitch-black void:
+
+1. Betta Fish (Betta splendens):
+   Articulated 18-node 3D spine with 7 translucent flowing fins (caudal, dorsal,
+   anal, twin pelvic ribbons, twin pectoral wings) undulating in graceful S-curves
+   with wide 3D turns and reversals.
+
+2. Clione (Sea Angel / Clione limacina):
+   Translucent 3D glass-like mantle with twin cephalic angel horns, a distinct
+   glowing inner visceral core, a slender pointed tail, and two wing-like parapodia
+   flapping rhythmically with buoyant bobbing and smooth 3D rotation.
 
 Features:
-- Perspective 3D swimming motion with S-curve undulation and wide reversals
-- Beat-synced gill-to-fin-tip color waves cycling through 12 curated palettes
-  with an incandescent white-hot wavefront
-- Drifting spark glints (., *, +) along the wake and fin trails
-- Seamless dissolve -> blue seed light -> reform loop transition
+- Beat-synced radial color waves cycling through 12 curated palettes with a
+  white-hot leading wavefront
+- Drifting ASCII spark glints (., *, +) along fin and wing trails
 - Zero external dependencies (Python 3 standard library only)
 """
 
@@ -217,6 +224,37 @@ def betta_body_profile(t: float, length: float) -> tuple[float, float, float, fl
     snout_lift = -0.030 * length * (max(0.0, 1.0 - t / 0.32) ** 1.55)
     h_lat = (h_up + h_dn) * 0.28
     return (h_up, h_dn, h_lat, snout_lift)
+
+
+def clione_mantle_profile(s: float, height: float) -> tuple[float, float]:
+    """
+    Translucent 3D body radius profile of Clione limacina (Sea Angel)
+    from crown of head dome (s=0) through pinched neck and belly to pointed tail (s=1).
+    Returns: (lateral_radius, anteroposterior_radius)
+    """
+    s = clamp(s, 0.0, 1.0)
+    if s < 0.21:
+        u = s / 0.21
+        dome = math.sin(clamp(u * 1.15, 0.0, 1.0) * math.pi * 0.5) ** 0.60
+        pinch = 1.0 - 0.30 * smoothstep(0.42, 1.0, u)
+        rx = height * 0.122 * dome * pinch
+    else:
+        v = (s - 0.21) / 0.79
+        base = max(0.0, 1.0 - v) ** 1.48
+        belly = math.sin(min(1.0, v / 0.54) * math.pi) ** 1.25
+        rx = height * (0.0854 * base + 0.092 * belly * (1.0 - 0.18 * v))
+    return (rx, rx * 0.90)
+
+
+def clione_viscera_profile(u: float, height: float) -> float:
+    """
+    Inner glowing visceral core radius profile suspended inside the Clione torso.
+    """
+    u = clamp(u, 0.0, 1.0)
+    if u <= 0.0 or u >= 1.0:
+        return 0.0
+    lobe = (math.sin(u * math.pi) ** 0.74) * (1.0 - 0.24 * u)
+    return height * 0.086 * lobe
 
 
 def pick_directional_glyph(dx: float, dy: float, dense: bool) -> str:
@@ -545,6 +583,76 @@ class BeatColorWaveEngine:
         hot = max(0.0, 1.0 - dist_front / self.wave_width) ** 2.0 if dist_front < self.wave_width else 0.0
         if hot > 0.01:
             r, g, b = mix_rgb((r, g, b), (255.0, 254.0, 250.0), clamp(hot * 0.96, 0.0, 1.0))
+        return (r, g, b, hot)
+
+    def _eval_clione_mantle(
+        self,
+        pal: dict[str, object],
+        s: float,
+        rim: float,
+        spec: float,
+    ) -> tuple[float, float, float]:
+        glass_base = mix_rgb(pal["primary"], pal["highlight"], clamp(0.32 + 0.56 * rim, 0.0, 1.0))  # type: ignore[arg-type]
+        if s > 0.62:
+            tail_t = smoothstep(0.62, 0.98, s)
+            glass_base = mix_rgb(glass_base, pal["secondary"], tail_t * 0.52)  # type: ignore[arg-type]
+        edge_boost = clamp(rim * 0.52 + spec * 0.65, 0.0, 0.92)
+        return mix_rgb(glass_base, pal["tip"], edge_boost)  # type: ignore[arg-type]
+
+    def _eval_clione_viscera(
+        self,
+        pal: dict[str, object],
+        core_glow: float,
+        pulse: float,
+    ) -> tuple[float, float, float]:
+        g = clamp(core_glow * pulse, 0.0, 1.0)
+        if g < 0.45:
+            return mix_rgb(pal["mid"], pal["secondary"], g / 0.45)  # type: ignore[arg-type]
+        if g < 0.80:
+            return mix_rgb(pal["secondary"], pal["tip"], (g - 0.45) / 0.35)  # type: ignore[arg-type]
+        return mix_rgb(pal["tip"], (255.0, 252.0, 244.0), (g - 0.80) / 0.20)  # type: ignore[arg-type]
+
+    def sample_clione_mantle_rgb(
+        self,
+        d_core: float,
+        s: float,
+        rim: float,
+        spec: float,
+    ) -> tuple[float, float, float, float]:
+        pal_new = PALETTES[self.cur_idx]
+        pal_old = PALETTES[self.prev_idx]
+        if self.wave_radius >= 1.65 or self.cur_idx == self.prev_idx:
+            r, g, b = self._eval_clione_mantle(pal_new, s, rim, spec)
+            return (r, g, b, 0.0)
+        t_blend = 1.0 - smoothstep(self.wave_radius - 0.055, self.wave_radius + 0.055, d_core)
+        c_old = self._eval_clione_mantle(pal_old, s, rim, spec)
+        c_new = self._eval_clione_mantle(pal_new, s, rim, spec)
+        r, g, b = mix_rgb(c_old, c_new, t_blend)
+        df = abs(d_core - self.wave_radius)
+        hot = max(0.0, 1.0 - df / self.wave_width) ** 2.0 if df < self.wave_width else 0.0
+        if hot > 0.01:
+            r, g, b = mix_rgb((r, g, b), (255.0, 254.0, 250.0), clamp(hot * 0.96, 0.0, 1.0))
+        return (r, g, b, hot)
+
+    def sample_clione_viscera_rgb(
+        self,
+        d_core: float,
+        core_glow: float,
+        pulse: float,
+    ) -> tuple[float, float, float, float]:
+        pal_new = PALETTES[self.cur_idx]
+        pal_old = PALETTES[self.prev_idx]
+        if self.wave_radius >= 1.65 or self.cur_idx == self.prev_idx:
+            r, g, b = self._eval_clione_viscera(pal_new, core_glow, pulse)
+            return (r, g, b, 0.0)
+        t_blend = 1.0 - smoothstep(self.wave_radius - 0.05, self.wave_radius + 0.05, d_core)
+        c_old = self._eval_clione_viscera(pal_old, core_glow, pulse)
+        c_new = self._eval_clione_viscera(pal_new, core_glow, pulse)
+        r, g, b = mix_rgb(c_old, c_new, t_blend)
+        df = abs(d_core - self.wave_radius)
+        hot = max(0.0, 1.0 - df / self.wave_width) ** 2.0 if df < self.wave_width else 0.0
+        if hot > 0.01:
+            r, g, b = mix_rgb((r, g, b), (255.0, 254.0, 250.0), clamp(hot * 0.94, 0.0, 1.0))
         return (r, g, b, hot)
 
 
@@ -1021,6 +1129,182 @@ class BettaSimulation3D:
         self._update_sparks(dt, beat_hit)
 
 
+class ClioneSimulation3D:
+    """
+    3D Clione (Sea Angel) simulation featuring a translucent outer mantle,
+    distinct glowing inner visceral core, twin cephalic horns, pointed tail,
+    rhythmic 3D figure-8 flapping parapodia wings, buoyant bobbing, and 3D spin.
+    """
+
+    def __init__(
+        self,
+        world_w: float,
+        world_h: float,
+        palette_idx: int = 0,
+        seed: int | None = None,
+    ) -> None:
+        self.rng = random.Random(seed)
+        self.world_w = world_w
+        self.world_h = world_h
+        self.sim_time = 0.0
+
+        self.body_len = self._compute_height(world_w, world_h)
+        self.cx = world_w * 0.50
+        self.cy = world_h * 0.50
+        self.cz = 0.0
+        self.vx = 0.0
+        self.vy = 0.0
+        self.spin_yaw = 0.35
+        self.tilt_x = 0.08
+        self.tilt_z = 0.0
+        self.flap_phase = 0.0
+        self.drift_a = self.rng.uniform(0.0, TAU)
+        self.drift_b = self.rng.uniform(0.0, TAU)
+
+        self.core_x = self.cx
+        self.core_y = self.cy
+        self.core_z = self.cz
+        self.colors = BeatColorWaveEngine(start_palette=palette_idx, beat_interval=3.0)
+        self.sparks: list[SparkParticle] = []
+        self.spark_acc = 0.0
+
+    @staticmethod
+    def _compute_height(world_w: float, world_h: float) -> float:
+        return clamp(min(world_h * 0.62, world_w * 0.42), 12.0, 50.0)
+
+    def resize(self, new_w: float, new_h: float) -> None:
+        self.world_w = new_w
+        self.world_h = new_h
+        self.body_len = self._compute_height(new_w, new_h)
+        self.cx = clamp(self.cx, new_w * 0.25, new_w * 0.75)
+        self.cy = clamp(self.cy, new_h * 0.28, new_h * 0.72)
+
+    def basis(self) -> tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]:
+        """Compute orthonormal 3D axes (right, down, front) from spin_yaw, tilt_x, tilt_z."""
+        cy, sy = math.cos(self.spin_yaw), math.sin(self.spin_yaw)
+        cx, sx = math.cos(self.tilt_x), math.sin(self.tilt_x)
+        cz, sz = math.cos(self.tilt_z), math.sin(self.tilt_z)
+
+        def rot(x: float, y: float, z: float) -> tuple[float, float, float]:
+            # Ry(spin_yaw) -> Rx(tilt_x) -> Rz(tilt_z)
+            x1 = x * cy + z * sy
+            z1 = -x * sy + z * cy
+            y2 = y * cx - z1 * sx
+            z2 = y * sx + z1 * cx
+            x3 = x1 * cz - y2 * sz
+            y3 = x1 * sz + y2 * cz
+            return (x3, y3, z2)
+
+        return (rot(1.0, 0.0, 0.0), rot(0.0, 1.0, 0.0), rot(0.0, 0.0, 1.0))
+
+    def local_to_world(
+        self,
+        lx: float,
+        ly: float,
+        lz: float,
+        axes: tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]],
+    ) -> tuple[float, float, float]:
+        r_ax, d_ax, f_ax = axes
+        return (
+            self.cx + lx * r_ax[0] + ly * d_ax[0] + lz * f_ax[0],
+            self.cy + lx * r_ax[1] + ly * d_ax[1] + lz * f_ax[1],
+            self.cz + lx * r_ax[2] + ly * d_ax[2] + lz * f_ax[2],
+        )
+
+    def wing_local_point(self, side: float, u: float, v: float) -> tuple[float, float, float]:
+        """Evaluate 3D coordinates of a flapping Clione parapodium wing in local space."""
+        H = self.body_len
+        c = (u - 0.5) * 2.0
+        span = H * 0.62 * v
+        chord = H * (0.105 + 0.265 * (math.sin(clamp(v * 0.92 + 0.08, 0.0, 1.0) * math.pi) ** 0.62))
+        tip_round = math.sqrt(max(0.025, 1.0 - (max(0.0, (v - 0.58) / 0.42) ** 2) * c * c * 0.90))
+        local_y = c * chord * 0.50 * tip_round + H * (0.048 * v * v - 0.026 * math.sin(v * math.pi))
+
+        lag = v * 0.76 + max(0.0, c) * 0.28
+        ph = self.flap_phase - lag
+        flap_ang = 0.58 * math.sin(ph) + 0.10 * math.sin(ph * 2.0) - 0.06
+        row_ang = -0.28 * math.cos(ph) - 0.22 * v
+        twist_ang = 0.52 * math.cos(ph) * (0.32 + 0.68 * v)
+
+        ct, st = math.cos(twist_ang), math.sin(twist_ang)
+        wy0 = local_y * ct
+        wz0 = local_y * st + H * 0.024 * v * (u ** 1.35) * math.sin(v * 7.2 - self.sim_time * 4.3 + u * 5.0)
+
+        cf, sf = math.cos(flap_ang), math.sin(flap_ang)
+        cr_a, sr_a = math.cos(row_ang), math.sin(row_ang)
+        sx = span * cf * cr_a
+        sy = span * sf + wy0
+        sz = span * cf * sr_a + wz0
+
+        return (
+            side * (H * 0.078 + sx),
+            -H * 0.242 + sy,
+            H * 0.012 + sz,
+        )
+
+    def step(self, dt: float) -> None:
+        dt = min(dt, 0.05)
+        self.sim_time += dt
+        t = self.sim_time
+        H = self.body_len
+
+        self.flap_phase += dt * 2.95
+        target_x = self.world_w * (0.50 + 0.14 * math.sin(t * 0.28 + self.drift_a))
+        buoyancy_bob = -H * 0.076 * math.sin(self.flap_phase - 0.62)
+        target_y = self.world_h * (0.50 + 0.055 * math.sin(t * 0.42 + self.drift_b)) + buoyancy_bob
+
+        self.vx = lerp(self.vx, (target_x - self.cx) * 0.65, min(1.0, dt * 2.2))
+        self.vy = lerp(self.vy, (target_y - self.cy) * 1.45, min(1.0, dt * 3.0))
+        self.cx = clamp(self.cx + self.vx * dt, self.world_w * 0.20, self.world_w * 0.80)
+        self.cy = clamp(self.cy + self.vy * dt, self.world_h * 0.26, self.world_h * 0.74)
+        self.cz = H * 0.14 * math.sin(t * 0.36 + self.drift_b)
+
+        s_yaw = math.sin(self.spin_yaw)
+        yaw_cadence = 0.52 + 0.78 * s_yaw * s_yaw
+        self.spin_yaw = wrap_angle(self.spin_yaw + dt * (0.44 + 0.10 * math.sin(t * 0.52)) * yaw_cadence)
+        self.tilt_z = lerp(self.tilt_z, clamp(self.vx * 0.045, -0.24, 0.24) + 0.05 * math.sin(t * 0.9), min(1.0, dt * 2.8))
+        self.tilt_x = lerp(self.tilt_x, 0.13 + 0.10 * math.sin(self.flap_phase * 0.5) + clamp(self.vy * 0.02, -0.14, 0.14), min(1.0, dt * 2.6))
+
+        axes = self.basis()
+        self.core_x, self.core_y, self.core_z = self.local_to_world(0.0, -H * 0.11, 0.0, axes)
+
+        beat_hit = self.colors.update(dt)
+        pal = PALETTES[self.colors.cur_idx]
+        self.spark_acc += dt * 22.0 + (12.0 if beat_hit else 0.0)
+        while self.spark_acc >= 1.0 and len(self.sparks) < 96:
+            self.spark_acc -= 1.0
+            side = -1.0 if self.rng.random() < 0.5 else 1.0
+            lx, ly, lz = self.wing_local_point(side, self.rng.random(), 0.75 + 0.25 * self.rng.random())
+            wx, wy, _ = self.local_to_world(lx, ly, lz, axes)
+            col = pal["tip"] if self.rng.random() < 0.65 else pal["highlight"]  # type: ignore[index]
+            self.sparks.append(
+                SparkParticle(
+                    x=wx + self.rng.uniform(-0.7, 0.7),
+                    y=wy + self.rng.uniform(-0.7, 0.7),
+                    vx=self.rng.uniform(-1.4, 1.4),
+                    vy=self.rng.uniform(-1.2, 0.8),
+                    age=0.0,
+                    max_age=self.rng.uniform(0.9, 2.1),
+                    phase=self.rng.uniform(0.0, TAU),
+                    r=col[0],
+                    g=col[1],
+                    b=col[2],
+                    ch=self.rng.choice(SPARK_GLYPHS),
+                )
+            )
+        alive: list[SparkParticle] = []
+        for s in self.sparks:
+            s.age += dt
+            if s.age >= s.max_age:
+                continue
+            s.x += s.vx * dt
+            s.y += s.vy * dt
+            s.vx *= math.exp(-1.3 * dt)
+            s.vy *= math.exp(-1.1 * dt)
+            alive.append(s)
+        self.sparks = alive
+
+
 class AsciiRenderer:
     """24-bit True Color directional monospace renderer with synchronized ANSI output."""
 
@@ -1442,12 +1726,132 @@ class AsciiRenderer:
             return ":" if h % 2 == 0 else ";"
         return "." if h % 3 == 0 else ":"
 
-    def render_frame(self, sim: BettaSimulation3D) -> str:
+    def _draw_clione(self, sim: ClioneSimulation3D) -> None:
+        cols, rows = self.cols, self.rows
+        aspect = self.CELL_ASPECT
+        H = sim.body_len
+        axes = sim.basis()
+        r_ax, d_ax, f_ax = axes
+        inv_reach = 1.0 / max(1.0, H * 0.72)
+        pulse = 0.88 + 0.12 * math.sin(sim.sim_time * 3.4)
+
+        def put_cell(
+            wx: float, wy: float, wz: float,
+            r: float, g: float, b: float,
+            alpha: float, lv: float, k_val: int,
+            dx: float, dy: float, tag: int,
+            additive: bool = False,
+        ) -> None:
+            gx = int(round(wx * aspect))
+            gy = int(round(wy))
+            if gx < 0 or gx >= cols or gy < 0 or gy >= rows:
+                return
+            idx = gy * cols + gx
+            if tag == -2:
+                if wz >= self.zbuf[idx] - 0.08:
+                    self.density[idx] = alpha
+                    self.zbuf[idx] = wz
+                    self.cr[idx] = r; self.cg[idx] = g; self.cb[idx] = b
+                    self.dir_x[idx] = dx; self.dir_y[idx] = dy
+                    self.light[idx] = lv
+                    self.kind[idx] = k_val
+                    self.fin_tag[idx] = -2
+                    self.ch_override[idx] = 0
+            elif additive and self.fin_tag[idx] == -2:
+                if wz > self.zbuf[idx] - 0.10:
+                    vm = clamp(alpha * 0.45, 0.0, 0.56)
+                    self.cr[idx] = min(255.0, self.cr[idx] * (1.0 - vm * 0.35) + r * vm)
+                    self.cg[idx] = min(255.0, self.cg[idx] * (1.0 - vm * 0.35) + g * vm)
+                    self.cb[idx] = min(255.0, self.cb[idx] * (1.0 - vm * 0.35) + b * vm)
+            elif wz >= self.zbuf[idx] - 0.15 or self.density[idx] < 0.08:
+                if self.fin_tag[idx] == -2 and wz < self.zbuf[idx]:
+                    return
+                self.density[idx] = max(self.density[idx], alpha)
+                self.zbuf[idx] = max(self.zbuf[idx], wz)
+                self.cr[idx] = r; self.cg[idx] = g; self.cb[idx] = b
+                self.dir_x[idx] = dx; self.dir_y[idx] = dy
+                self.light[idx] = lv
+                self.kind[idx] = k_val
+                self.fin_tag[idx] = tag
+
+        # 1. Glowing inner visceral core suspended inside torso
+        for iu in range(22):
+            u = iu / 21.0
+            rad = clione_viscera_profile(u, H)
+            if rad <= 0.05:
+                continue
+            ly = lerp(-H * 0.24, H * 0.12, u)
+            for ip in range(28):
+                phi = (ip / 28.0) * TAU
+                cp, sp = math.cos(phi), math.sin(phi)
+                for rf in (0.45, 0.85, 1.0):
+                    wx, wy, wz = sim.local_to_world(cp * rad * rf, ly, sp * rad * rf, axes)
+                    nz = cp * r_ax[2] + sp * f_ax[2]
+                    if rf > 0.9 and nz < -0.15:
+                        continue
+                    d_core = math.sqrt((wx - sim.core_x) ** 2 + (wy - sim.core_y) ** 2 + (wz - sim.core_z) ** 2) * inv_reach
+                    core_g = clamp(0.42 + 0.58 * (1.0 - rf * 0.45) + 0.25 * max(0.0, nz), 0.2, 1.0)
+                    r, g, b, hot = sim.colors.sample_clione_viscera_rgb(d_core, core_g, pulse)
+                    put_cell(wx, wy, wz, r, g, b, clamp(0.72 + 0.28 * core_g, 0.0, 1.0), clamp(core_g + hot * 0.3, 0.0, 1.0), 4, d_ax[0], d_ax[1], -2)
+
+        # 2. Twin rhythmic flapping wing-like parapodia
+        for side in (-1.0, 1.0):
+            for iv in range(18):
+                v = iv / 17.0
+                for iu in range(14):
+                    u = iu / 13.0
+                    lx, ly, lz = sim.wing_local_point(side, u, v)
+                    wx, wy, wz = sim.local_to_world(lx, ly, lz, axes)
+                    d_core = math.sqrt((wx - sim.core_x) ** 2 + (wy - sim.core_y) ** 2 + (wz - sim.core_z) ** 2) * inv_reach
+                    ray_c = 0.5 + 0.5 * math.cos(u * 10.0 * TAU)
+                    ray_rib = ray_c * ray_c
+                    rim_b = math.sin(clamp((v - 0.65) / 0.35, 0.0, 1.0) * math.pi) * 0.72 if v > 0.65 else 0.0
+                    r, g, b, hot = sim.colors.sample_fin_rgb(d_core, v, ray_rib, 0.5, rim_b, 0.30)
+                    put_cell(wx, wy, wz, r, g, b, clamp(0.46 + 0.36 * ray_rib + 0.24 * rim_b + hot * 0.25, 0.0, 1.0), clamp(0.45 + 0.4 * ray_rib + rim_b, 0.0, 1.0), 3 if rim_b > 0.22 else 2, r_ax[0] * side, d_ax[1] + 0.3, 100, additive=True)
+
+        # 3. Translucent outer glass mantle & pointed tail with Fresnel rim glow
+        for is_idx in range(44):
+            s = is_idx / 43.0
+            rx, rz = clione_mantle_profile(s, H)
+            ly = lerp(-H * 0.48, H * 0.56, s)
+            tf = max(0.0, (s - 0.46) / 0.54)
+            sway_x = H * 0.065 * tf * tf * math.sin(sim.flap_phase * 0.5 - tf * 2.1)
+            sway_z = H * 0.048 * tf * tf * math.cos(sim.flap_phase * 0.5 - tf * 1.8)
+            for ip in range(32):
+                phi = (ip / 32.0) * TAU
+                cp, sp = math.cos(phi), math.sin(phi)
+                wx, wy, wz = sim.local_to_world(sway_x + cp * rx, ly, sway_z + sp * rz, axes)
+                nnz = cp * r_ax[2] + sp * f_ax[2]
+                rim = (1.0 - clamp(abs(nnz), 0.0, 1.0)) ** 1.45
+                spec = clamp(cp * 0.25 + max(0.0, nnz) * 0.75, 0.0, 1.0) ** 5.0
+                if rim < 0.22 and spec < 0.25 and s < 0.72:
+                    continue
+                d_core = math.sqrt((wx - sim.core_x) ** 2 + (wy - sim.core_y) ** 2 + (wz - sim.core_z) ** 2) * inv_reach
+                r, g, b, hot = sim.colors.sample_clione_mantle_rgb(d_core, s, rim, spec)
+                alpha = clamp(0.24 + 0.68 * rim + 0.35 * spec + (0.35 if s > 0.72 else 0.0) + hot * 0.3, 0.0, 1.0)
+                put_cell(wx, wy, wz, r, g, b, alpha, clamp(0.35 + 0.55 * rim + spec, 0.0, 1.0), 3 if rim > 0.52 else 1, d_ax[0], d_ax[1], 200, additive=True)
+
+        # 4. Twin translucent cephalic angel horns
+        for side in (-1.0, 1.0):
+            for ih in range(8):
+                u = ih / 7.0
+                lx = side * (H * 0.056 + H * 0.036 * u)
+                ly = -H * 0.445 - H * 0.095 * u
+                lz = H * 0.014 + H * 0.018 * u
+                wx, wy, wz = sim.local_to_world(lx, ly, lz, axes)
+                d_core = math.sqrt((wx - sim.core_x) ** 2 + (wy - sim.core_y) ** 2 + (wz - sim.core_z) ** 2) * inv_reach
+                r, g, b, _ = sim.colors.sample_clione_mantle_rgb(d_core, 0.04, 0.78, 0.45)
+                put_cell(wx, wy, wz, r, g, b, 0.82 - 0.22 * u, 0.85, 3, side * 0.35, -0.92, 220, additive=False)
+
+    def render_frame(self, sim: BettaSimulation3D | ClioneSimulation3D) -> str:
         self._clear()
-        self._draw_body(sim)
-        for fin in sim.all_fins:
-            self._draw_fin(fin, sim)
-        self._draw_sparks(sim)
+        if isinstance(sim, ClioneSimulation3D):
+            self._draw_clione(sim)
+        else:
+            self._draw_body(sim)
+            for fin in sim.all_fins:
+                self._draw_fin(fin, sim)
+        self._draw_sparks(sim)  # type: ignore[arg-type]
 
         cols, rows = self.cols, self.rows
         density, cr, cg, cb, ch_override = self.density, self.cr, self.cg, self.cb, self.ch_override
@@ -1487,13 +1891,14 @@ class AsciiRenderer:
 
 
 def run_animation(
+    creature: str = "betta",
     fps: float = 30.0,
     bg_mode: str = "void",
     palette_key: str = "electric-magenta",
     seed: int | None = None,
     max_frames: int | None = None,
 ) -> None:
-    """Run the fullscreen double-buffered 24-bit True Color ASCII Betta animation."""
+    """Run the fullscreen double-buffered 24-bit True Color 3D ASCII creature animation."""
     bg_rgb = BG_PRESETS.get(bg_mode, BG_PRESETS["void"])
     palette_idx = next((i for i, p in enumerate(PALETTES) if p["key"] == palette_key), 0)
     frame_interval = 1.0 / max(1.0, fps)
@@ -1502,7 +1907,11 @@ def run_animation(
     cols = max(48, term.columns)
     rows = max(18, term.lines)
 
-    sim = BettaSimulation3D(world_w=cols * 0.5, world_h=float(rows), palette_idx=palette_idx, seed=seed)
+    sim: BettaSimulation3D | ClioneSimulation3D
+    if creature == "clione":
+        sim = ClioneSimulation3D(world_w=cols * 0.5, world_h=float(rows), palette_idx=palette_idx, seed=seed)
+    else:
+        sim = BettaSimulation3D(world_w=cols * 0.5, world_h=float(rows), palette_idx=palette_idx, seed=seed)
     for _ in range(60):
         sim.step(1.0 / 30.0)
     renderer = AsciiRenderer(cols=cols, rows=rows, bg_rgb=bg_rgb)
@@ -1556,7 +1965,13 @@ def run_animation(
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Real-time 3D luminescent ASCII Betta fish animation with 12 beat-synced palettes"
+        description="Real-time 3D luminescent ASCII Betta Fish & Clione (Sea Angel) animation"
+    )
+    parser.add_argument(
+        "--creature",
+        choices=("betta", "clione"),
+        default="betta",
+        help="Creature model to render: betta (default) or clione",
     )
     parser.add_argument("--fps", type=float, default=30.0, help="Target frame rate (default: 30)")
     parser.add_argument(
@@ -1579,6 +1994,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 if __name__ == "__main__":
     args = parse_args()
     run_animation(
+        creature=args.creature,
         fps=args.fps,
         bg_mode=args.bg,
         palette_key=args.palette,
