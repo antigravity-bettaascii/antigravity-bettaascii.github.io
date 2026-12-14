@@ -1908,11 +1908,44 @@ class BettaSimulation3D:
         self._update_sparks(dt, beat_hit)
 
 
+@dataclass
+class ClioneAngelState:
+    angel_id: int
+    scale: float
+    body_len: float
+    home_x: float
+    home_y: float
+    home_z: float
+    z_amp: float
+    drift_span_x: float
+    drift_span_y: float
+    drift_freq_x: float
+    drift_freq_y: float
+    flap_rate: float
+    flap_phase: float
+    spin_yaw: float
+    spin_dir: float
+    wave_lag: float
+    cx: float
+    cy: float
+    cz: float
+    vx: float = 0.0
+    vy: float = 0.0
+    tilt_x: float = 0.12
+    tilt_z: float = 0.0
+    drift_a: float = 0.0
+    drift_b: float = 0.0
+    core_x: float = 0.0
+    core_y: float = 0.0
+    core_z: float = 0.0
+
+
 class ClioneSimulation3D:
     """
-    3D Clione (Sea Angel) simulation featuring a translucent outer mantle,
-    distinct glowing inner visceral core, twin cephalic horns, pointed tail,
-    rhythmic 3D figure-8 flapping parapodia wings, buoyant bobbing, and 3D spin.
+    3D Clione (Sea Angel Trio) simulation featuring three smaller translucent
+    Sea Angels with distinct glowing inner visceral cores, twin cephalic horns,
+    pointed tails, rhythmic figure-8 flapping parapodia wings, buoyant bobbing,
+    and smooth 3D axial rotation.
     """
 
     def __init__(
@@ -1926,46 +1959,56 @@ class ClioneSimulation3D:
         self.world_w = world_w
         self.world_h = world_h
         self.sim_time = 0.0
+        self.base_height = self._compute_height(world_w, world_h)
+        self.body_len = self.base_height
 
-        self.body_len = self._compute_height(world_w, world_h)
-        self.cx = world_w * 0.50
-        self.cy = world_h * 0.50
-        self.cz = 0.0
-        self.vx = 0.0
-        self.vy = 0.0
-        self.spin_yaw = 0.35
-        self.tilt_x = 0.08
-        self.tilt_z = 0.0
-        self.flap_phase = 0.0
-        self.drift_a = self.rng.uniform(0.0, TAU)
-        self.drift_b = self.rng.uniform(0.0, TAU)
+        specs = (
+            (0, 1.04, 0.50, 0.49, 5.5, 4.5, 0.11, 0.045, 0.24, 0.36, 2.92, 0.25, 0.36, 1.0, 0.00),
+            (1, 0.88, 0.26, 0.44, -2.0, 5.5, 0.09, 0.050, 0.29, 0.41, 3.16, 2.35, -0.54, -1.0, 0.11),
+            (2, 0.80, 0.74, 0.56, -5.5, 5.0, 0.09, 0.050, 0.21, 0.33, 2.74, 4.45, 0.72, 1.0, 0.21),
+        )
+        self.angels: list[ClioneAngelState] = []
+        for aid, sc, hx, hy, hz, za, dsx, dsy, dfx, dfy, fr, fp, sy, sd, wl in specs:
+            h = self.base_height * sc
+            a = ClioneAngelState(
+                angel_id=aid, scale=sc, body_len=h,
+                home_x=hx, home_y=hy, home_z=hz, z_amp=za,
+                drift_span_x=dsx, drift_span_y=dsy, drift_freq_x=dfx, drift_freq_y=dfy,
+                flap_rate=fr, flap_phase=fp, spin_yaw=sy, spin_dir=sd, wave_lag=wl,
+                cx=world_w * hx, cy=world_h * hy, cz=hz,
+                drift_a=aid * 2.15 + self.rng.uniform(0.0, 1.4),
+                drift_b=aid * 1.85 + self.rng.uniform(0.0, 1.4),
+            )
+            axes = self.angel_basis(a)
+            a.core_x, a.core_y, a.core_z = self.angel_local_to_world(a, 0.0, -h * 0.10, 0.0, axes)
+            self.angels.append(a)
 
-        self.core_x = self.cx
-        self.core_y = self.cy
-        self.core_z = self.cz
         self.colors = BeatColorWaveEngine(start_palette=palette_idx, beat_interval=3.0)
         self.sparks: list[SparkParticle] = []
         self.spark_acc = 0.0
 
     @staticmethod
     def _compute_height(world_w: float, world_h: float) -> float:
-        return clamp(min(world_h * 0.62, world_w * 0.42), 12.0, 50.0)
+        return clamp(min(world_h * 0.435, world_w * 0.225), 11.5, 34.0)
 
     def resize(self, new_w: float, new_h: float) -> None:
         self.world_w = new_w
         self.world_h = new_h
-        self.body_len = self._compute_height(new_w, new_h)
-        self.cx = clamp(self.cx, new_w * 0.25, new_w * 0.75)
-        self.cy = clamp(self.cy, new_h * 0.28, new_h * 0.72)
+        self.base_height = self._compute_height(new_w, new_h)
+        self.body_len = self.base_height
+        for a in self.angels:
+            a.body_len = self.base_height * a.scale
+            a.cx = clamp(a.cx, new_w * 0.14, new_w * 0.86)
+            a.cy = clamp(a.cy, new_h * 0.20, new_h * 0.80)
 
-    def basis(self) -> tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]:
+    @staticmethod
+    def angel_basis(a: ClioneAngelState) -> tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]:
         """Compute orthonormal 3D axes (right, down, front) from spin_yaw, tilt_x, tilt_z."""
-        cy, sy = math.cos(self.spin_yaw), math.sin(self.spin_yaw)
-        cx, sx = math.cos(self.tilt_x), math.sin(self.tilt_x)
-        cz, sz = math.cos(self.tilt_z), math.sin(self.tilt_z)
+        cy, sy = math.cos(a.spin_yaw), math.sin(a.spin_yaw)
+        cx, sx = math.cos(a.tilt_x), math.sin(a.tilt_x)
+        cz, sz = math.cos(a.tilt_z), math.sin(a.tilt_z)
 
         def rot(x: float, y: float, z: float) -> tuple[float, float, float]:
-            # Ry(spin_yaw) -> Rx(tilt_x) -> Rz(tilt_z)
             x1 = x * cy + z * sy
             z1 = -x * sy + z * cy
             y2 = y * cx - z1 * sx
@@ -1976,8 +2019,9 @@ class ClioneSimulation3D:
 
         return (rot(1.0, 0.0, 0.0), rot(0.0, 1.0, 0.0), rot(0.0, 0.0, 1.0))
 
-    def local_to_world(
-        self,
+    @staticmethod
+    def angel_local_to_world(
+        a: ClioneAngelState,
         lx: float,
         ly: float,
         lz: float,
@@ -1985,14 +2029,14 @@ class ClioneSimulation3D:
     ) -> tuple[float, float, float]:
         r_ax, d_ax, f_ax = axes
         return (
-            self.cx + lx * r_ax[0] + ly * d_ax[0] + lz * f_ax[0],
-            self.cy + lx * r_ax[1] + ly * d_ax[1] + lz * f_ax[1],
-            self.cz + lx * r_ax[2] + ly * d_ax[2] + lz * f_ax[2],
+            a.cx + lx * r_ax[0] + ly * d_ax[0] + lz * f_ax[0],
+            a.cy + lx * r_ax[1] + ly * d_ax[1] + lz * f_ax[1],
+            a.cz + lx * r_ax[2] + ly * d_ax[2] + lz * f_ax[2],
         )
 
-    def wing_local_point(self, side: float, u: float, v: float) -> tuple[float, float, float]:
+    def angel_wing_local_point(self, a: ClioneAngelState, side: float, u: float, v: float) -> tuple[float, float, float]:
         """Evaluate 3D coordinates of a flapping Clione parapodium wing in local space."""
-        H = self.body_len
+        H = a.body_len
         c = (u - 0.5) * 2.0
         span = H * 0.62 * v
         chord = H * (0.105 + 0.265 * (math.sin(clamp(v * 0.92 + 0.08, 0.0, 1.0) * math.pi) ** 0.62))
@@ -2000,14 +2044,14 @@ class ClioneSimulation3D:
         local_y = c * chord * 0.50 * tip_round + H * (0.048 * v * v - 0.026 * math.sin(v * math.pi))
 
         lag = v * 0.76 + max(0.0, c) * 0.28
-        ph = self.flap_phase - lag
+        ph = a.flap_phase - lag
         flap_ang = 0.58 * math.sin(ph) + 0.10 * math.sin(ph * 2.0) - 0.06
         row_ang = -0.28 * math.cos(ph) - 0.22 * v
         twist_ang = 0.52 * math.cos(ph) * (0.32 + 0.68 * v)
 
         ct, st = math.cos(twist_ang), math.sin(twist_ang)
         wy0 = local_y * ct
-        wz0 = local_y * st + H * 0.024 * v * (u ** 1.35) * math.sin(v * 7.2 - self.sim_time * 4.3 + u * 5.0)
+        wz0 = local_y * st + H * 0.024 * v * (u ** 1.35) * math.sin(v * 7.2 - self.sim_time * 4.3 + u * 5.0 + a.angel_id)
 
         cf, sf = math.cos(flap_ang), math.sin(flap_ang)
         cr_a, sr_a = math.cos(row_ang), math.sin(row_ang)
@@ -2025,36 +2069,52 @@ class ClioneSimulation3D:
         dt = min(dt, 0.05)
         self.sim_time += dt
         t = self.sim_time
-        H = self.body_len
+        min_sep = self.base_height * 1.05
 
-        self.flap_phase += dt * 2.95
-        target_x = self.world_w * (0.50 + 0.14 * math.sin(t * 0.28 + self.drift_a))
-        buoyancy_bob = -H * 0.076 * math.sin(self.flap_phase - 0.62)
-        target_y = self.world_h * (0.50 + 0.055 * math.sin(t * 0.42 + self.drift_b)) + buoyancy_bob
+        for a in self.angels:
+            H = a.body_len
+            a.flap_phase += dt * a.flap_rate
+            buoyancy_bob = -H * 0.072 * math.sin(a.flap_phase - 0.62)
+            target_x = self.world_w * (a.home_x + a.drift_span_x * math.sin(t * a.drift_freq_x + a.drift_a))
+            target_y = self.world_h * (a.home_y + a.drift_span_y * math.sin(t * a.drift_freq_y + a.drift_b)) + buoyancy_bob
 
-        self.vx = lerp(self.vx, (target_x - self.cx) * 0.65, min(1.0, dt * 2.2))
-        self.vy = lerp(self.vy, (target_y - self.cy) * 1.45, min(1.0, dt * 3.0))
-        self.cx = clamp(self.cx + self.vx * dt, self.world_w * 0.20, self.world_w * 0.80)
-        self.cy = clamp(self.cy + self.vy * dt, self.world_h * 0.26, self.world_h * 0.74)
-        self.cz = H * 0.14 * math.sin(t * 0.36 + self.drift_b)
+            sep_x = 0.0
+            sep_y = 0.0
+            for o in self.angels:
+                if o.angel_id == a.angel_id:
+                    continue
+                dx, dy = a.cx - o.cx, a.cy - o.cy
+                dist = math.hypot(dx, dy)
+                if 0.01 < dist < min_sep:
+                    push = ((min_sep - dist) / min_sep) * 1.45
+                    sep_x += (dx / dist) * push * self.base_height * 0.42
+                    sep_y += (dy / dist) * push * self.base_height * 0.42
 
-        s_yaw = math.sin(self.spin_yaw)
-        yaw_cadence = 0.52 + 0.78 * s_yaw * s_yaw
-        self.spin_yaw = wrap_angle(self.spin_yaw + dt * (0.44 + 0.10 * math.sin(t * 0.52)) * yaw_cadence)
-        self.tilt_z = lerp(self.tilt_z, clamp(self.vx * 0.045, -0.24, 0.24) + 0.05 * math.sin(t * 0.9), min(1.0, dt * 2.8))
-        self.tilt_x = lerp(self.tilt_x, 0.13 + 0.10 * math.sin(self.flap_phase * 0.5) + clamp(self.vy * 0.02, -0.14, 0.14), min(1.0, dt * 2.6))
+            a.vx = lerp(a.vx, (target_x - a.cx) * 0.72 + sep_x, min(1.0, dt * 2.4))
+            a.vy = lerp(a.vy, (target_y - a.cy) * 1.50 + sep_y, min(1.0, dt * 3.0))
+            a.cx = clamp(a.cx + a.vx * dt, self.world_w * 0.12, self.world_w * 0.88)
+            a.cy = clamp(a.cy + a.vy * dt, self.world_h * 0.24, self.world_h * 0.76)
+            a.cz = a.home_z + a.z_amp * math.sin(t * (0.30 + a.angel_id * 0.05) + a.drift_b)
 
-        axes = self.basis()
-        self.core_x, self.core_y, self.core_z = self.local_to_world(0.0, -H * 0.11, 0.0, axes)
+            s_yaw = math.sin(a.spin_yaw)
+            yaw_cadence = 0.50 + 0.80 * s_yaw * s_yaw
+            a.spin_yaw = wrap_angle(a.spin_yaw + dt * (0.40 + 0.09 * math.sin(t * 0.48 + a.drift_a)) * yaw_cadence * a.spin_dir)
+            a.tilt_z = lerp(a.tilt_z, clamp(a.vx * 0.05, -0.26, 0.26) + 0.05 * math.sin(t * 0.82 + a.drift_b), min(1.0, dt * 2.6))
+            a.tilt_x = lerp(a.tilt_x, 0.13 + 0.10 * math.sin(a.flap_phase * 0.5) + clamp(a.vy * 0.02, -0.14, 0.14), min(1.0, dt * 2.5))
+
+            axes = self.angel_basis(a)
+            a.core_x, a.core_y, a.core_z = self.angel_local_to_world(a, 0.0, -H * 0.10, 0.0, axes)
 
         beat_hit = self.colors.update(dt)
         pal = PALETTES[self.colors.cur_idx]
-        self.spark_acc += dt * 22.0 + (12.0 if beat_hit else 0.0)
-        while self.spark_acc >= 1.0 and len(self.sparks) < 96:
+        self.spark_acc += dt * 30.0 + (16.0 if beat_hit else 0.0)
+        while self.spark_acc >= 1.0 and len(self.sparks) < 120:
             self.spark_acc -= 1.0
+            a = self.rng.choice(self.angels)
+            axes = self.angel_basis(a)
             side = -1.0 if self.rng.random() < 0.5 else 1.0
-            lx, ly, lz = self.wing_local_point(side, self.rng.random(), 0.75 + 0.25 * self.rng.random())
-            wx, wy, _ = self.local_to_world(lx, ly, lz, axes)
+            lx, ly, lz = self.angel_wing_local_point(a, side, self.rng.random(), 0.75 + 0.25 * self.rng.random())
+            wx, wy, _ = self.angel_local_to_world(a, lx, ly, lz, axes)
             col = pal["tip"] if self.rng.random() < 0.65 else pal["highlight"]  # type: ignore[index]
             self.sparks.append(
                 SparkParticle(
@@ -2508,11 +2568,6 @@ class AsciiRenderer:
     def _draw_clione(self, sim: ClioneSimulation3D) -> None:
         cols, rows = self.cols, self.rows
         aspect = self.CELL_ASPECT
-        H = sim.body_len
-        axes = sim.basis()
-        r_ax, d_ax, f_ax = axes
-        inv_reach = 1.0 / max(1.0, H * 0.72)
-        pulse = 0.88 + 0.12 * math.sin(sim.sim_time * 3.4)
 
         def put_cell(
             wx: float, wy: float, wz: float,
@@ -2526,7 +2581,7 @@ class AsciiRenderer:
             if gx < 0 or gx >= cols or gy < 0 or gy >= rows:
                 return
             idx = gy * cols + gx
-            if tag == -2:
+            if tag <= -2:
                 if wz >= self.zbuf[idx] - 0.08:
                     self.density[idx] = alpha
                     self.zbuf[idx] = wz
@@ -2534,16 +2589,16 @@ class AsciiRenderer:
                     self.dir_x[idx] = dx; self.dir_y[idx] = dy
                     self.light[idx] = lv
                     self.kind[idx] = k_val
-                    self.fin_tag[idx] = -2
+                    self.fin_tag[idx] = tag
                     self.ch_override[idx] = 0
-            elif additive and self.fin_tag[idx] == -2:
+            elif additive and self.fin_tag[idx] <= -2:
                 if wz > self.zbuf[idx] - 0.10:
                     vm = clamp(alpha * 0.45, 0.0, 0.56)
                     self.cr[idx] = min(255.0, self.cr[idx] * (1.0 - vm * 0.35) + r * vm)
                     self.cg[idx] = min(255.0, self.cg[idx] * (1.0 - vm * 0.35) + g * vm)
                     self.cb[idx] = min(255.0, self.cb[idx] * (1.0 - vm * 0.35) + b * vm)
             elif wz >= self.zbuf[idx] - 0.15 or self.density[idx] < 0.08:
-                if self.fin_tag[idx] == -2 and wz < self.zbuf[idx]:
+                if self.fin_tag[idx] <= -2 and wz < self.zbuf[idx]:
                     return
                 self.density[idx] = max(self.density[idx], alpha)
                 self.zbuf[idx] = max(self.zbuf[idx], wz)
@@ -2553,74 +2608,83 @@ class AsciiRenderer:
                 self.kind[idx] = k_val
                 self.fin_tag[idx] = tag
 
-        # 1. Glowing inner visceral core suspended inside torso
-        for iu in range(22):
-            u = iu / 21.0
-            rad = clione_viscera_profile(u, H)
-            if rad <= 0.05:
-                continue
-            ly = lerp(-H * 0.24, H * 0.12, u)
-            for ip in range(28):
-                phi = (ip / 28.0) * TAU
-                cp, sp = math.cos(phi), math.sin(phi)
-                for rf in (0.45, 0.85, 1.0):
-                    wx, wy, wz = sim.local_to_world(cp * rad * rf, ly, sp * rad * rf, axes)
-                    nz = cp * r_ax[2] + sp * f_ax[2]
-                    if rf > 0.9 and nz < -0.15:
-                        continue
-                    d_core = math.sqrt((wx - sim.core_x) ** 2 + (wy - sim.core_y) ** 2 + (wz - sim.core_z) ** 2) * inv_reach
-                    core_g = clamp(0.42 + 0.58 * (1.0 - rf * 0.45) + 0.25 * max(0.0, nz), 0.2, 1.0)
-                    r, g, b, hot = sim.colors.sample_clione_viscera_rgb(d_core, core_g, pulse)
-                    put_cell(wx, wy, wz, r, g, b, clamp(0.72 + 0.28 * core_g, 0.0, 1.0), clamp(core_g + hot * 0.3, 0.0, 1.0), 4, d_ax[0], d_ax[1], -2)
+        for a in sorted(sim.angels, key=lambda item: item.cz):
+            H = a.body_len
+            axes = sim.angel_basis(a)
+            r_ax, d_ax, f_ax = axes
+            inv_reach = 1.0 / max(1.0, H * 0.78)
+            pulse = 0.88 + 0.12 * math.sin(sim.sim_time * 3.4 + a.angel_id * 1.7)
+            v_tag = -(a.angel_id + 2)
+            wl = a.wave_lag
 
-        # 2. Twin rhythmic flapping wing-like parapodia
-        for side in (-1.0, 1.0):
-            for iv in range(18):
-                v = iv / 17.0
-                for iu in range(14):
-                    u = iu / 13.0
-                    lx, ly, lz = sim.wing_local_point(side, u, v)
-                    wx, wy, wz = sim.local_to_world(lx, ly, lz, axes)
-                    d_core = math.sqrt((wx - sim.core_x) ** 2 + (wy - sim.core_y) ** 2 + (wz - sim.core_z) ** 2) * inv_reach
-                    ray_c = 0.5 + 0.5 * math.cos(u * 10.0 * TAU)
-                    ray_rib = ray_c * ray_c
-                    rim_b = math.sin(clamp((v - 0.65) / 0.35, 0.0, 1.0) * math.pi) * 0.72 if v > 0.65 else 0.0
-                    r, g, b, hot = sim.colors.sample_fin_rgb(d_core, v, ray_rib, 0.5, rim_b, 0.30)
-                    put_cell(wx, wy, wz, r, g, b, clamp(0.46 + 0.36 * ray_rib + 0.24 * rim_b + hot * 0.25, 0.0, 1.0), clamp(0.45 + 0.4 * ray_rib + rim_b, 0.0, 1.0), 3 if rim_b > 0.22 else 2, r_ax[0] * side, d_ax[1] + 0.3, 100, additive=True)
-
-        # 3. Translucent outer glass mantle & pointed tail with Fresnel rim glow
-        for is_idx in range(44):
-            s = is_idx / 43.0
-            rx, rz = clione_mantle_profile(s, H)
-            ly = lerp(-H * 0.48, H * 0.56, s)
-            tf = max(0.0, (s - 0.46) / 0.54)
-            sway_x = H * 0.065 * tf * tf * math.sin(sim.flap_phase * 0.5 - tf * 2.1)
-            sway_z = H * 0.048 * tf * tf * math.cos(sim.flap_phase * 0.5 - tf * 1.8)
-            for ip in range(32):
-                phi = (ip / 32.0) * TAU
-                cp, sp = math.cos(phi), math.sin(phi)
-                wx, wy, wz = sim.local_to_world(sway_x + cp * rx, ly, sway_z + sp * rz, axes)
-                nnz = cp * r_ax[2] + sp * f_ax[2]
-                rim = (1.0 - clamp(abs(nnz), 0.0, 1.0)) ** 1.45
-                spec = clamp(cp * 0.25 + max(0.0, nnz) * 0.75, 0.0, 1.0) ** 5.0
-                if rim < 0.22 and spec < 0.25 and s < 0.72:
+            # 1. Glowing inner visceral core suspended inside torso
+            for iu in range(16):
+                u = iu / 15.0
+                rad = clione_viscera_profile(u, H)
+                if rad <= 0.05:
                     continue
-                d_core = math.sqrt((wx - sim.core_x) ** 2 + (wy - sim.core_y) ** 2 + (wz - sim.core_z) ** 2) * inv_reach
-                r, g, b, hot = sim.colors.sample_clione_mantle_rgb(d_core, s, rim, spec)
-                alpha = clamp(0.24 + 0.68 * rim + 0.35 * spec + (0.35 if s > 0.72 else 0.0) + hot * 0.3, 0.0, 1.0)
-                put_cell(wx, wy, wz, r, g, b, alpha, clamp(0.35 + 0.55 * rim + spec, 0.0, 1.0), 3 if rim > 0.52 else 1, d_ax[0], d_ax[1], 200, additive=True)
+                ly = lerp(-H * 0.24, H * 0.12, u)
+                for ip in range(20):
+                    phi = (ip / 20.0) * TAU
+                    cp, sp = math.cos(phi), math.sin(phi)
+                    for rf in (0.50, 1.0):
+                        wx, wy, wz = sim.angel_local_to_world(a, cp * rad * rf, ly, sp * rad * rf, axes)
+                        nz = cp * r_ax[2] + sp * f_ax[2]
+                        if rf > 0.9 and nz < -0.15:
+                            continue
+                        d_core = math.sqrt((wx - a.core_x) ** 2 + (wy - a.core_y) ** 2 + (wz - a.core_z) ** 2) * inv_reach + wl
+                        core_g = clamp(0.42 + 0.58 * (1.0 - rf * 0.45) + 0.25 * max(0.0, nz), 0.2, 1.0)
+                        r, g, b, hot = sim.colors.sample_clione_viscera_rgb(d_core, core_g, pulse)
+                        put_cell(wx, wy, wz, r, g, b, clamp(0.72 + 0.28 * core_g, 0.0, 1.0), clamp(core_g + hot * 0.3, 0.0, 1.0), 4, d_ax[0], d_ax[1], v_tag)
 
-        # 4. Twin translucent cephalic angel horns
-        for side in (-1.0, 1.0):
-            for ih in range(8):
-                u = ih / 7.0
-                lx = side * (H * 0.056 + H * 0.036 * u)
-                ly = -H * 0.445 - H * 0.095 * u
-                lz = H * 0.014 + H * 0.018 * u
-                wx, wy, wz = sim.local_to_world(lx, ly, lz, axes)
-                d_core = math.sqrt((wx - sim.core_x) ** 2 + (wy - sim.core_y) ** 2 + (wz - sim.core_z) ** 2) * inv_reach
-                r, g, b, _ = sim.colors.sample_clione_mantle_rgb(d_core, 0.04, 0.78, 0.45)
-                put_cell(wx, wy, wz, r, g, b, 0.82 - 0.22 * u, 0.85, 3, side * 0.35, -0.92, 220, additive=False)
+            # 2. Twin rhythmic flapping wing-like parapodia
+            for side in (-1.0, 1.0):
+                for iv in range(14):
+                    v = iv / 13.0
+                    for iu in range(10):
+                        u = iu / 9.0
+                        lx, ly, lz = sim.angel_wing_local_point(a, side, u, v)
+                        wx, wy, wz = sim.angel_local_to_world(a, lx, ly, lz, axes)
+                        d_core = math.sqrt((wx - a.core_x) ** 2 + (wy - a.core_y) ** 2 + (wz - a.core_z) ** 2) * inv_reach + wl
+                        ray_c = 0.5 + 0.5 * math.cos(u * 10.0 * TAU)
+                        ray_rib = ray_c * ray_c
+                        rim_b = math.sin(clamp((v - 0.65) / 0.35, 0.0, 1.0) * math.pi) * 0.72 if v > 0.65 else 0.0
+                        r, g, b, hot = sim.colors.sample_fin_rgb(d_core, v, ray_rib, 0.5, rim_b, 0.30)
+                        put_cell(wx, wy, wz, r, g, b, clamp(0.46 + 0.36 * ray_rib + 0.24 * rim_b + hot * 0.25, 0.0, 1.0), clamp(0.45 + 0.4 * ray_rib + rim_b, 0.0, 1.0), 3 if rim_b > 0.22 else 2, r_ax[0] * side, d_ax[1] + 0.3, 100 + a.angel_id * 10, additive=True)
+
+            # 3. Translucent outer glass mantle & pointed tail with Fresnel rim glow
+            for is_idx in range(32):
+                s = is_idx / 31.0
+                rx, rz = clione_mantle_profile(s, H)
+                ly = lerp(-H * 0.48, H * 0.56, s)
+                tf = max(0.0, (s - 0.46) / 0.54)
+                sway_x = H * 0.068 * tf * tf * math.sin(a.flap_phase * 0.5 - tf * 2.1)
+                sway_z = H * 0.050 * tf * tf * math.cos(a.flap_phase * 0.5 - tf * 1.8)
+                for ip in range(24):
+                    phi = (ip / 24.0) * TAU
+                    cp, sp = math.cos(phi), math.sin(phi)
+                    wx, wy, wz = sim.angel_local_to_world(a, sway_x + cp * rx, ly, sway_z + sp * rz, axes)
+                    nnz = cp * r_ax[2] + sp * f_ax[2]
+                    rim = (1.0 - clamp(abs(nnz), 0.0, 1.0)) ** 1.45
+                    spec = clamp(cp * 0.25 + max(0.0, nnz) * 0.75, 0.0, 1.0) ** 5.0
+                    if rim < 0.22 and spec < 0.25 and s < 0.72:
+                        continue
+                    d_core = math.sqrt((wx - a.core_x) ** 2 + (wy - a.core_y) ** 2 + (wz - a.core_z) ** 2) * inv_reach + wl
+                    r, g, b, hot = sim.colors.sample_clione_mantle_rgb(d_core, s, rim, spec)
+                    alpha = clamp(0.24 + 0.68 * rim + 0.35 * spec + (0.35 if s > 0.72 else 0.0) + hot * 0.3, 0.0, 1.0)
+                    put_cell(wx, wy, wz, r, g, b, alpha, clamp(0.35 + 0.55 * rim + spec, 0.0, 1.0), 3 if rim > 0.52 else 1, d_ax[0], d_ax[1], 200 + a.angel_id * 10, additive=True)
+
+            # 4. Twin translucent cephalic angel horns
+            for side in (-1.0, 1.0):
+                for ih in range(6):
+                    u = ih / 5.0
+                    lx = side * (H * 0.052 + H * 0.028 * u)
+                    ly = -H * 0.442 - H * 0.086 * u
+                    lz = H * 0.010 + H * 0.016 * u
+                    wx, wy, wz = sim.angel_local_to_world(a, lx, ly, lz, axes)
+                    d_core = math.sqrt((wx - a.core_x) ** 2 + (wy - a.core_y) ** 2 + (wz - a.core_z) ** 2) * inv_reach + wl
+                    r, g, b, _ = sim.colors.sample_clione_mantle_rgb(d_core, 0.04, 0.78, 0.45)
+                    put_cell(wx, wy, wz, r, g, b, 0.82 - 0.22 * u, 0.85, 3, side * 0.35, -0.92, 220 + a.angel_id * 10, additive=False)
 
     def render_frame(self, sim: BettaSimulation3D | ClioneSimulation3D) -> str:
         self._clear()
@@ -2779,7 +2843,7 @@ if __name__ == "__main__":
         palette_key=args.palette,
         seed=args.seed,
     )
-  </script>
+</script>
 
   <script>
   (() => {
@@ -4020,7 +4084,7 @@ if __name__ == "__main__":
       constructor(worldW, worldH, sharedColors) {
         this.creatureKind = "clione";
         this.appendageLabel = "wings";
-        this.appendageCount = 2;
+        this.appendageCount = 6; // 3 Clione x 2 flapping parapodia wings
         this.worldW = worldW;
         this.worldH = worldH;
         this.simTime = 0.0;
@@ -4035,59 +4099,138 @@ if __name__ == "__main__":
         this.dissolveParticles = [];
         this.reformRadius = 2.0;
 
-        this.bodyLen = this._computeHeight(worldW, worldH);
+        this.baseHeight = this._computeBaseHeight(worldW, worldH);
+        this.bodyLen = this.baseHeight;
         this.colors = sharedColors || new BeatColorWaveEngine();
         this.sparks = [];
         this.sparkAcc = 0.0;
+        this.lure = null;
 
+        this.angels = [];
         this._resetPose();
       }
 
-      _resetPose() {
-        this.cx = this.worldW * 0.50;
-        this.cy = this.worldH * 0.50;
-        this.cz = 0.0;
-        this.vx = 0.0;
-        this.vy = 0.0;
-        this.spinYaw = 0.42;
-        this.spinBoost = 0.0;
-        this.tiltX = 0.10;
-        this.tiltZ = 0.04;
-        this.flapPhase = 0.45;
-        this.driftA = Math.random() * TAU;
-        this.driftB = Math.random() * TAU;
-        this.lure = null;
-
-        const axes = this.basis();
-        const [gx, gy, gz] = this.localToWorld(0.0, -this.bodyLen * 0.10, 0.0, axes);
-        this.coreX = gx; this.coreY = gy; this.coreZ = gz;
-        this.gillX = gx; this.gillY = gy; this.gillZ = gz;
+      _computeBaseHeight(worldW, worldH) {
+        const isPortrait = worldH > worldW * 1.12;
+        const byH = worldH * (isPortrait ? 0.275 : 0.435);
+        const byW = worldW * (isPortrait ? 0.365 : 0.225);
+        return clamp(Math.min(byH, byW), 11.5, 34.0);
       }
 
-      _computeHeight(worldW, worldH) {
-        const isPortrait = worldH > worldW * 1.12;
-        const byH = worldH * (isPortrait ? 0.50 : 0.66);
-        const byW = worldW * (isPortrait ? 0.62 : 0.40);
-        return clamp(Math.min(byH, byW), 16.0, 62.0);
+      _resetPose() {
+        this.baseHeight = this._computeBaseHeight(this.worldW, this.worldH);
+        this.bodyLen = this.baseHeight;
+        this.lure = null;
+        const isPortrait = this.worldH > this.worldW * 1.12;
+
+        // Three smaller Sea Angels arranged in an airy 3D constellation
+        const configs = [
+          {
+            id: 0, scale: 1.04,
+            homeX: isPortrait ? 0.58 : 0.50, homeY: isPortrait ? 0.49 : 0.49,
+            homeZ: 5.5, zAmp: 4.5,
+            driftSpanX: isPortrait ? 0.08 : 0.11, driftSpanY: 0.045,
+            driftFreqX: 0.24, driftFreqY: 0.36,
+            flapRate: 2.92, flapPhase: 0.25,
+            spinYaw: 0.36, spinDir: 1.0,
+            waveLag: 0.00,
+            lureOffX: 0.0, lureOffY: -0.04,
+          },
+          {
+            id: 1, scale: 0.88,
+            homeX: isPortrait ? 0.34 : 0.26, homeY: isPortrait ? 0.29 : 0.44,
+            homeZ: -2.0, zAmp: 5.5,
+            driftSpanX: isPortrait ? 0.08 : 0.09, driftSpanY: 0.050,
+            driftFreqX: 0.29, driftFreqY: 0.41,
+            flapRate: 3.16, flapPhase: 2.35,
+            spinYaw: -0.54, spinDir: -1.0,
+            waveLag: 0.11,
+            lureOffX: -0.95, lureOffY: -0.45,
+          },
+          {
+            id: 2, scale: 0.80,
+            homeX: isPortrait ? 0.38 : 0.74, homeY: isPortrait ? 0.69 : 0.56,
+            homeZ: -5.5, zAmp: 5.0,
+            driftSpanX: isPortrait ? 0.08 : 0.09, driftSpanY: 0.050,
+            driftFreqX: 0.21, driftFreqY: 0.33,
+            flapRate: 2.74, flapPhase: 4.45,
+            spinYaw: 0.72, spinDir: 1.0,
+            waveLag: 0.21,
+            lureOffX: 0.92, lureOffY: 0.48,
+          },
+        ];
+
+        this.angels = configs.map((cfg) => {
+          const H = this.baseHeight * cfg.scale;
+          const a = {
+            ...cfg,
+            bodyLen: H,
+            cx: this.worldW * cfg.homeX,
+            cy: this.worldH * cfg.homeY,
+            cz: cfg.homeZ,
+            vx: 0.0,
+            vy: 0.0,
+            spinBoost: 0.0,
+            tiltX: 0.12,
+            tiltZ: 0.03 * cfg.spinDir,
+            driftA: cfg.id * 2.15 + Math.random() * 1.4,
+            driftB: cfg.id * 1.85 + Math.random() * 1.4,
+            coreX: this.worldW * cfg.homeX,
+            coreY: this.worldH * cfg.homeY,
+            coreZ: cfg.homeZ,
+          };
+          const axes = this.angelBasis(a);
+          const [gx, gy, gz] = this.angelLocalToWorld(a, 0.0, -H * 0.10, 0.0, axes);
+          a.coreX = gx; a.coreY = gy; a.coreZ = gz;
+          return a;
+        });
+
+        this.gillX = this.worldW * 0.50;
+        this.gillY = this.worldH * 0.50;
+        this.gillZ = 0.0;
       }
 
       resize(newW, newH) {
         if (Math.abs(newW - this.worldW) < 0.2 && Math.abs(newH - this.worldH) < 0.2) return;
+        const prevPortrait = this.worldH > this.worldW * 1.12;
+        const nextPortrait = newH > newW * 1.12;
         const sx = newW / Math.max(1.0, this.worldW);
         const sy = newH / Math.max(1.0, this.worldH);
         this.worldW = newW;
         this.worldH = newH;
-        this.bodyLen = this._computeHeight(newW, newH);
-        this.cx = clamp(this.cx * sx, newW * 0.24, newW * 0.76);
-        this.cy = clamp(this.cy * sy, newH * 0.34, newH * 0.72);
+        this.baseHeight = this._computeBaseHeight(newW, newH);
+        this.bodyLen = this.baseHeight;
+
+        const homes = nextPortrait
+          ? [[0.58, 0.49], [0.34, 0.29], [0.38, 0.69]]
+          : [[0.50, 0.49], [0.26, 0.44], [0.74, 0.56]];
+
+        for (let i = 0; i < this.angels.length; i++) {
+          const a = this.angels[i];
+          a.bodyLen = this.baseHeight * a.scale;
+          a.homeX = homes[i][0];
+          a.homeY = homes[i][1];
+          a.driftSpanX = nextPortrait ? 0.08 : (i === 0 ? 0.11 : 0.09);
+          if (prevPortrait !== nextPortrait) {
+            a.cx = newW * a.homeX;
+            a.cy = newH * a.homeY;
+          } else {
+            a.cx = clamp(a.cx * sx, newW * 0.14, newW * 0.86);
+            a.cy = clamp(a.cy * sy, newH * 0.20, newH * 0.80);
+          }
+        }
+        this.gillX = newW * 0.50;
+        this.gillY = newH * 0.50;
       }
 
       triggerManualTurn() {
         if (this.loopPhase !== "SWIM") return;
-        this.spinBoost = 2.65;
+        for (let i = 0; i < this.angels.length; i++) {
+          this.angels[i].spinBoost = 2.45 + i * 0.35;
+        }
         this.lure = null;
         this.colors.triggerBeat();
-        this._burstWaveSparks(22);
+        this._burstWaveSparks(26);
       }
 
       triggerManualLoop() {
@@ -4100,7 +4243,7 @@ if __name__ == "__main__":
 
       setLure(wx, wy) {
         if (this.loopPhase !== "SWIM") return;
-        this.lure = { x: wx, y: wy, ttl: 4.8 };
+        this.lure = { x: wx, y: wy, ttl: 5.0 };
       }
 
       projectPoint(wx, wy, wz, cellAspect) {
@@ -4114,10 +4257,10 @@ if __name__ == "__main__":
         ];
       }
 
-      basis() {
-        const cy = Math.cos(this.spinYaw), sy = Math.sin(this.spinYaw);
-        const cx = Math.cos(this.tiltX),   sx = Math.sin(this.tiltX);
-        const cz = Math.cos(this.tiltZ),   sz = Math.sin(this.tiltZ);
+      angelBasis(a) {
+        const cy = Math.cos(a.spinYaw), sy = Math.sin(a.spinYaw);
+        const cx = Math.cos(a.tiltX),   sx = Math.sin(a.tiltX);
+        const cz = Math.cos(a.tiltZ),   sz = Math.sin(a.tiltZ);
         function rot(x, y, z) {
           const x1 = x * cy + z * sy;
           const z1 = -x * sy + z * cy;
@@ -4134,27 +4277,27 @@ if __name__ == "__main__":
         };
       }
 
-      localToWorld(lx, ly, lz, axes) {
+      angelLocalToWorld(a, lx, ly, lz, axes) {
         const r = axes.r, d = axes.d, f = axes.f;
         return [
-          this.cx + lx * r[0] + ly * d[0] + lz * f[0],
-          this.cy + lx * r[1] + ly * d[1] + lz * f[1],
-          this.cz + lx * r[2] + ly * d[2] + lz * f[2],
+          a.cx + lx * r[0] + ly * d[0] + lz * f[0],
+          a.cy + lx * r[1] + ly * d[1] + lz * f[1],
+          a.cz + lx * r[2] + ly * d[2] + lz * f[2],
         ];
       }
 
-      tailSwayLocal(s) {
-        const H = this.bodyLen;
+      angelTailSwayLocal(a, s) {
+        const H = a.bodyLen;
         if (s <= 0.44) return [0.0, 0.0];
         const tf = (s - 0.44) / 0.56;
         const tf2 = tf * tf;
-        const sx = H * 0.072 * tf2 * Math.sin(this.flapPhase * 0.50 - tf * 2.15 + this.driftA * 0.4) - clamp(this.vx * 0.14, -H * 0.08, H * 0.08) * tf2;
-        const sz = H * 0.056 * tf2 * Math.cos(this.flapPhase * 0.50 - tf * 1.85);
+        const sx = H * 0.075 * tf2 * Math.sin(a.flapPhase * 0.50 - tf * 2.15 + a.driftA * 0.4) - clamp(a.vx * 0.14, -H * 0.08, H * 0.08) * tf2;
+        const sz = H * 0.058 * tf2 * Math.cos(a.flapPhase * 0.50 - tf * 1.85);
         return [sx, sz];
       }
 
-      wingLocalPoint(side, u, v) {
-        const H = this.bodyLen;
+      angelWingLocalPoint(a, side, u, v) {
+        const H = a.bodyLen;
         const c = (u - 0.5) * 2.0; // -1 leading edge, +1 trailing edge
         const span = H * 0.62 * v;
         const chordEnv = Math.pow(Math.sin(clamp(v * 0.92 + 0.08, 0.0, 1.0) * Math.PI), 0.62);
@@ -4165,13 +4308,13 @@ if __name__ == "__main__":
 
         // Rhythmic 3D figure-8 pteropod rowing & feathering twist with fluid spanwise lag
         const lag = v * 0.76 + Math.max(0.0, c) * 0.28;
-        const ph = this.flapPhase - lag;
+        const ph = a.flapPhase - lag;
         const flapAng = 0.58 * Math.sin(ph) + 0.10 * Math.sin(ph * 2.0) - 0.06;
         const rowAng = -0.28 * Math.cos(ph) - 0.22 * v;
         const twistAng = 0.52 * Math.cos(ph) * (0.32 + 0.68 * v);
 
         const ct = Math.cos(twistAng), st = Math.sin(twistAng);
-        const flutter = H * 0.024 * v * Math.pow(u, 1.35) * Math.sin(v * 7.2 - this.simTime * 4.3 + u * 5.0);
+        const flutter = H * 0.024 * v * Math.pow(u, 1.35) * Math.sin(v * 7.2 - this.simTime * 4.3 + u * 5.0 + a.id);
         const wy0 = localY * ct;
         const wz0 = localY * st + flutter;
 
@@ -4190,66 +4333,90 @@ if __name__ == "__main__":
 
       _updateMotion(dt) {
         const t = this.simTime;
-        const H = this.bodyLen;
         const isPortrait = this.worldH > this.worldW * 1.12;
-
-        // Rhythmic wing-flap frequency speeds up gracefully during pirouette burst
-        const flapRate = 2.95 + this.spinBoost * 0.65;
-        this.flapPhase += dt * flapRate;
-        this.spinBoost *= Math.exp(-1.55 * dt);
-
-        // Graceful Lissajous drift + wingbeat-synced gentle upward buoyancy bob
-        const driftSpanX = isPortrait ? 0.12 : 0.17;
-        let targetX = this.worldW * (0.50 + driftSpanX * Math.sin(t * 0.26 + this.driftA) + 0.04 * Math.cos(t * 0.51 + this.driftB));
-        const buoyancyBob = -H * 0.068 * Math.sin(this.flapPhase - 0.62) - H * 0.014 * Math.sin(this.flapPhase * 2.0 - 0.4);
-        const baseYFrac = isPortrait ? 0.50 : 0.54;
-        let targetY = this.worldH * (baseYFrac + 0.045 * Math.sin(t * 0.38 + this.driftB)) + buoyancyBob;
-
         if (this.lure) {
           this.lure.ttl -= dt;
-          const dist = Math.hypot(this.lure.x - this.cx, this.lure.y - this.cy);
-          if (this.lure.ttl <= 0.0 || dist < H * 0.22) {
+          const lead = this.angels[0];
+          const distLead = Math.hypot(this.lure.x - lead.cx, this.lure.y - lead.cy);
+          if (this.lure.ttl <= 0.0 || distLead < lead.bodyLen * 0.30) {
             this.lure = null;
-          } else {
-            targetX = clamp(this.lure.x, this.worldW * 0.20, this.worldW * 0.80);
-            targetY = clamp(this.lure.y, this.worldH * 0.34, this.worldH * 0.72) + buoyancyBob * 0.55;
           }
         }
 
-        const pullK = this.lure ? 1.35 : 0.68;
-        this.vx = lerp(this.vx, (targetX - this.cx) * pullK, Math.min(1.0, dt * 2.4));
-        this.vy = lerp(this.vy, (targetY - this.cy) * 1.55, Math.min(1.0, dt * 3.1));
+        const minSep = this.baseHeight * (isPortrait ? 0.88 : 1.05);
 
-        this.cx = clamp(this.cx + this.vx * dt, this.worldW * 0.18, this.worldW * 0.82);
-        this.cy = clamp(this.cy + this.vy * dt, this.worldH * (isPortrait ? 0.26 : 0.36), this.worldH * 0.74);
-        this.cz = H * 0.14 * Math.sin(t * 0.34 + this.driftB);
+        for (let i = 0; i < this.angels.length; i++) {
+          const a = this.angels[i];
+          const H = a.bodyLen;
 
-        // Smooth 360-deg 3D axial rotation lingering gracefully through iconic 3/4 wing views
-        const sYaw = Math.sin(this.spinYaw);
-        const yawCadence = 0.52 + 0.78 * sYaw * sYaw;
-        const baseSpin = (0.44 + 0.10 * Math.sin(t * 0.52 + this.driftA)) * yawCadence;
-        this.spinYaw = wrapAngle(this.spinYaw + (baseSpin + this.spinBoost) * dt);
-        const desiredTiltZ = clamp(this.vx * 0.048, -0.26, 0.26) + 0.055 * Math.sin(t * 0.82 + this.driftB);
-        const desiredTiltX = 0.13 + 0.10 * Math.sin(this.flapPhase * 0.50) + clamp(this.vy * 0.018, -0.15, 0.15);
-        this.tiltZ = lerp(this.tiltZ, desiredTiltZ, Math.min(1.0, dt * 2.6));
-        this.tiltX = lerp(this.tiltX, desiredTiltX, Math.min(1.0, dt * 2.5));
+          const flapRate = a.flapRate + a.spinBoost * 0.62;
+          a.flapPhase += dt * flapRate;
+          a.spinBoost *= Math.exp(-1.55 * dt);
 
-        const axes = this.basis();
-        const [gx, gy, gz] = this.localToWorld(0.0, -H * 0.10, 0.0, axes);
-        this.coreX = gx; this.coreY = gy; this.coreZ = gz;
-        this.gillX = gx; this.gillY = gy; this.gillZ = gz;
+          const buoyancyBob = -H * 0.072 * Math.sin(a.flapPhase - 0.62) - H * 0.014 * Math.sin(a.flapPhase * 2.0 - 0.4);
+          let targetX = this.worldW * (a.homeX + a.driftSpanX * Math.sin(t * a.driftFreqX + a.driftA) + 0.028 * Math.cos(t * (a.driftFreqX * 1.9) + a.driftB));
+          let targetY = this.worldH * (a.homeY + a.driftSpanY * Math.sin(t * a.driftFreqY + a.driftB)) + buoyancyBob;
+
+          if (this.lure) {
+            targetX = clamp(this.lure.x + a.lureOffX * this.baseHeight * 0.72, this.worldW * 0.14, this.worldW * 0.86);
+            targetY = clamp(this.lure.y + a.lureOffY * this.baseHeight * 0.65, this.worldH * 0.22, this.worldH * 0.78) + buoyancyBob * 0.55;
+          }
+
+          // Gentle mutual separation so the 3 Sea Angels weave cleanly without crowding
+          let sepX = 0.0, sepY = 0.0;
+          for (let j = 0; j < this.angels.length; j++) {
+            if (i === j) continue;
+            const o = this.angels[j];
+            const dx = a.cx - o.cx, dy = a.cy - o.cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 0.01 && dist < minSep) {
+              const push = ((minSep - dist) / minSep) * 1.45;
+              sepX += (dx / dist) * push * this.baseHeight * 0.42;
+              sepY += (dy / dist) * push * this.baseHeight * 0.42;
+            }
+          }
+
+          const pullK = this.lure ? 1.30 : 0.72;
+          a.vx = lerp(a.vx, (targetX - a.cx) * pullK + sepX, Math.min(1.0, dt * 2.4));
+          a.vy = lerp(a.vy, (targetY - a.cy) * 1.50 + sepY, Math.min(1.0, dt * 3.0));
+
+          const padMinY = isPortrait ? 0.18 : 0.27;
+          const padMaxY = isPortrait ? 0.82 : 0.76;
+          a.cx = clamp(a.cx + a.vx * dt, this.worldW * 0.12, this.worldW * 0.88);
+          a.cy = clamp(a.cy + a.vy * dt, this.worldH * padMinY, this.worldH * padMaxY);
+          a.cz = a.homeZ + a.zAmp * Math.sin(t * (0.30 + i * 0.05) + a.driftB);
+
+          // Smooth 360-deg 3D axial rotation lingering gracefully through iconic 3/4 wing views
+          const sYaw = Math.sin(a.spinYaw);
+          const yawCadence = 0.50 + 0.80 * sYaw * sYaw;
+          const baseSpin = (0.40 + 0.09 * Math.sin(t * 0.48 + a.driftA)) * yawCadence * a.spinDir;
+          a.spinYaw = wrapAngle(a.spinYaw + (baseSpin + a.spinBoost * a.spinDir) * dt);
+
+          const desiredTiltZ = clamp(a.vx * 0.052, -0.28, 0.28) + 0.055 * Math.sin(t * 0.82 + a.driftB);
+          const desiredTiltX = 0.13 + 0.10 * Math.sin(a.flapPhase * 0.50) + clamp(a.vy * 0.020, -0.15, 0.15);
+          a.tiltZ = lerp(a.tiltZ, desiredTiltZ, Math.min(1.0, dt * 2.6));
+          a.tiltX = lerp(a.tiltX, desiredTiltX, Math.min(1.0, dt * 2.5));
+
+          const axes = this.angelBasis(a);
+          const [gx, gy, gz] = this.angelLocalToWorld(a, 0.0, -H * 0.10, 0.0, axes);
+          a.coreX = gx; a.coreY = gy; a.coreZ = gz;
+        }
+
+        const lead = this.angels[0];
+        this.gillX = lead.coreX; this.gillY = lead.coreY; this.gillZ = lead.coreZ;
       }
 
       _burstWaveSparks(count) {
         const pal = PALETTES[this.colors.curIdx];
-        for (let i = 0; i < count && this.sparks.length < 150; i++) {
+        for (let i = 0; i < count && this.sparks.length < 180; i++) {
+          const a = this.angels[i % this.angels.length];
           const ang = Math.random() * TAU;
-          const spd = 2.0 + Math.random() * 5.0;
+          const spd = 1.8 + Math.random() * 4.6;
           const col = i % 3 === 0 ? WHITE_HOT : (i % 2 === 0 ? pal.tip : pal.highlight);
           this.sparks.push({
-            x: this.coreX + (Math.random() - 0.5) * this.bodyLen * 0.32,
-            y: this.coreY + (Math.random() - 0.5) * this.bodyLen * 0.38,
-            z: this.coreZ + (Math.random() - 0.5) * 4.0,
+            x: a.coreX + (Math.random() - 0.5) * a.bodyLen * 0.36,
+            y: a.coreY + (Math.random() - 0.5) * a.bodyLen * 0.42,
+            z: a.coreZ + (Math.random() - 0.5) * 4.0,
             vx: Math.cos(ang) * spd,
             vy: Math.sin(ang) * spd * 0.85,
             age: 0.0,
@@ -4263,31 +4430,33 @@ if __name__ == "__main__":
 
       _updateSparks(dt, beatHit) {
         const pal = PALETTES[this.colors.curIdx];
-        if (beatHit) this._burstWaveSparks(20);
+        if (beatHit) this._burstWaveSparks(24);
 
         if (this.loopPhase === "SWIM" || this.loopPhase === "REFORM") {
-          const rate = 24.0 + (this.spinBoost > 0.4 ? 22.0 : 0.0) + (this.colors.waveRadius < 1.3 ? 26.0 : 0.0);
+          const hasSpin = this.angels.some((a) => a.spinBoost > 0.4);
+          const rate = 34.0 + (hasSpin ? 26.0 : 0.0) + (this.colors.waveRadius < 1.35 ? 28.0 : 0.0);
           this.sparkAcc += dt * rate;
-          const axes = this.basis();
-          while (this.sparkAcc >= 1.0 && this.sparks.length < 140) {
+          while (this.sparkAcc >= 1.0 && this.sparks.length < 170) {
             this.sparkAcc -= 1.0;
+            const a = this.angels[(Math.random() * this.angels.length) | 0];
+            const axes = this.angelBasis(a);
             let sx, sy, sz;
             if (Math.random() < 0.78) {
               const side = Math.random() < 0.5 ? -1.0 : 1.0;
-              const [lx, ly, lz] = this.wingLocalPoint(side, Math.random(), 0.72 + Math.random() * 0.28);
-              [sx, sy, sz] = this.localToWorld(lx, ly, lz, axes);
+              const [lx, ly, lz] = this.angelWingLocalPoint(a, side, Math.random(), 0.72 + Math.random() * 0.28);
+              [sx, sy, sz] = this.angelLocalToWorld(a, lx, ly, lz, axes);
             } else {
-              const [twx, twz] = this.tailSwayLocal(0.95);
-              [sx, sy, sz] = this.localToWorld(twx, this.bodyLen * 0.54, twz, axes);
+              const [twx, twz] = this.angelTailSwayLocal(a, 0.95);
+              [sx, sy, sz] = this.angelLocalToWorld(a, twx, a.bodyLen * 0.54, twz, axes);
             }
-            const isHot = this.colors.waveRadius < 1.25 && Math.random() < 0.35;
+            const isHot = this.colors.waveRadius < 1.3 && Math.random() < 0.35;
             const col = isHot ? WHITE_HOT : (Math.random() < 0.55 ? pal.tip : pal.highlight);
             this.sparks.push({
-              x: sx + (Math.random() - 0.5) * 1.4,
-              y: sy + (Math.random() - 0.5) * 1.4,
+              x: sx + (Math.random() - 0.5) * 1.2,
+              y: sy + (Math.random() - 0.5) * 1.2,
               z: sz,
-              vx: (Math.random() - 0.5) * 2.2 - this.vx * 0.25,
-              vy: (Math.random() - 0.42) * 2.0 + 0.45,
+              vx: (Math.random() - 0.5) * 2.0 - a.vx * 0.22,
+              vy: (Math.random() - 0.42) * 1.8 + 0.40,
               age: 0.0,
               maxAge: 0.95 + Math.random() * 1.95,
               phase: Math.random() * TAU,
@@ -4296,21 +4465,21 @@ if __name__ == "__main__":
             });
           }
         } else if (this.loopPhase === "SEED") {
-          this.sparkAcc += dt * 32.0;
-          const cx = this.worldW * 0.5, cy = this.worldH * 0.5;
-          while (this.sparkAcc >= 1.0 && this.sparks.length < 90) {
+          this.sparkAcc += dt * 42.0;
+          while (this.sparkAcc >= 1.0 && this.sparks.length < 110) {
             this.sparkAcc -= 1.0;
+            const a = this.angels[(Math.random() * this.angels.length) | 0];
             const ang = Math.random() * TAU;
-            const dist = 5.0 + Math.random() * (this.bodyLen * 0.62);
-            const sx = cx + Math.cos(ang) * dist;
-            const sy = cy + Math.sin(ang) * dist * 0.80;
-            const pull = 3.2 + Math.random() * 3.0;
+            const dist = 3.5 + Math.random() * (a.bodyLen * 0.65);
+            const sx = a.cx + Math.cos(ang) * dist;
+            const sy = a.cy + Math.sin(ang) * dist * 0.80;
+            const pull = 3.0 + Math.random() * 2.8;
             this.sparks.push({
               x: sx, y: sy, z: 0.0,
-              vx: -Math.cos(ang) * pull - Math.sin(ang) * 1.6,
-              vy: -Math.sin(ang) * pull * 0.80 + Math.cos(ang) * 1.2,
+              vx: -Math.cos(ang) * pull - Math.sin(ang) * 1.4,
+              vy: -Math.sin(ang) * pull * 0.80 + Math.cos(ang) * 1.1,
               age: 0.0,
-              maxAge: 0.65 + Math.random() * 0.65,
+              maxAge: 0.60 + Math.random() * 0.65,
               phase: Math.random() * TAU,
               r: 68 + Math.random() * 90,
               g: 185 + Math.random() * 70,
@@ -4385,14 +4554,14 @@ if __name__ == "__main__":
             this.loopTimer = 0.0;
             this.reformRadius = 0.0;
             this.colors.triggerBeat();
-            this._burstWaveSparks(24);
+            this._burstWaveSparks(28);
           }
         } else if (this.loopPhase === "REFORM") {
           this._updateMotion(dt);
           this.colors.update(dt, false);
           this._updateSparks(dt, false);
           const prog = clamp(this.loopTimer / this.reformDuration, 0.0, 1.0);
-          this.reformRadius = smoothstep(0.0, 1.0, prog) * 1.45;
+          this.reformRadius = smoothstep(0.0, 1.0, prog) * 1.65;
           if (this.loopTimer >= this.reformDuration) {
             this.loopPhase = "SWIM";
             this.loopTimer = 0.0;
@@ -4982,36 +5151,48 @@ if __name__ == "__main__":
 
       _drawBlueSeedLight(sim, cellAspect) {
         const cols = this.cols, rows = this.rows;
-        const cx = Math.floor(sim.worldW * 0.5 * cellAspect);
-        const cy = Math.floor(sim.worldH * 0.5);
         const prog = clamp(sim.loopTimer / sim.seedDuration, 0.0, 1.0);
-        const pulse = 0.78 + 0.22 * Math.sin(sim.simTime * 11.0);
-        const radius = (2.2 + 4.4 * Math.sin(prog * Math.PI * 0.85)) * pulse;
-        const rCeil = Math.ceil(radius * 2.2);
+        const seeds = (sim.creatureKind === "clione" && sim.angels)
+          ? sim.angels.map((a, i) => ({
+              cx: Math.floor(a.cx * cellAspect),
+              cy: Math.floor(a.cy),
+              scale: 0.72 * a.scale,
+              phaseOff: i * 1.4,
+            }))
+          : [{ cx: Math.floor(sim.worldW * 0.5 * cellAspect), cy: Math.floor(sim.worldH * 0.5), scale: 1.0, phaseOff: 0.0 }];
 
-        const minX = Math.max(0, cx - rCeil);
-        const maxX = Math.min(cols - 1, cx + rCeil);
-        const minY = Math.max(0, cy - rCeil);
-        const maxY = Math.min(rows - 1, cy + rCeil);
-        this._expandBounds(minX, maxX, minY, maxY);
+        for (let si = 0; si < seeds.length; si++) {
+          const sd = seeds[si];
+          const pulse = 0.78 + 0.22 * Math.sin(sim.simTime * 11.0 + sd.phaseOff);
+          const radius = (2.2 + 4.4 * Math.sin(prog * Math.PI * 0.85)) * pulse * sd.scale;
+          const rCeil = Math.ceil(radius * 2.2);
 
-        for (let y = minY; y <= maxY; y++) {
-          const rowOff = y * cols;
-          for (let x = minX; x <= maxX; x++) {
-            const dx = (x - cx) / cellAspect;
-            const dy = y - cy;
-            const dist = Math.hypot(dx, dy);
-            if (dist > radius * 1.45) continue;
-            const u = clamp(1.0 - dist / (radius * 1.45), 0.0, 1.0);
-            const glow = Math.pow(u, 1.65) * pulse;
-            if (glow < 0.08) continue;
+          const minX = Math.max(0, sd.cx - rCeil);
+          const maxX = Math.min(cols - 1, sd.cx + rCeil);
+          const minY = Math.max(0, sd.cy - rCeil);
+          const maxY = Math.min(rows - 1, sd.cy + rCeil);
+          this._expandBounds(minX, maxX, minY, maxY);
 
-            const idx = rowOff + x;
-            this.density[idx] = glow;
-            this.chCode[idx] = glow > 0.78 ? 64 : (glow > 0.52 ? 42 : (glow > 0.28 ? 43 : 46)); // @ * + .
-            this.cr[idx] = lerp(24, 235, Math.pow(glow, 1.4));
-            this.cg[idx] = lerp(128, 248, Math.pow(glow, 1.1));
-            this.cb[idx] = 255;
+          for (let y = minY; y <= maxY; y++) {
+            const rowOff = y * cols;
+            for (let x = minX; x <= maxX; x++) {
+              const dx = (x - sd.cx) / cellAspect;
+              const dy = y - sd.cy;
+              const dist = Math.hypot(dx, dy);
+              if (dist > radius * 1.45) continue;
+              const u = clamp(1.0 - dist / (radius * 1.45), 0.0, 1.0);
+              const glow = Math.pow(u, 1.65) * pulse;
+              if (glow < 0.08) continue;
+
+              const idx = rowOff + x;
+              if (glow > this.density[idx]) {
+                this.density[idx] = glow;
+                this.chCode[idx] = glow > 0.78 ? 64 : (glow > 0.52 ? 42 : (glow > 0.28 ? 43 : 46)); // @ * + .
+                this.cr[idx] = lerp(24, 235, Math.pow(glow, 1.4));
+                this.cg[idx] = lerp(128, 248, Math.pow(glow, 1.1));
+                this.cb[idx] = 255;
+              }
+            }
           }
         }
       }
@@ -5043,13 +5224,13 @@ if __name__ == "__main__":
       }
 
       // =======================================================================
-      // 3D Clione (Sea Angel) Translucent Mantle, Glowing Core & Wing Passes
+      // 3D Clione (Sea Angel Trio) Translucent Mantle, Glowing Core & Wing Passes
       // =======================================================================
       _rasterizeClioneVisceraTriangle(
         x0, y0, z0, nx0, ny0, nz0, d0,
         x1, y1, z1, nx1, ny1, nz1, d1,
         x2, y2, z2, nx2, ny2, nz2, d2,
-        sim, pulse, intensityScale, rgbTmp
+        sim, pulse, intensityScale, visceraTag, rgbTmp
       ) {
         const cols = this.cols, rows = this.rows;
         let minX = Math.floor(Math.min(x0, x1, x2));
@@ -5093,7 +5274,7 @@ if __name__ == "__main__":
               }
               const z = w0 * z0 + w1 * z1 + w2 * z2;
               const idx = rowOff + x;
-              if (finTag[idx] !== -2 || z >= zbuf[idx] - 0.04) {
+              if (finTag[idx] === -1 || z >= zbuf[idx] - 0.04) {
                 const nx = w0 * nx0 + w1 * nx1 + w2 * nx2;
                 const ny = w0 * ny0 + w1 * ny1 + w2 * ny2;
                 const nz = w0 * nz0 + w1 * nz1 + w2 * nz2;
@@ -5117,7 +5298,7 @@ if __name__ == "__main__":
                 dirX[idx] = -nny; dirY[idx] = nnx;
                 light[idx] = clamp(coreGlow + hot * 0.32, 0.0, 1.0);
                 kind[idx] = 7;
-                finTag[idx] = -2;
+                finTag[idx] = visceraTag;
                 chCode[idx] = 0;
               }
             }
@@ -5133,7 +5314,7 @@ if __name__ == "__main__":
         x0, y0, z0, nx0, ny0, nz0, s0, p0, d0,
         x1, y1, z1, nx1, ny1, nz1, s1, p1, d1,
         x2, y2, z2, nx2, ny2, nz2, s2, p2, d2,
-        isFront, isHorn, sim, rgbTmp
+        isFront, isHorn, sim, tagBase, visceraTag, rgbTmp
       ) {
         const cols = this.cols, rows = this.rows;
         let minX = Math.floor(Math.min(x0, x1, x2));
@@ -5163,6 +5344,11 @@ if __name__ == "__main__":
         const colors = sim.colors;
         const reforming = sim.loopPhase === "REFORM";
         const reformRad = sim.reformRadius;
+        const backTag = tagBase + 50000;
+        const frontTag = tagBase + 60000;
+        const hornTag = tagBase + 61000;
+        const wingMin = tagBase + 30000;
+        const wingMax = tagBase + 40000;
 
         for (let y = minY; y <= maxY; y++) {
           let w0 = w0Row, w1 = w1Row;
@@ -5205,14 +5391,16 @@ if __name__ == "__main__":
               if (!isFront) {
                 // Back glass wall of translucent mantle (subtle gossamer depth behind viscera)
                 const alphaBack = clamp(0.11 + 0.26 * rim + 0.08 * meridian + 0.24 * tailBoost + 0.30 * hot, 0.0, 0.62);
-                if (alphaBack > density[idx] && prevTag === -1) {
-                  density[idx] = alphaBack;
+                if (prevTag === -1 || (z >= zbuf[idx] - 0.05 && prevTag !== backTag)) {
+                  density[idx] = Math.max(density[idx], alphaBack);
                   zbuf[idx] = z;
-                  cr[idx] = r * 0.62; cg[idx] = g * 0.62; cb[idx] = b * 0.68;
+                  cr[idx] = prevTag === -1 ? r * 0.62 : Math.min(255.0, cr[idx] * 0.55 + r * 0.52);
+                  cg[idx] = prevTag === -1 ? g * 0.62 : Math.min(255.0, cg[idx] * 0.55 + g * 0.52);
+                  cb[idx] = prevTag === -1 ? b * 0.68 : Math.min(255.0, cb[idx] * 0.55 + b * 0.56);
                   dirX[idx] = -nny; dirY[idx] = nnx;
                   light[idx] = clamp(0.24 + 0.40 * rim + 0.30 * hot, 0.0, 1.0);
                   kind[idx] = 6;
-                  finTag[idx] = 50000;
+                  finTag[idx] = backTag;
                   chCode[idx] = 0;
                 }
               } else {
@@ -5223,8 +5411,8 @@ if __name__ == "__main__":
                   0.0,
                   1.0
                 );
-                if (prevTag === -2) {
-                  // Glass shell in front of the glowing inner viscera: preserve glowing core!
+                if (prevTag === visceraTag) {
+                  // Glass shell in front of this angel's own glowing inner viscera: preserve core!
                   if (z >= zbuf[idx] - 0.12) {
                     const glassSheen = clamp(0.08 + rim * 0.56 + spec * 0.46 + meridian * 0.12 + hot * 0.76, 0.0, 0.84);
                     cr[idx] = Math.min(255.0, cr[idx] * (1.0 - glassSheen * 0.38) + r * glassSheen);
@@ -5235,8 +5423,8 @@ if __name__ == "__main__":
                       light[idx] = Math.min(1.0, light[idx] + 0.18);
                     }
                   }
-                } else if (prevTag >= 30000 && prevTag < 40000) {
-                  // Translucent front mantle overlapping a far/near wing
+                } else if (prevTag >= wingMin && prevTag < wingMax) {
+                  // Translucent front mantle overlapping this angel's own far/near wing
                   if (z >= zbuf[idx] - 0.08) {
                     const vm = clamp(alphaFront * 0.72, 0.0, 0.85);
                     cr[idx] = Math.min(255.0, cr[idx] * (1.0 - vm * 0.45) + r * vm);
@@ -5249,17 +5437,22 @@ if __name__ == "__main__":
                       kind[idx] = rim > 0.52 ? 3 : 6;
                     }
                   }
-                } else if (prevTag !== 60000 || z >= zbuf[idx] - 0.04 || alphaFront > density[idx]) {
-                  // Open void or back mantle: crisp luminous crystal glass shell
+                } else if (prevTag === -1 || prevTag === backTag || z >= zbuf[idx] - 0.04 || (prevTag === frontTag && alphaFront > density[idx])) {
                   const lum = clamp(0.44 + 0.58 * rim + 0.48 * spec + 0.24 * tailBoost + 0.45 * hot + hornBoost * 0.4, 0.32, 1.25);
                   const br = clamp(r * lum, 0.0, 255.0);
                   const bg = clamp(g * lum, 0.0, 255.0);
                   const bb = clamp(b * lum, 0.0, 255.0);
-                  if (prevTag === 50000) {
-                    // Combine faint back glass wall with bright front glass wall
+                  if (prevTag === backTag) {
                     cr[idx] = Math.min(255.0, cr[idx] * 0.35 + br);
                     cg[idx] = Math.min(255.0, cg[idx] * 0.35 + bg);
                     cb[idx] = Math.min(255.0, cb[idx] * 0.35 + bb);
+                    density[idx] = Math.min(1.0, Math.max(density[idx], alphaFront));
+                  } else if (prevTag !== -1 && prevTag !== frontTag && prevTag !== hornTag) {
+                    // Front glass passing in front of a farther Clione
+                    const vm = clamp(alphaFront * 0.86, 0.28, 0.94);
+                    cr[idx] = Math.min(255.0, cr[idx] * (1.0 - vm * 0.65) + br * vm);
+                    cg[idx] = Math.min(255.0, cg[idx] * (1.0 - vm * 0.65) + bg * vm);
+                    cb[idx] = Math.min(255.0, cb[idx] * (1.0 - vm * 0.65) + bb * vm);
                     density[idx] = Math.min(1.0, Math.max(density[idx], alphaFront));
                   } else {
                     cr[idx] = br; cg[idx] = bg; cb[idx] = bb;
@@ -5269,7 +5462,7 @@ if __name__ == "__main__":
                   dirX[idx] = -nny; dirY[idx] = nnx;
                   light[idx] = clamp(0.28 + 0.55 * rim + 0.45 * spec + 0.30 * tailBoost + 0.35 * hot, 0.0, 1.0);
                   kind[idx] = (rim > 0.46 || tailBoost > 0.42 || isHorn || hot > 0.42) ? 3 : 6;
-                  finTag[idx] = isHorn ? 61000 : 60000;
+                  finTag[idx] = isHorn ? hornTag : frontTag;
                   chCode[idx] = 0;
                 }
               }
@@ -5286,7 +5479,7 @@ if __name__ == "__main__":
         x0, y0, z0, u0, v0, d0,
         x1, y1, z1, u1, v1, d1,
         x2, y2, z2, u2, v2, d2,
-        flowDx, flowDy, wingTag, sim, rgbTmp
+        flowDx, flowDy, wingTag, backTag, sim, rgbTmp
       ) {
         const cols = this.cols, rows = this.rows;
         let minX = Math.floor(Math.min(x0, x1, x2));
@@ -5314,7 +5507,7 @@ if __name__ == "__main__":
 
         const { density, zbuf, cr, cg, cb, dirX, dirY, light, kind, finTag, chCode } = this;
         const colors = sim.colors;
-        const tPhase = sim.simTime * 3.1 + (wingTag & 1) * 1.4;
+        const tPhase = sim.simTime * 3.1 + (wingTag & 3) * 1.4;
         const reforming = sim.loopPhase === "REFORM";
         const reformRad = sim.reformRadius;
 
@@ -5358,7 +5551,7 @@ if __name__ == "__main__":
                   const idx = rowOff + x;
                   const z = w0 * z0 + w1 * z1 + w2 * z2;
                   const prevTag = finTag[idx];
-                  if (prevTag === -2 && z < zbuf[idx] - 0.12) {
+                  if (prevTag <= -2 && z < zbuf[idx] - 0.12) {
                     w0 += dw0dx; w1 += dw1dx; continue;
                   }
 
@@ -5374,14 +5567,14 @@ if __name__ == "__main__":
                   const alphaEff = Math.min(1.0, alpha + hot * 0.28);
                   const cellKind = (rimBand > 0.26 || hot > 0.42) ? 3 : (rayRib > 0.45 ? 2 : 1);
 
-                  if (prevTag === -2) {
-                    // Wing sweeps in front of viscera: translucent gossamer veil
+                  if (prevTag <= -2) {
+                    // Wing sweeps in front of a viscera core: translucent gossamer veil
                     const vm = clamp(alphaEff * 0.52, 0.0, 0.60);
                     cr[idx] = Math.min(255.0, cr[idx] * (1.0 - vm * 0.42) + r * vm);
                     cg[idx] = Math.min(255.0, cg[idx] * (1.0 - vm * 0.42) + g * vm);
                     cb[idx] = Math.min(255.0, cb[idx] * (1.0 - vm * 0.42) + b * vm);
                     density[idx] = Math.min(1.0, density[idx] + alphaEff * 0.12);
-                  } else if (prevTag === -1 || prevTag === 50000 || (prevTag === wingTag && alphaEff > density[idx])) {
+                  } else if (prevTag === -1 || prevTag === backTag || (prevTag === wingTag && alphaEff > density[idx])) {
                     density[idx] = alphaEff;
                     zbuf[idx] = z;
                     cr[idx] = r; cg[idx] = g; cb[idx] = b;
@@ -5391,7 +5584,7 @@ if __name__ == "__main__":
                     finTag[idx] = wingTag;
                     chCode[idx] = 0;
                   } else if (prevTag !== wingTag) {
-                    // Wing overlapping opposite wing in 3D rotation
+                    // Translucent wing overlapping another wing or farther angel
                     const oldD = density[idx];
                     const added = alphaEff * 0.82;
                     const fb = z > zbuf[idx] ? 1.24 : 0.80;
@@ -5419,16 +5612,21 @@ if __name__ == "__main__":
         }
       }
 
-      _drawClione(sim, cellAspect, rgbTmp) {
-        const H = sim.bodyLen;
-        const axes = sim.basis();
+      _drawClioneAngel(sim, angel, aIdx, cellAspect, rgbTmp) {
+        const H = angel.bodyLen;
+        const axes = sim.angelBasis(angel);
         const rAx = axes.r, dAx = axes.d, fAx = axes.f;
-        const cx0 = sim.coreX, cy0 = sim.coreY, cz0 = sim.coreZ;
-        const invReach = 1.0 / Math.max(1.0, H * 0.74);
-        const pulse = 0.88 + 0.12 * Math.sin(sim.simTime * 3.4);
+        const cx0 = angel.coreX, cy0 = angel.coreY, cz0 = angel.coreZ;
+        const invReach = 1.0 / Math.max(1.0, H * 0.78);
+        const waveLag = angel.waveLag;
+        const pulse = 0.88 + 0.12 * Math.sin(sim.simTime * 3.4 + angel.id * 1.7);
+        const visceraTag = -(aIdx + 2);
+        const tagBase = aIdx * 100000;
+        const backTag = tagBase + 50000;
+        const tailTag = tagBase + 60500;
 
-        // Build smooth 3D translucent outer mantle mesh (NS rings x NP slices)
-        const NS = 34, NP = 24;
+        // Build smooth 3D translucent outer mantle mesh (tuned for 3 crisp Sea Angels)
+        const NS = 24, NP = 18;
         const mCnt = NS * NP;
         const mWX = new Float64Array(mCnt), mWY = new Float64Array(mCnt), mWZ = new Float64Array(mCnt);
         const mSX = new Float64Array(mCnt), mSY = new Float64Array(mCnt);
@@ -5440,19 +5638,19 @@ if __name__ == "__main__":
           const s = is / (NS - 1);
           const [rx, rz] = clioneMantleProfile(s, H);
           const ly = lerp(-H * 0.48, H * 0.56, s);
-          const [swayX, swayZ] = sim.tailSwayLocal(s);
-          const [scx, scy, scz] = sim.localToWorld(swayX, ly, swayZ, axes);
+          const [swayX, swayZ] = sim.angelTailSwayLocal(angel, s);
+          const [scx, scy, scz] = sim.angelLocalToWorld(angel, swayX, ly, swayZ, axes);
           spWX[is] = scx; spWY[is] = scy; spWZ[is] = scz;
 
           for (let ip = 0; ip < NP; ip++) {
             const phi = (ip / NP) * TAU;
             const cp = Math.cos(phi), sp = Math.sin(phi);
-            const [wx, wy, wz] = sim.localToWorld(swayX + cp * rx, ly, swayZ + sp * rz, axes);
+            const [wx, wy, wz] = sim.angelLocalToWorld(angel, swayX + cp * rx, ly, swayZ + sp * rz, axes);
             const [psx, psy] = sim.projectPoint(wx, wy, wz, cellAspect);
             const k = is * NP + ip;
             mWX[k] = wx; mWY[k] = wy; mWZ[k] = wz;
             mSX[k] = psx; mSY[k] = psy;
-            mD[k] = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach;
+            mD[k] = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach + waveLag;
             mS[k] = s; mP[k] = phi;
           }
         }
@@ -5482,7 +5680,6 @@ if __name__ == "__main__":
                 nx = -nx; ny = -ny; nz = -nz;
               }
             } else {
-              // Crown / tail pole fallback
               const sign = is === 0 ? -1.0 : 1.0;
               nx = dAx[0] * sign; ny = dAx[1] * sign; nz = dAx[2] * sign;
             }
@@ -5496,22 +5693,20 @@ if __name__ == "__main__":
             const ip1 = (ip + 1) % NP;
             const a = is * NP + ip, b = is * NP + ip1;
             const c = (is + 1) * NP + ip1, d = (is + 1) * NP + ip;
-            const nz1 = (mNZ[a] + mNZ[b] + mNZ[c]) * 0.3333;
-            if (nz1 < 0.08) {
+            if ((mNZ[a] + mNZ[b] + mNZ[c]) * 0.3333 < 0.08) {
               this._rasterizeClioneMantleTriangle(
                 mSX[a], mSY[a], mWZ[a], mNX[a], mNY[a], mNZ[a], mS[a], mP[a], mD[a],
                 mSX[b], mSY[b], mWZ[b], mNX[b], mNY[b], mNZ[b], mS[b], mP[b], mD[b],
                 mSX[c], mSY[c], mWZ[c], mNX[c], mNY[c], mNZ[c], mS[c], mP[c], mD[c],
-                false, false, sim, rgbTmp
+                false, false, sim, tagBase, visceraTag, rgbTmp
               );
             }
-            const nz2 = (mNZ[a] + mNZ[c] + mNZ[d]) * 0.3333;
-            if (nz2 < 0.08) {
+            if ((mNZ[a] + mNZ[c] + mNZ[d]) * 0.3333 < 0.08) {
               this._rasterizeClioneMantleTriangle(
                 mSX[a], mSY[a], mWZ[a], mNX[a], mNY[a], mNZ[a], mS[a], mP[a], mD[a],
                 mSX[c], mSY[c], mWZ[c], mNX[c], mNY[c], mNZ[c], mS[c], mP[c], mD[c],
                 mSX[d], mSY[d], mWZ[d], mNX[d], mNY[d], mNZ[d], mS[d], mP[d], mD[d],
-                false, false, sim, rgbTmp
+                false, false, sim, tagBase, visceraTag, rgbTmp
               );
             }
           }
@@ -5528,14 +5723,14 @@ if __name__ == "__main__":
             const u = iu / (nu - 1);
             const s = lerp(sStart, sEnd, u);
             const ly = lerp(-H * 0.48, H * 0.56, s);
-            const [swayX, swayZ] = sim.tailSwayLocal(s);
+            const [swayX, swayZ] = sim.angelTailSwayLocal(angel, s);
             const baseR = radiusFn(u, H);
             for (let ip = 0; ip < np; ip++) {
               const phi = (ip / np) * TAU;
               const cp = Math.cos(phi), sp = Math.sin(phi);
               const lob = organicLobed ? (1.0 + 0.075 * Math.cos(2.0 * phi) + 0.045 * Math.sin(3.0 * phi + u * 5.0)) : 1.0;
               const rad = baseR * lob;
-              const [wx, wy, wz] = sim.localToWorld(swayX + cp * rad, ly, swayZ + sp * rad, axes);
+              const [wx, wy, wz] = sim.angelLocalToWorld(angel, swayX + cp * rad, ly, swayZ + sp * rad, axes);
               const [psx, psy] = sim.projectPoint(wx, wy, wz, cellAspect);
               const nSignY = (u - 0.5) * 0.55;
               let nx = cp * rAx[0] + nSignY * dAx[0] + sp * fAx[0];
@@ -5545,7 +5740,7 @@ if __name__ == "__main__":
               const k = iu * np + ip;
               vSX[k] = psx; vSY[k] = psy; vWZ[k] = wz;
               vNX[k] = nx / nl; vNY[k] = ny / nl; vNZ[k] = nz / nl;
-              vD[k] = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach;
+              vD[k] = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach + waveLag;
             }
           }
 
@@ -5559,7 +5754,7 @@ if __name__ == "__main__":
                   vSX[a], vSY[a], vWZ[a], vNX[a], vNY[a], vNZ[a], vD[a],
                   vSX[b], vSY[b], vWZ[b], vNX[b], vNY[b], vNZ[b], vD[b],
                   vSX[c], vSY[c], vWZ[c], vNX[c], vNY[c], vNZ[c], vD[c],
-                  sim, pulse, intensityScale, rgbTmp
+                  sim, pulse, intensityScale, visceraTag, rgbTmp
                 );
               }
               if ((vNZ[a] + vNZ[c] + vNZ[d]) > -0.18) {
@@ -5567,7 +5762,7 @@ if __name__ == "__main__":
                   vSX[a], vSY[a], vWZ[a], vNX[a], vNY[a], vNZ[a], vD[a],
                   vSX[c], vSY[c], vWZ[c], vNX[c], vNY[c], vNZ[c], vD[c],
                   vSX[d], vSY[d], vWZ[d], vNX[d], vNY[d], vNZ[d], vD[d],
-                  sim, pulse, intensityScale, rgbTmp
+                  sim, pulse, intensityScale, visceraTag, rgbTmp
                 );
               }
             }
@@ -5575,27 +5770,27 @@ if __name__ == "__main__":
         };
 
         // Main bioluminescent visceral core inside torso
-        drawOrganMesh(18, 20, 0.22, 0.56, clioneVisceraProfile, 1.05, true);
+        drawOrganMesh(14, 14, 0.22, 0.56, clioneVisceraProfile, 1.06, true);
         // Delicate luminous buccal organ inside translucent head dome
-        drawOrganMesh(10, 14, 0.075, 0.165, (u, h) => h * 0.038 * Math.pow(Math.sin(u * Math.PI), 0.72), 0.82, false);
+        drawOrganMesh(8, 10, 0.075, 0.165, (u, h) => h * 0.040 * Math.pow(Math.sin(u * Math.PI), 0.72), 0.84, false);
 
         // Pass 2B: Subtle glowing internal filament connecting head -> core -> mid-tail
         {
           const cols = this.cols, rows = this.rows;
           const reforming = sim.loopPhase === "REFORM";
           const reformRad = sim.reformRadius;
-          for (let it = 0; it < 26; it++) {
-            const s = lerp(0.15, 0.76, it / 25.0);
+          for (let it = 0; it < 20; it++) {
+            const s = lerp(0.15, 0.76, it / 19.0);
             const ly = lerp(-H * 0.48, H * 0.56, s);
-            const [swayX, swayZ] = sim.tailSwayLocal(s);
-            const [wx, wy, wz] = sim.localToWorld(swayX, ly, swayZ, axes);
-            const dCore = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach;
+            const [swayX, swayZ] = sim.angelTailSwayLocal(angel, s);
+            const [wx, wy, wz] = sim.angelLocalToWorld(angel, swayX, ly, swayZ, axes);
+            const dCore = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach + waveLag;
             if (reforming && dCore > reformRad) continue;
             const [psx, psy] = sim.projectPoint(wx, wy, wz, cellAspect);
             const gx = Math.round(psx), gy = Math.round(psy);
             if (gx < 0 || gx >= cols || gy < 0 || gy >= rows) continue;
             const idx = gy * cols + gx;
-            if (this.finTag[idx] === -2) continue;
+            if (this.finTag[idx] === visceraTag || (this.finTag[idx] !== -1 && wz < this.zbuf[idx] - 0.06)) continue;
             const fade = s < 0.22 ? 0.72 : clamp(1.0 - (s - 0.54) / 0.24, 0.25, 0.82);
             sim.colors.sampleClioneViscera(dCore, 0.76 * fade, pulse, rgbTmp);
             this.density[idx] = Math.max(this.density[idx], 0.55 * fade);
@@ -5604,30 +5799,30 @@ if __name__ == "__main__":
             this.dirX[idx] = dAx[0]; this.dirY[idx] = dAx[1];
             this.light[idx] = 0.72 * fade;
             this.kind[idx] = 7;
-            this.finTag[idx] = -2;
+            this.finTag[idx] = visceraTag;
             this.chCode[idx] = 0;
             this._expandBounds(gx, gx, gy, gy);
           }
         }
 
         // Pass 3: Twin Wing-Like Parapodia (Rhythmic 3D Figure-8 Flapping)
-        const WU = 16, WV = 10;
+        const WU = 12, WV = 8;
         const wCnt = WU * WV;
         const wSX = new Float64Array(wCnt), wSY = new Float64Array(wCnt), wWZ = new Float64Array(wCnt), wD = new Float64Array(wCnt);
         const wingSides = [-1.0, 1.0];
         for (let wi = 0; wi < 2; wi++) {
           const side = wingSides[wi];
-          const wingTag = 30000 + wi;
+          const wingTag = tagBase + 30000 + wi;
           for (let iu = 0; iu < WU; iu++) {
             const u = iu / (WU - 1);
             for (let iv = 0; iv < WV; iv++) {
               const v = iv / (WV - 1);
-              const [lx, ly, lz] = sim.wingLocalPoint(side, u, v);
-              const [wx, wy, wz] = sim.localToWorld(lx, ly, lz, axes);
+              const [lx, ly, lz] = sim.angelWingLocalPoint(angel, side, u, v);
+              const [wx, wy, wz] = sim.angelLocalToWorld(angel, lx, ly, lz, axes);
               const [psx, psy] = sim.projectPoint(wx, wy, wz, cellAspect);
               const k = iu * WV + iv;
               wSX[k] = psx; wSY[k] = psy; wWZ[k] = wz;
-              wD[k] = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach;
+              wD[k] = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach + waveLag;
             }
           }
           for (let iu = 0; iu < WU - 1; iu++) {
@@ -5642,13 +5837,13 @@ if __name__ == "__main__":
                 wSX[a], wSY[a], wWZ[a], u0, v0, wD[a],
                 wSX[b], wSY[b], wWZ[b], u1, v0, wD[b],
                 wSX[c], wSY[c], wWZ[c], u1, v1, wD[c],
-                flowDx, flowDy, wingTag, sim, rgbTmp
+                flowDx, flowDy, wingTag, backTag, sim, rgbTmp
               );
               this._rasterizeClioneWingTriangle(
                 wSX[a], wSY[a], wWZ[a], u0, v0, wD[a],
                 wSX[c], wSY[c], wWZ[c], u1, v1, wD[c],
                 wSX[d], wSY[d], wWZ[d], u0, v1, wD[d],
-                flowDx, flowDy, wingTag, sim, rgbTmp
+                flowDx, flowDy, wingTag, backTag, sim, rgbTmp
               );
             }
           }
@@ -5660,22 +5855,20 @@ if __name__ == "__main__":
             const ip1 = (ip + 1) % NP;
             const a = is * NP + ip, b = is * NP + ip1;
             const c = (is + 1) * NP + ip1, d = (is + 1) * NP + ip;
-            const nz1 = (mNZ[a] + mNZ[b] + mNZ[c]) * 0.3333;
-            if (nz1 >= -0.05) {
+            if ((mNZ[a] + mNZ[b] + mNZ[c]) * 0.3333 >= -0.05) {
               this._rasterizeClioneMantleTriangle(
                 mSX[a], mSY[a], mWZ[a], mNX[a], mNY[a], mNZ[a], mS[a], mP[a], mD[a],
                 mSX[b], mSY[b], mWZ[b], mNX[b], mNY[b], mNZ[b], mS[b], mP[b], mD[b],
                 mSX[c], mSY[c], mWZ[c], mNX[c], mNY[c], mNZ[c], mS[c], mP[c], mD[c],
-                true, false, sim, rgbTmp
+                true, false, sim, tagBase, visceraTag, rgbTmp
               );
             }
-            const nz2 = (mNZ[a] + mNZ[c] + mNZ[d]) * 0.3333;
-            if (nz2 >= -0.05) {
+            if ((mNZ[a] + mNZ[c] + mNZ[d]) * 0.3333 >= -0.05) {
               this._rasterizeClioneMantleTriangle(
                 mSX[a], mSY[a], mWZ[a], mNX[a], mNY[a], mNZ[a], mS[a], mP[a], mD[a],
                 mSX[c], mSY[c], mWZ[c], mNX[c], mNY[c], mNZ[c], mS[c], mP[c], mD[c],
                 mSX[d], mSY[d], mWZ[d], mNX[d], mNY[d], mNZ[d], mS[d], mP[d], mD[d],
-                true, false, sim, rgbTmp
+                true, false, sim, tagBase, visceraTag, rgbTmp
               );
             }
           }
@@ -5687,18 +5880,19 @@ if __name__ == "__main__":
           const reforming = sim.loopPhase === "REFORM";
           const reformRad = sim.reformRadius;
           let prevGx = -1, prevGy = -1;
-          for (let it = 0; it < 34; it++) {
-            const u = it / 33.0;
+          for (let it = 0; it < 26; it++) {
+            const u = it / 25.0;
             const s = lerp(0.72, 1.0, u);
             const ly = lerp(-H * 0.48, H * 0.56, s);
-            const [swayX, swayZ] = sim.tailSwayLocal(s);
-            const [wx, wy, wz] = sim.localToWorld(swayX, ly, swayZ, axes);
-            const dCore = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach;
+            const [swayX, swayZ] = sim.angelTailSwayLocal(angel, s);
+            const [wx, wy, wz] = sim.angelLocalToWorld(angel, swayX, ly, swayZ, axes);
+            const dCore = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach + waveLag;
             if (reforming && dCore > reformRad) continue;
             const [psx, psy] = sim.projectPoint(wx, wy, wz, cellAspect);
             const gx = Math.round(psx), gy = Math.round(psy);
             if (gx < 0 || gx >= cols || gy < 0 || gy >= rows) continue;
             const idx = gy * cols + gx;
+            if (this.finTag[idx] !== -1 && wz < this.zbuf[idx] - 0.08) continue;
             const tdx = prevGx >= 0 ? (gx - prevGx) / cellAspect : dAx[0];
             const tdy = prevGy >= 0 ? (gy - prevGy) : dAx[1];
             prevGx = gx; prevGy = gy;
@@ -5708,22 +5902,22 @@ if __name__ == "__main__":
               if (rf > 0.01) { mixRgb(rgbTmp, WHITE_HOT, rf * 0.88, rgbTmp); hot = Math.max(hot, rf); }
             }
             const alpha = clamp(0.84 - 0.32 * u + 0.28 * hot, 0.35, 1.0);
-            if (alpha > this.density[idx] * 0.85 || this.finTag[idx] === -1) {
+            if (alpha > this.density[idx] * 0.85 || this.finTag[idx] === -1 || wz >= this.zbuf[idx]) {
               this.density[idx] = Math.max(this.density[idx], alpha);
               this.zbuf[idx] = Math.max(this.zbuf[idx], wz);
               this.cr[idx] = rgbTmp[0]; this.cg[idx] = rgbTmp[1]; this.cb[idx] = rgbTmp[2];
               this.dirX[idx] = tdx; this.dirY[idx] = tdy;
               this.light[idx] = clamp(0.82 - 0.25 * u + 0.3 * hot, 0.35, 1.0);
               this.kind[idx] = 3;
-              this.finTag[idx] = 60500;
-              this.chCode[idx] = u > 0.94 ? 46 : (u > 0.84 ? 58 : 0); // graceful . : spire tip
+              this.finTag[idx] = tailTag;
+              this.chCode[idx] = u > 0.94 ? 46 : (u > 0.84 ? 58 : 0);
               this._expandBounds(gx, gx, gy, gy);
             }
           }
         }
 
         // Pass 5: Twin Delicate Translucent Cephalic Angel Horns crowning the head dome
-        const HN = 8, HP = 10;
+        const HN = 6, HP = 8;
         const hSX = new Float64Array(HN * HP), hSY = new Float64Array(HN * HP), hWZ = new Float64Array(HN * HP);
         const hNX = new Float64Array(HN * HP), hNY = new Float64Array(HN * HP), hNZ = new Float64Array(HN * HP);
         const hD  = new Float64Array(HN * HP);
@@ -5731,13 +5925,13 @@ if __name__ == "__main__":
           for (let ih = 0; ih < HN; ih++) {
             const u = ih / (HN - 1);
             const cxL = side * (H * 0.052 + H * 0.028 * u + H * 0.010 * u * u);
-            const cyL = -H * 0.442 - H * 0.086 * u;
+            const cyL = -H * 0.442 - H * 0.088 * u;
             const czL = H * 0.010 + H * 0.016 * u;
-            const hr = H * 0.021 * Math.pow(1.0 - u, 0.85) + H * 0.003;
+            const hr = H * 0.022 * Math.pow(1.0 - u, 0.84) + H * 0.004;
             for (let ip = 0; ip < HP; ip++) {
               const phi = (ip / HP) * TAU;
               const cp = Math.cos(phi), sp = Math.sin(phi);
-              const [wx, wy, wz] = sim.localToWorld(cxL + cp * hr, cyL, czL + sp * hr, axes);
+              const [wx, wy, wz] = sim.angelLocalToWorld(angel, cxL + cp * hr, cyL, czL + sp * hr, axes);
               const [psx, psy] = sim.projectPoint(wx, wy, wz, cellAspect);
               const nx = cp * rAx[0] + sp * fAx[0] - 0.25 * dAx[0];
               const ny = cp * rAx[1] + sp * fAx[1] - 0.25 * dAx[1];
@@ -5746,7 +5940,7 @@ if __name__ == "__main__":
               const k = ih * HP + ip;
               hSX[k] = psx; hSY[k] = psy; hWZ[k] = wz;
               hNX[k] = nx / nl; hNY[k] = ny / nl; hNZ[k] = nz / nl;
-              hD[k] = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach;
+              hD[k] = Math.hypot(wx - cx0, wy - cy0, wz - cz0) * invReach + waveLag;
             }
           }
           for (let ih = 0; ih < HN - 1; ih++) {
@@ -5758,16 +5952,25 @@ if __name__ == "__main__":
                 hSX[a], hSY[a], hWZ[a], hNX[a], hNY[a], hNZ[a], 0.03, 0.0, hD[a],
                 hSX[b], hSY[b], hWZ[b], hNX[b], hNY[b], hNZ[b], 0.03, 0.0, hD[b],
                 hSX[c], hSY[c], hWZ[c], hNX[c], hNY[c], hNZ[c], 0.02, 0.0, hD[c],
-                true, true, sim, rgbTmp
+                true, true, sim, tagBase, visceraTag, rgbTmp
               );
               this._rasterizeClioneMantleTriangle(
                 hSX[a], hSY[a], hWZ[a], hNX[a], hNY[a], hNZ[a], 0.03, 0.0, hD[a],
                 hSX[c], hSY[c], hWZ[c], hNX[c], hNY[c], hNZ[c], 0.02, 0.0, hD[c],
                 hSX[d], hSY[d], hWZ[d], hNX[d], hNY[d], hNZ[d], 0.02, 0.0, hD[d],
-                true, true, sim, rgbTmp
+                true, true, sim, tagBase, visceraTag, rgbTmp
               );
             }
           }
+        }
+      }
+
+      _drawClione(sim, cellAspect, rgbTmp) {
+        // Depth-sort the 3 Clione back-to-front by Z so closer Sea Angels cleanly veil farther ones
+        const ordered = sim.angels.slice().sort((a, b) => a.cz - b.cz);
+        for (let i = 0; i < ordered.length; i++) {
+          const angel = ordered[i];
+          this._drawClioneAngel(sim, angel, angel.id, cellAspect, rgbTmp);
         }
       }
 
@@ -6300,7 +6503,7 @@ if __name__ == "__main__":
       tabClione.setAttribute("aria-selected", String(isClione));
 
       timerSubEl.textContent = isClione
-        ? "CLIONE.ASCII // 3D SEA ANGEL SHADER · 2 WINGS"
+        ? "CLIONE.ASCII // 3D SEA ANGEL TRIO · 3×2 WINGS"
         : "BETTA.ASCII // 3D TERMINAL SHADER · 7 FINS";
       statAppendageLabel.textContent = sim.appendageLabel;
       statFins.textContent = String(sim.appendageCount);

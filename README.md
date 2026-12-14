@@ -9,11 +9,11 @@ Real-time 3D ASCII art animation against a pitch-black void (`#000000`) built as
 
 ## Highlights
 
-- **Instant Dual-Creature Mode Switcher (`[1] BETTA` / `[2] CLIONE`)**: Toggle seamlessly via clickable tabs in the top-left corner or keyboard keys `1` and `2`, syncing palette state, beat rhythm, dynamic terminal telemetry (`fins 7` ↔ `wings 2`), and the scrolling source inspector.
+- **Instant Dual-Creature Mode Switcher (`[1] BETTA` / `[2] CLIONE`)**: Toggle seamlessly via clickable tabs in the top-left corner or keyboard keys `1` and `2`, syncing palette state, beat rhythm, dynamic terminal telemetry (`fins 7` ↔ `wings 6`), and the scrolling source inspector.
 - **3D Betta Fish Model (`[1] BETTA`)**: Perspective-projected 18-node spine and **7 articulated translucent fins** (caudal veil, dorsal sail, anal skirt, twin pelvic ribbons, twin pectoral wings) undulating in graceful S-curves with wide 3D turns and natural depth overlap.
-- **3D Clione / Sea Angel Model (`[2] CLIONE`)**: Translucent 3D crystalline mantle with Fresnel rim glow, twin cephalic angel horns, a distinct pulsing **glowing inner core (viscera)** shining through the glass-like shell, a gracefully curving pointed tail, and **two wing-like parapodia** flapping in rhythmic 3D figure-8 strokes with synchronized buoyancy bobbing, drifting currents, and smooth 3D rotation.
+- **3D Clione / Sea Angel Trio (`[2] CLIONE`)**: **Three delicately scaled translucent Sea Angels** swimming together in 3D space with soft mutual separation and depth-sorted compositing. Each Clione features a crystalline glass-like mantle with Fresnel rim glow, twin cephalic angel horns, a distinct pulsing **glowing inner core (viscera)** shining through the shell, a gracefully curving pointed tail, and **two wing-like parapodia** (`3×2 = 6 wings` total) flapping independently in rhythmic 3D strokes with synchronized buoyancy bobbing, drifting currents, and smooth 3D rotation.
 - **High-Resolution Directional ASCII Mapping**: Ultra-dense monospace character grid (`~322×70` on desktop, `~133×114` on Retina mobile) mapping density and directional glyphs (`.`, `:`, `;`, `/`, `\`, `+`, `*`, `#`, `$`, `@`, `8`) by 3D luminance, depth, and surface tangents at 30–60 fps with 2-pass additive phosphor bloom.
-- **Beat-Synced 12-Palette Color Waves & White-Hot Wavefront**: Regular beats propagate color waves radially outward behind an incandescent white-hot leading edge, cycling sequentially through 12 curated palettes:
+- **Beat-Synced 12-Palette Color Waves & White-Hot Wavefront**: Regular beats propagate color waves radially outward (cascading smoothly across the Clione trio) behind an incandescent white-hot leading edge, cycling sequentially through 12 curated palettes:
   1. Electric Blue × Neon Magenta
   2. Fiery Orange × Amber Gold
   3. Emerald Green × Lemon Yellow
@@ -26,7 +26,7 @@ Real-time 3D ASCII art animation against a pitch-black void (`#000000`) built as
   10. Jade × Champagne Gold
   11. Indigo × Sakura Pink
   12. Platinum Silver × Ice Gold
-- **Spark Glints & Seamless Dissolve/Reform Loop**: Twinkling ASCII sparks (`.`, `*`, `+`, `:`, `'`) drift along fin and wing trails and burst on beats. Each cycle dissolves the creature into swirling luminous particles, condenses into a glowing blue seed light, and reforms seamlessly.
+- **Spark Glints & Seamless Dissolve/Reform Loop**: Twinkling ASCII sparks (`.`, `*`, `+`, `:`, `'`) drift along fin and wing trails and burst on beats. Each cycle dissolves the creature(s) into swirling luminous particles, condenses into glowing blue seed light(s) (one for Betta, three for the Clione trio), and reforms seamlessly.
 - **Vertical 2:1 Split-Screen Dark Interface (Desktop & Smartphone)**:
   - **Top 2/3**: Glowing 3D ASCII stage with top-left elapsed timer (`t 12.40s`) & `[1] BETTA` / `[2] CLIONE` switcher, plus bottom minimal terminal status bar (`beats`, `fins`/`wings`, `colours`, `sparks`, `letters`, `running XX fps`).
   - **Bottom 1/3**: Sleek dark code editor with virtualized sub-pixel auto-scrolling displaying the pure-English `betta_ascii.py` engine (wheel / touch-swipe scrubbing and draggable 2:1 split divider; tap `2:1` / `FULL` or press `E` to toggle full-art view).
@@ -36,9 +36,9 @@ Real-time 3D ASCII art animation against a pitch-black void (`#000000`) built as
 | Input | Action |
 |---|---|
 | `[1] BETTA` / Key `1` | Switch to 3D Betta Fish mode (`7 fins`) |
-| `[2] CLIONE` / Key `2` | Switch to 3D Clione Sea Angel mode (`2 wings`) |
-| Click / Tap & Drag | Guide the active creature smoothly toward pointer / finger |
-| Double-tap / `Space` / `TURN` (`SPIN`) | Wide 3D turnaround (Betta) or 3D pirouette burst (Clione) + color wave |
+| `[2] CLIONE` / Key `2` | Switch to 3D Clione Sea Angel Trio mode (`3 angels · 6 wings`) |
+| Click / Tap & Drag | Guide the active Betta or Clione pod smoothly toward pointer / finger |
+| Double-tap / `Space` / `TURN` (`SPIN`) | Wide 3D turnaround (Betta) or cascading 3D pirouette burst (Clione trio) + color wave |
 | `C` / `BEAT` | Trigger beat-synced color wave immediately |
 | `L` / `LOOP` | Trigger dissolve → blue seed light → reform loop |
 | `G` / `GLOW` | Cycle glow intensity (`HIGH` / `CRT` / `SOFT` / `RAW`) |
