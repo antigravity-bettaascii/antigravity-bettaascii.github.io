@@ -13,13 +13,13 @@ strict uniform square pixel grid with zero anti-aliasing and zero blur:
                  skyline, glass skyscrapers, coral-lavender twilight sky band,
                  diagonal contrail, twinkling office windows, and park canopy.
 
-Both scenes cycle automatically every 5.0 seconds across 12 curated 47-color
-hue-shifted atmospheric palettes using a crisp 4x4 ordered-Bayer transition wave.
+Both scenes hold steady in the chosen time of day (Morning, Day, Evening, or
+Night) with zero automatic cut-changes — switchable cleanly on demand.
 
 Usage:
-  python3 lakeside_ascii.py                        # Lakeside Park (default)
-  python3 lakeside_ascii.py --scene tokyo          # Tokyo Tower Twilight
-  python3 lakeside_ascii.py --scene tokyo --beat 5.0 --fps 30
+  python3 lakeside_ascii.py                              # Lakeside Park (Day)
+  python3 lakeside_ascii.py --scene tokyo                # Tokyo Tower (Evening)
+  python3 lakeside_ascii.py --scene tokyo --time night   # Tokyo Tower (Night)
 """
 
 from __future__ import annotations
@@ -61,13 +61,39 @@ def hash2(ix: int, iy: int) -> float:
     return ((n ^ (n >> 16)) & 0xFFFF) / 65535.0
 
 
-# 12 curated retro RPG atmospheric palettes (~47 quantized hue-shifted colors each).
-# Mood 0 ("Lakeside Noon") matches the sunny park reference; Mood 5 ("Tokyo Twilight")
-# matches the iconic magic-hour Tokyo Tower photograph.
+# 4 curated retro RPG time-of-day palettes (~48 quantized hue-shifted colors each):
+#   0: morning  — Crisp dawn mist with soft peach-rose horizon glow
+#   1: day      — Sunlit Lakeside Park reference palette
+#   2: evening  — Iconic magic-hour Tokyo Tower twilight reference palette
+#   3: night    — Starlit midnight with crescent moon, fireflies, and glowing skyline
 MOOD_PALETTES: tuple[dict[str, object], ...] = (
     {
-        "key": "lakeside-noon",
-        "name": "Lakeside Noon",
+        "key": "morning",
+        "name": "Morning",
+        "swatch": ("#9ed8f2", "#ffd2d6"),
+        "sky": ((142, 194, 224), (178, 212, 232), (218, 224, 232), (246, 224, 218), (255, 222, 206)),
+        "cloud": ((188, 202, 220), (222, 224, 232), (248, 234, 230), (255, 244, 236)),
+        "mtn": ((162, 190, 212), (132, 166, 192), (104, 144, 174)),
+        "city": ((254, 246, 240), (226, 232, 238)),
+        "lake": ((150, 186, 208), (182, 206, 218), (216, 222, 226), (242, 234, 230), (255, 244, 236)),
+        "sand": ((170, 168, 164), (206, 198, 188), (76, 86, 94)),
+        "leaf": ((34, 66, 70), (52, 98, 84), (78, 134, 96), (128, 174, 114), (182, 210, 150)),
+        "bark": ((58, 50, 52), (96, 82, 76), (134, 118, 102)),
+        "grass": ((46, 104, 82), (70, 134, 88), (104, 164, 90), (140, 186, 98), (182, 208, 124), (218, 228, 154)),
+        "flower": ((248, 176, 190), (255, 244, 230)),
+        "wood": ((72, 44, 42), (114, 68, 56), (152, 90, 70), (198, 130, 102)),
+        "iron": ((36, 46, 58), (74, 86, 98)),
+        "concrete": ((96, 108, 114), (130, 142, 144), (166, 174, 172)),
+        "vessel": ((254, 248, 242), (194, 208, 220), (112, 76, 66), (182, 136, 102), (48, 154, 158), (96, 198, 198)),
+        "tower": ((160, 42, 40), (228, 76, 50), (252, 242, 236), (255, 226, 196)),
+        "glass": ((74, 108, 156), (114, 146, 186), (182, 202, 224)),
+        "bldg": ((134, 152, 178), (174, 186, 202), (216, 218, 224), (248, 236, 228)),
+        "wave": (255, 244, 240),
+        "night": 0.06, "star": 0.0, "firefly": 0.0, "city_lit": 0.08,
+    },
+    {
+        "key": "day",
+        "name": "Day",
         "swatch": ("#9ed4da", "#b8d868"),
         "sky": ((184, 218, 224), (206, 228, 226), (226, 238, 226), (242, 242, 224), (250, 244, 222)),
         "cloud": ((196, 216, 222), (226, 234, 228), (244, 242, 226), (253, 248, 232)),
@@ -90,104 +116,8 @@ MOOD_PALETTES: tuple[dict[str, object], ...] = (
         "night": 0.0, "star": 0.0, "firefly": 0.0, "city_lit": 0.0,
     },
     {
-        "key": "sunlit-breeze",
-        "name": "Sunlit Breeze",
-        "swatch": ("#6ac4ee", "#c6e26a"),
-        "sky": ((118, 192, 232), (154, 212, 238), (192, 228, 238), (228, 242, 234), (246, 248, 232)),
-        "cloud": ((176, 208, 224), (214, 230, 236), (242, 246, 238), (255, 254, 244)),
-        "mtn": ((136, 188, 212), (102, 158, 188), (74, 132, 166)),
-        "city": ((252, 252, 246), (218, 234, 240)),
-        "lake": ((104, 176, 208), (138, 198, 222), (176, 220, 236), (216, 240, 244), (255, 255, 244)),
-        "sand": ((172, 174, 150), (214, 210, 180), (74, 88, 98)),
-        "leaf": ((28, 66, 68), (44, 102, 78), (68, 144, 80), (132, 188, 84), (198, 226, 114)),
-        "bark": ((58, 50, 48), (96, 80, 62), (140, 120, 88)),
-        "grass": ((38, 102, 76), (60, 134, 76), (100, 172, 70), (144, 198, 70), (192, 222, 92), (228, 240, 128)),
-        "flower": ((244, 168, 182), (254, 248, 216)),
-        "wood": ((76, 44, 34), (124, 70, 46), (170, 102, 62), (216, 146, 90)),
-        "iron": ((34, 44, 58), (68, 86, 102)),
-        "concrete": ((96, 114, 114), (134, 150, 144), (174, 186, 176)),
-        "vessel": ((254, 254, 246), (186, 210, 222), (118, 76, 54), (192, 144, 84), (32, 170, 166), (86, 216, 208)),
-        "tower": ((162, 34, 30), (232, 66, 36), (254, 252, 246), (255, 232, 166)),
-        "glass": ((54, 108, 174), (92, 152, 214), (164, 212, 248)),
-        "bldg": ((124, 156, 186), (168, 192, 212), (210, 224, 234), (248, 246, 234)),
-        "wave": (244, 255, 254),
-        "night": 0.0, "star": 0.0, "firefly": 0.0, "city_lit": 0.0,
-    },
-    {
-        "key": "warm-afternoon",
-        "name": "Warm Afternoon",
-        "swatch": ("#f0ca76", "#74b8ae"),
-        "sky": ((142, 190, 214), (178, 208, 214), (214, 224, 206), (242, 232, 194), (254, 232, 182)),
-        "cloud": ((196, 198, 192), (228, 224, 208), (248, 238, 210), (255, 248, 220)),
-        "mtn": ((156, 182, 192), (122, 154, 170), (92, 128, 148)),
-        "city": ((252, 244, 220), (226, 220, 204)),
-        "lake": ((132, 176, 182), (162, 196, 196), (194, 214, 204), (232, 232, 204), (255, 244, 202)),
-        "sand": ((172, 162, 136), (212, 198, 164), (78, 84, 88)),
-        "leaf": ((36, 62, 58), (58, 96, 68), (88, 134, 70), (146, 176, 76), (206, 212, 108)),
-        "bark": ((64, 48, 42), (106, 82, 60), (150, 120, 82)),
-        "grass": ((46, 96, 68), (74, 128, 68), (118, 162, 64), (160, 184, 66), (204, 206, 88), (236, 226, 122)),
-        "flower": ((242, 168, 164), (255, 242, 198)),
-        "wood": ((82, 44, 32), (132, 72, 42), (178, 100, 56), (226, 148, 86)),
-        "iron": ((40, 44, 52), (76, 84, 92)),
-        "concrete": ((104, 110, 100), (140, 144, 128), (178, 176, 152)),
-        "vessel": ((252, 246, 224), (194, 200, 196), (122, 76, 52), (196, 144, 80), (48, 152, 142), (96, 196, 180)),
-        "tower": ((166, 38, 28), (236, 82, 34), (255, 228, 178), (255, 236, 144)),
-        "glass": ((64, 96, 138), (104, 136, 174), (178, 198, 210)),
-        "bldg": ((128, 136, 154), (168, 170, 174), (212, 206, 192), (250, 236, 198)),
-        "wave": (255, 244, 204),
-        "night": 0.05, "star": 0.0, "firefly": 0.0, "city_lit": 0.08,
-    },
-    {
-        "key": "golden-hour",
-        "name": "Golden Hour",
-        "swatch": ("#ffa848", "#ffdc7c"),
-        "sky": ((108, 138, 182), (162, 156, 172), (218, 176, 146), (248, 196, 128), (255, 214, 126)),
-        "cloud": ((176, 138, 134), (218, 174, 144), (248, 208, 148), (255, 232, 170)),
-        "mtn": ((148, 136, 154), (114, 112, 136), (84, 88, 116)),
-        "city": ((255, 226, 166), (220, 188, 158)),
-        "lake": ((136, 134, 146), (172, 154, 144), (216, 180, 140), (246, 210, 144), (255, 238, 162)),
-        "sand": ((156, 132, 108), (202, 172, 132), (68, 66, 74)),
-        "leaf": ((32, 50, 52), (58, 82, 56), (98, 116, 56), (164, 158, 66), (228, 196, 92)),
-        "bark": ((58, 38, 34), (104, 68, 48), (156, 108, 64)),
-        "grass": ((40, 76, 60), (68, 104, 60), (114, 132, 56), (158, 154, 56), (208, 184, 74), (244, 212, 106)),
-        "flower": ((248, 164, 148), (255, 232, 168)),
-        "wood": ((78, 38, 28), (132, 64, 38), (182, 92, 48), (238, 148, 76)),
-        "iron": ((36, 36, 46), (72, 70, 82)),
-        "concrete": ((98, 92, 88), (136, 124, 110), (178, 158, 132)),
-        "vessel": ((255, 234, 186), (186, 168, 162), (116, 66, 46), (202, 136, 74), (52, 136, 132), (106, 184, 170)),
-        "tower": ((164, 34, 24), (242, 92, 28), (255, 168, 52), (255, 238, 136)),
-        "glass": ((52, 66, 108), (88, 100, 142), (162, 148, 164)),
-        "bldg": ((96, 94, 118), (138, 126, 136), (186, 162, 148), (242, 206, 148)),
-        "wave": (255, 236, 174),
-        "night": 0.14, "star": 0.0, "firefly": 0.0, "city_lit": 0.34,
-    },
-    {
-        "key": "amber-sunset",
-        "name": "Amber Sunset",
-        "swatch": ("#ff6438", "#74448e"),
-        "sky": ((62, 62, 118), (124, 78, 118), (192, 102, 102), (238, 134, 86), (255, 164, 84)),
-        "cloud": ((118, 72, 106), (172, 98, 108), (234, 142, 98), (255, 190, 112)),
-        "mtn": ((112, 82, 120), (84, 66, 104), (58, 50, 86)),
-        "city": ((255, 214, 124), (255, 176, 108)),
-        "lake": ((98, 76, 108), (138, 94, 110), (194, 120, 98), (238, 164, 102), (255, 212, 124)),
-        "sand": ((120, 88, 78), (166, 118, 94), (52, 48, 62)),
-        "leaf": ((24, 36, 46), (44, 60, 52), (82, 86, 54), (144, 112, 60), (214, 146, 76)),
-        "bark": ((44, 28, 32), (86, 52, 42), (140, 80, 54)),
-        "grass": ((30, 52, 54), (52, 74, 56), (92, 94, 54), (130, 110, 56), (182, 132, 64), (226, 168, 90)),
-        "flower": ((248, 152, 146), (255, 212, 144)),
-        "wood": ((64, 30, 28), (112, 52, 36), (164, 76, 44), (232, 128, 70)),
-        "iron": ((28, 26, 40), (60, 56, 74)),
-        "concrete": ((80, 70, 76), (116, 98, 94), (156, 124, 108)),
-        "vessel": ((252, 206, 154), (156, 122, 132), (98, 54, 44), (186, 114, 68), (44, 114, 122), (94, 162, 162)),
-        "tower": ((156, 26, 28), (242, 84, 24), (255, 156, 36), (255, 236, 128)),
-        "glass": ((34, 46, 92), (64, 76, 124), (126, 112, 148)),
-        "bldg": ((68, 66, 102), (104, 92, 120), (148, 122, 132), (206, 162, 142)),
-        "wave": (255, 216, 156),
-        "night": 0.30, "star": 0.14, "firefly": 0.16, "city_lit": 0.62,
-    },
-    {
-        "key": "tokyo-twilight",
-        "name": "Tokyo Twilight",
+        "key": "evening",
+        "name": "Evening",
         "swatch": ("#8aa2f4", "#ff7428"),
         "sky": ((104, 138, 238), (156, 174, 242), (198, 198, 238), (228, 164, 184), (152, 142, 202)),
         "cloud": ((142, 136, 196), (192, 152, 188), (234, 162, 178), (248, 194, 202)),
@@ -210,33 +140,9 @@ MOOD_PALETTES: tuple[dict[str, object], ...] = (
         "night": 0.46, "star": 0.28, "firefly": 0.30, "city_lit": 0.86,
     },
     {
-        "key": "blue-hour",
-        "name": "Blue Hour",
-        "swatch": ("#2a54b8", "#78acff"),
-        "sky": ((18, 30, 72), (32, 54, 106), (52, 82, 140), (84, 114, 168), (116, 146, 194)),
-        "cloud": ((38, 58, 104), (66, 92, 142), (104, 134, 182), (144, 174, 218)),
-        "mtn": ((48, 72, 118), (34, 54, 96), (22, 38, 74)),
-        "city": ((255, 218, 124), (164, 228, 255)),
-        "lake": ((32, 56, 98), (48, 78, 124), (74, 108, 158), (118, 156, 204), (186, 222, 255)),
-        "sand": ((58, 70, 90), (84, 98, 118), (30, 38, 56)),
-        "leaf": ((12, 24, 40), (22, 44, 58), (38, 70, 80), (64, 106, 114), (96, 144, 152)),
-        "bark": ((24, 24, 38), (46, 48, 66), (74, 78, 98)),
-        "grass": ((14, 34, 48), (24, 54, 62), (38, 76, 76), (54, 96, 90), (76, 118, 110), (110, 152, 144)),
-        "flower": ((196, 152, 196), (206, 226, 236)),
-        "wood": ((38, 26, 36), (68, 44, 52), (100, 66, 70), (148, 106, 108)),
-        "iron": ((18, 22, 36), (42, 52, 72)),
-        "concrete": ((48, 60, 78), (74, 88, 108), (104, 122, 142)),
-        "vessel": ((196, 212, 232), (108, 126, 156), (64, 46, 54), (124, 92, 86), (38, 126, 150), (86, 178, 196)),
-        "tower": ((148, 20, 28), (242, 76, 22), (255, 154, 30), (255, 240, 124)),
-        "glass": ((16, 32, 78), (34, 58, 112), (76, 112, 166)),
-        "bldg": ((32, 44, 78), (52, 66, 104), (82, 96, 134), (122, 136, 166)),
-        "wave": (190, 232, 255),
-        "night": 0.74, "star": 0.70, "firefly": 0.74, "city_lit": 0.96,
-    },
-    {
-        "key": "starlit-night",
-        "name": "Starlit Night",
-        "swatch": ("#142458", "#ffe47a"),
+        "key": "night",
+        "name": "Night",
+        "swatch": ("#243d8a", "#ffe47a"),
         "sky": ((6, 10, 26), (10, 18, 44), (16, 28, 62), (24, 42, 80), (36, 56, 98)),
         "cloud": ((16, 26, 52), (28, 42, 76), (44, 62, 98), (64, 86, 126)),
         "mtn": ((22, 36, 68), (16, 26, 52), (10, 18, 38)),
@@ -257,102 +163,6 @@ MOOD_PALETTES: tuple[dict[str, object], ...] = (
         "wave": (204, 240, 255),
         "night": 1.0, "star": 1.0, "firefly": 1.0, "city_lit": 1.0,
     },
-    {
-        "key": "moonlit-mist",
-        "name": "Moonlit Mist",
-        "swatch": ("#3e8eb4", "#d6f8ff"),
-        "sky": ((12, 24, 44), (22, 42, 68), (38, 66, 94), (62, 98, 124), (92, 132, 154)),
-        "cloud": ((34, 58, 82), (58, 90, 116), (94, 132, 156), (138, 180, 200)),
-        "mtn": ((44, 76, 102), (30, 56, 80), (20, 40, 60)),
-        "city": ((255, 228, 148), (176, 244, 255)),
-        "lake": ((28, 62, 86), (46, 86, 112), (76, 124, 148), (128, 180, 198), (228, 254, 255)),
-        "sand": ((58, 78, 88), (88, 112, 120), (28, 42, 52)),
-        "leaf": ((10, 24, 34), (20, 48, 56), (38, 80, 84), (70, 124, 124), (112, 174, 172)),
-        "bark": ((20, 24, 34), (42, 52, 64), (72, 86, 98)),
-        "grass": ((12, 36, 46), (24, 58, 62), (40, 86, 82), (58, 108, 98), (80, 132, 118), (120, 172, 154)),
-        "flower": ((184, 172, 204), (212, 244, 244)),
-        "wood": ((34, 28, 34), (62, 48, 52), (94, 72, 70), (146, 120, 112)),
-        "iron": ((16, 24, 34), (42, 56, 68)),
-        "concrete": ((48, 66, 76), (78, 100, 112), (114, 140, 150)),
-        "vessel": ((214, 238, 244), (124, 156, 172), (62, 52, 54), (128, 106, 94), (46, 158, 172), (102, 210, 218)),
-        "tower": ((142, 34, 42), (224, 88, 44), (252, 172, 76), (255, 242, 168)),
-        "glass": ((18, 40, 62), (38, 70, 96), (88, 132, 156)),
-        "bldg": ((28, 48, 66), (48, 72, 92), (78, 104, 122), (118, 144, 158)),
-        "wave": (228, 255, 255),
-        "night": 0.86, "star": 0.86, "firefly": 0.84, "city_lit": 0.90,
-    },
-    {
-        "key": "first-light",
-        "name": "First Light",
-        "swatch": ("#5c78c8", "#ffbe9e"),
-        "sky": ((44, 62, 118), (82, 92, 146), (138, 134, 174), (206, 168, 170), (248, 196, 162)),
-        "cloud": ((108, 106, 144), (156, 142, 164), (218, 182, 174), (255, 220, 190)),
-        "mtn": ((108, 122, 158), (82, 100, 138), (58, 76, 112)),
-        "city": ((255, 226, 168), (222, 228, 240)),
-        "lake": ((92, 116, 148), (124, 142, 164), (176, 170, 174), (226, 202, 186), (255, 228, 198)),
-        "sand": ((116, 112, 116), (152, 144, 138), (50, 56, 70)),
-        "leaf": ((24, 42, 52), (42, 68, 68), (68, 102, 82), (114, 136, 104), (172, 174, 134)),
-        "bark": ((42, 34, 40), (76, 62, 64), (118, 96, 88)),
-        "grass": ((32, 64, 64), (52, 92, 72), (82, 120, 78), (112, 144, 88), (146, 164, 108), (188, 192, 138)),
-        "flower": ((246, 178, 182), (255, 228, 204)),
-        "wood": ((58, 34, 34), (96, 56, 48), (138, 80, 64), (198, 126, 98)),
-        "iron": ((28, 32, 46), (60, 66, 82)),
-        "concrete": ((78, 84, 92), (108, 112, 118), (144, 144, 146)),
-        "vessel": ((252, 232, 218), (168, 170, 186), (92, 62, 56), (168, 120, 92), (46, 132, 140), (96, 180, 182)),
-        "tower": ((156, 36, 36), (232, 84, 48), (252, 186, 138), (255, 236, 186)),
-        "glass": ((42, 58, 102), (76, 92, 138), (138, 138, 172)),
-        "bldg": ((74, 82, 118), (114, 114, 142), (162, 152, 164), (214, 192, 182)),
-        "wave": (255, 234, 210),
-        "night": 0.34, "star": 0.24, "firefly": 0.16, "city_lit": 0.48,
-    },
-    {
-        "key": "morning-mist",
-        "name": "Morning Mist",
-        "swatch": ("#b8e4f0", "#ffd4d8"),
-        "sky": ((156, 202, 224), (190, 218, 230), (222, 228, 232), (244, 230, 226), (255, 230, 220)),
-        "cloud": ((192, 206, 220), (222, 226, 232), (246, 238, 236), (255, 246, 242)),
-        "mtn": ((166, 194, 212), (136, 170, 192), (108, 148, 174)),
-        "city": ((254, 248, 244), (228, 234, 238)),
-        "lake": ((156, 190, 206), (186, 210, 218), (218, 226, 228), (240, 238, 236), (255, 246, 242)),
-        "sand": ((172, 170, 166), (206, 200, 190), (78, 86, 94)),
-        "leaf": ((36, 68, 70), (54, 100, 84), (78, 134, 96), (128, 174, 114), (178, 208, 148)),
-        "bark": ((60, 52, 52), (96, 84, 78), (134, 118, 104)),
-        "grass": ((48, 106, 82), (72, 134, 88), (106, 164, 90), (140, 186, 98), (180, 208, 124), (214, 228, 152)),
-        "flower": ((248, 176, 190), (255, 244, 230)),
-        "wood": ((74, 46, 42), (114, 68, 56), (150, 90, 70), (196, 130, 102)),
-        "iron": ((38, 46, 58), (74, 86, 98)),
-        "concrete": ((98, 110, 114), (130, 142, 144), (164, 174, 172)),
-        "vessel": ((254, 250, 246), (196, 210, 220), (112, 76, 66), (180, 136, 102), (48, 154, 158), (96, 198, 198)),
-        "tower": ((160, 44, 42), (226, 76, 52), (252, 244, 240), (255, 228, 202)),
-        "glass": ((78, 112, 156), (116, 148, 186), (178, 202, 224)),
-        "bldg": ((136, 156, 178), (174, 188, 202), (214, 218, 224), (246, 238, 234)),
-        "wave": (255, 246, 248),
-        "night": 0.06, "star": 0.0, "firefly": 0.0, "city_lit": 0.08,
-    },
-    {
-        "key": "spring-clear",
-        "name": "Spring Clear",
-        "swatch": ("#86e0d8", "#a8e678"),
-        "sky": ((140, 214, 222), (174, 228, 230), (206, 238, 232), (232, 246, 230), (246, 250, 230)),
-        "cloud": ((188, 220, 222), (220, 236, 234), (244, 248, 238), (254, 253, 242)),
-        "mtn": ((152, 202, 208), (116, 176, 188), (88, 150, 168)),
-        "city": ((252, 254, 246), (220, 238, 236)),
-        "lake": ((128, 196, 202), (158, 214, 216), (192, 232, 228), (226, 246, 238), (254, 255, 242)),
-        "sand": ((172, 176, 154), (212, 212, 188), (76, 90, 96)),
-        "leaf": ((32, 70, 66), (48, 104, 78), (68, 140, 86), (126, 186, 96), (184, 220, 128)),
-        "bark": ((60, 52, 46), (96, 86, 68), (134, 122, 96)),
-        "grass": ((42, 108, 76), (64, 138, 80), (100, 172, 80), (138, 196, 82), (186, 220, 106), (222, 238, 138)),
-        "flower": ((244, 172, 186), (254, 248, 218)),
-        "wood": ((72, 46, 36), (116, 70, 46), (156, 92, 58), (200, 132, 86)),
-        "iron": ((36, 48, 56), (72, 88, 98)),
-        "concrete": ((96, 114, 108), (130, 146, 138), (164, 178, 164)),
-        "vessel": ((252, 254, 244), (190, 214, 216), (114, 78, 56), (184, 140, 86), (36, 168, 162), (88, 214, 204)),
-        "tower": ((156, 34, 30), (228, 66, 36), (252, 252, 244), (255, 232, 166)),
-        "glass": ((62, 114, 168), (102, 156, 204), (168, 214, 238)),
-        "bldg": ((132, 160, 180), (174, 194, 206), (212, 224, 230), (246, 246, 234)),
-        "wave": (238, 255, 246),
-        "night": 0.0, "star": 0.0, "firefly": 0.0, "city_lit": 0.0,
-    },
 )
 
 
@@ -368,50 +178,41 @@ class PixelSpark:
     phase: float
 
 
-class MoodWaveCycle:
+class TimeOfDayController:
     """
-    Automatic 5.0-second atmospheric cycle sweeping diagonally across the
-    pixel grid using a crisp 4x4 ordered-dither transition band.
+    Manual time-of-day palette controller (Morning / Day / Evening / Night).
+    Holds steady without automatic cut-changes; transitions smoothly via a
+    crisp 4x4 ordered-Bayer wave only when switched explicitly.
     """
 
-    def __init__(self, start_mood: int = 0, beat_interval: float = 5.0) -> None:
+    def __init__(self, start_mood: int = 1) -> None:
         self.prev_idx = start_mood % len(MOOD_PALETTES)
         self.cur_idx = self.prev_idx
-        self.beat_interval = beat_interval
-        self.beat_timer = 0.0
-        self.beat_count = 1
         self.wave_pos = 2.4
         self.wave_active = False
-        self.wave_speed = 0.92
+        self.wave_speed = 1.45
 
-    def trigger_beat(self) -> None:
-        self.prev_idx = self.cur_idx
-        self.cur_idx = (self.cur_idx + 1) % len(MOOD_PALETTES)
-        self.wave_pos = -0.18
-        self.wave_active = True
-        self.beat_timer = 0.0
-        self.beat_count += 1
+    def set_time(self, idx: int, animate: bool = True) -> None:
+        target = idx % len(MOOD_PALETTES)
+        if target == self.cur_idx:
+            return
+        if animate:
+            self.prev_idx = self.cur_idx
+            self.cur_idx = target
+            self.wave_pos = -0.18
+            self.wave_active = True
+        else:
+            self.prev_idx = target
+            self.cur_idx = target
+            self.wave_pos = 2.4
+            self.wave_active = False
 
-    def jump_to_mood(self, idx: int) -> None:
-        self.prev_idx = self.cur_idx
-        self.cur_idx = idx % len(MOOD_PALETTES)
-        self.wave_pos = -0.18
-        self.wave_active = True
-        self.beat_timer = 0.0
-        self.beat_count += 1
-
-    def update(self, dt: float) -> bool:
-        hit = False
-        self.beat_timer += dt
-        if self.beat_timer >= self.beat_interval:
-            self.trigger_beat()
-            hit = True
+    def update(self, dt: float) -> None:
         if self.wave_active:
             self.wave_pos += dt * self.wave_speed
             if self.wave_pos >= 2.08:
                 self.wave_active = False
                 self.prev_idx = self.cur_idx
-        return hit
 
     def pick_mood_for_pixel(self, sx: float, sy: float, px: int, py: int) -> tuple[int, bool]:
         if not self.wave_active:
@@ -463,38 +264,33 @@ TOKYO_BUILDINGS: tuple[tuple[float, float, float, int, bool], ...] = (
 class DualScenePixelSimulation:
     """
     Shared 16-bit / 32-bit retro RPG simulation driving both Lakeside Park
-    and Tokyo Tower Twilight with automatic 5.0-second mood shifts.
+    and Tokyo Tower in a steady user-selected time of day (Morning/Day/Evening/Night).
     """
 
     def __init__(
         self,
         scene: str = "lakeside",
-        mood_idx: int | None = None,
-        beat_interval: float = 5.0,
+        time_idx: int | None = None,
         seed: int | None = None,
     ) -> None:
         self.rng = random.Random(seed)
         self.scene = scene if scene in ("lakeside", "tokyo") else "lakeside"
-        start_mood = mood_idx if mood_idx is not None else (5 if self.scene == "tokyo" else 0)
+        start_idx = time_idx if time_idx is not None else (2 if self.scene == "tokyo" else 1)
         self.sim_time = 0.0
-        self.wind_gust = 0.0
         self.wind_phase = 0.0
         self.sailboat_x = 0.018
         self.barge_x = 0.252
         self.contrail_drift = 0.0
-        self.cycle = MoodWaveCycle(start_mood=start_mood, beat_interval=beat_interval)
+        self.cycle = TimeOfDayController(start_mood=start_idx)
         self.sparks: list[PixelSpark] = []
         self.spark_acc = 0.0
 
     def step(self, dt: float) -> None:
         dt = min(dt, 0.05)
         self.sim_time += dt
-        self.wind_phase += dt * (1.28 + self.wind_gust * 0.85)
-        self.wind_gust *= math.exp(-1.15 * dt)
+        self.wind_phase += dt * 1.28
         self.contrail_drift = (self.contrail_drift + dt * 0.0025) % 0.18
-        beat_hit = self.cycle.update(dt)
-        if beat_hit:
-            self.wind_gust = min(0.85, self.wind_gust + 0.32)
+        self.cycle.update(dt)
 
         self.sailboat_x += dt * 0.0040
         if self.sailboat_x > 1.06:
@@ -725,20 +521,19 @@ class DualSceneHalfBlockRenderer:
 def run_animation(
     scene: str = "lakeside",
     fps: float = 30.0,
-    mood_key: str | None = None,
-    beat_interval: float = 5.0,
+    time_key: str | None = None,
     seed: int | None = None,
     max_frames: int | None = None,
 ) -> None:
     """Run the fullscreen double-buffered 24-bit True Color half-block RPG pixel animation."""
-    mood_idx = next((i for i, m in enumerate(MOOD_PALETTES) if m["key"] == mood_key), None) if mood_key else None
+    time_idx = next((i for i, m in enumerate(MOOD_PALETTES) if m["key"] == time_key), None) if time_key else None
     frame_interval = 1.0 / max(1.0, fps)
 
     term = shutil.get_terminal_size((128, 38))
     cols = max(56, term.columns)
     rows = max(20, term.lines)
 
-    sim = DualScenePixelSimulation(scene=scene, mood_idx=mood_idx, beat_interval=beat_interval, seed=seed)
+    sim = DualScenePixelSimulation(scene=scene, time_idx=time_idx, seed=seed)
     renderer = DualSceneHalfBlockRenderer(cols=cols, rows=rows)
 
     running = True
@@ -795,20 +590,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--scene",
         choices=("lakeside", "tokyo"),
         default="lakeside",
-        help="Scene mode: lakeside (default) or tokyo (Tokyo Tower twilight)",
+        help="Scene mode: lakeside (default) or tokyo (Tokyo Tower)",
     )
     parser.add_argument("--fps", type=float, default=30.0, help="Target frame rate (default: 30)")
     parser.add_argument(
-        "--mood",
+        "--time",
         choices=tuple(str(m["key"]) for m in MOOD_PALETTES),
         default=None,
-        help="Optional starting atmospheric mood key",
-    )
-    parser.add_argument(
-        "--beat",
-        type=float,
-        default=5.0,
-        help="Seconds between automatic atmospheric transitions (default: 5.0)",
+        help="Time-of-day palette: morning, day, evening, or night",
     )
     parser.add_argument("--seed", type=int, default=None, help="Optional RNG seed")
     return parser.parse_args(argv)
@@ -819,7 +608,6 @@ if __name__ == "__main__":
     run_animation(
         scene=args.scene,
         fps=args.fps,
-        mood_key=args.mood,
-        beat_interval=args.beat,
+        time_key=args.time,
         seed=args.seed,
     )

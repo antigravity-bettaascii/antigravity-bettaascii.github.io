@@ -72,14 +72,14 @@ A hand-crafted 16-bit / 32-bit Japanese retro RPG pixel-art studio featuring two
   - **`[1] LAKESIDE` (Key `1`)**: Sunlit lakeside park with swaying 3–8px clustered tree canopy, 3/4 slatted cedar park bench on concrete footings, sparkling lake reflections, gliding sailboat, teal crane barge, and flat 2–3 tone distant hills.
   - **`[2] TOKYO` (Key `2`)**: Illuminated Tokyo Tower rising above a multi-layered Tokyo skyline, twin-notched dark-blue glass skyscraper, coral-lavender twilight sky band, diagonal pink contrail, twinkling office windows, blinking rooftop beacons, and foreground Shiba Park treetops.
 - **Strict Uniform Square Pixel Grid**: Logical `320×120` square-pixel desktop canvas (`195×281` on portrait mobile) upscaled strictly via nearest-neighbor (`image-rendering: pixelated`), zero anti-aliasing, and zero blur.
-- **48-Color Quantized Hue-Shifted Palettes & 5-Second Auto Cycle**: Cycles automatically every **5.0 seconds** via a crisp 4×4 Bayer-dithered light wave across 12 curated moods (**Lakeside Noon → Sunlit Breeze → Warm Afternoon → Golden Hour → Amber Sunset → Tokyo Twilight → Blue Hour → Starlit Night → Moonlit Mist → First Light → Morning Mist → Spring Clear**), keeping the pixel-art stage clean and distraction-free with no overlay action buttons.
+- **48-Color Quantized Hue-Shifted Time-of-Day Controls (`MORNING` / `DAY` / `EVENING` / `NIGHT`)**: Holds steady with zero automatic cut-changes, letting you switch cleanly on demand between **Morning**, **Day**, **Evening**, and **Night** via dedicated buttons (defaulting to **Day** for Lakeside Park and **Evening** for Tokyo Tower).
 - **Kinetic Zip-Scrolling Code Editor**: Brisk live-coding auto-scroll (`78 px/s`) with periodic snap-zip burst scrolls (`ZIP >>`) and a horizontal phosphor focus-band sweep strictly inside the bottom code editor.
 
 Terminal version:
 
 ```bash
-python3 lakeside/lakeside_ascii.py                 # Lakeside Park (default)
-python3 lakeside/lakeside_ascii.py --scene tokyo   # Tokyo Tower Twilight
-python3 lakeside/lakeside_ascii.py --scene tokyo --beat 5.0 --fps 30
+python3 lakeside/lakeside_ascii.py                             # Lakeside Park (Day)
+python3 lakeside/lakeside_ascii.py --scene tokyo               # Tokyo Tower (Evening)
+python3 lakeside/lakeside_ascii.py --scene tokyo --time night  # Tokyo Tower (Night)
 ```
 
