@@ -74,22 +74,12 @@
       width: 100%;
       background: #000000;
       overflow: hidden;
-      touch-action: none;
-    }
-
-    .studio.full-stage .stage-pane {
-      flex: 1 1 100%;
-    }
-    .studio.full-stage .split-divider,
-    .studio.full-stage .editor-pane {
-      display: none;
     }
 
     #sceneCanvas {
       display: block;
       width: 100%;
       height: 100%;
-      cursor: crosshair;
       image-rendering: -moz-crisp-edges;
       image-rendering: -webkit-crisp-edges;
       image-rendering: pixelated;
@@ -315,60 +305,21 @@
       color: #ffe59e;
     }
 
-    .stage-actions {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      pointer-events: auto;
-      flex-shrink: 0;
-    }
-
-    .micro-btn {
-      appearance: none;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      background: rgba(6, 10, 15, 0.82);
-      color: rgba(230, 242, 252, 0.90);
-      border-radius: 3px;
-      padding: 3px 8px;
-      font-family: inherit;
-      font-size: 9.5px;
-      letter-spacing: 0.05em;
-      line-height: 1.35;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
-    }
-
-    .micro-btn:hover {
-      background: rgba(26, 44, 56, 0.92);
-      border-color: rgba(158, 212, 218, 0.65);
-      color: #ffffff;
-    }
-
-    .micro-btn:active {
-      transform: translateY(0.5px);
-    }
-
     /* =====================================================================
-       Interactive Split Divider Seam
+       Fixed 2:1 Split Hairline Seam
        ===================================================================== */
     .split-divider {
       position: relative;
-      flex: 0 0 6px;
+      flex: 0 0 3px;
       width: 100%;
       background: #04070b;
-      cursor: row-resize;
-      touch-action: none;
       z-index: 12;
-      display: flex;
-      align-items: center;
-      justify-content: center;
     }
 
     .split-divider::before {
       content: "";
       position: absolute;
-      inset: 2.5px 0 auto 0;
+      inset: 1px 0 auto 0;
       height: 1px;
       background: linear-gradient(
         90deg,
@@ -377,27 +328,6 @@
         rgba(255, 138, 66, 0.34) 66%,
         rgba(255, 255, 255, 0.05) 100%
       );
-    }
-
-    .split-divider::after {
-      content: "";
-      position: absolute;
-      inset: -10px 0;
-    }
-
-    .split-grip {
-      position: relative;
-      width: 34px;
-      height: 2px;
-      border-radius: 99px;
-      background: rgba(180, 214, 226, 0.30);
-      transition: background 0.18s ease, width 0.18s ease;
-    }
-
-    .split-divider:hover .split-grip,
-    .split-divider.dragging .split-grip {
-      width: 56px;
-      background: rgba(158, 224, 216, 0.84);
     }
 
     /* =====================================================================
@@ -701,29 +631,14 @@
         left: max(10px, env(safe-area-inset-left, 10px));
         right: max(10px, env(safe-area-inset-right, 10px));
         bottom: 8px;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 6px;
+        justify-content: center;
       }
       .status-readout {
+        width: 100%;
         justify-content: space-between;
         padding: 3.5px 8px;
         gap: 5px 7px;
         font-size: 9px;
-      }
-      .stage-actions {
-        justify-content: flex-end;
-        gap: 4px;
-      }
-      .micro-btn {
-        min-height: 26px;
-        padding: 3.5px 7px;
-        font-size: 9px;
-      }
-      .split-grip {
-        width: 44px;
-        height: 2.5px;
-        background: rgba(180, 214, 226, 0.36);
       }
       .editor-header {
         flex: 0 0 26px;
@@ -765,7 +680,7 @@
       .telemetry-top { top: 6px; }
       .timer-row { flex-direction: row; align-items: center; gap: 6px; }
       .glow-timer { font-size: 12px; }
-      .terminal-bar { bottom: 5px; flex-direction: row; }
+      .terminal-bar { bottom: 5px; }
       .editor-pane { min-height: 82px; }
       .editor-header { flex: 0 0 22px; }
       .active-tab { height: 22px; }
@@ -809,7 +724,7 @@
         </div>
       </header>
 
-      <footer class="terminal-bar" role="toolbar" aria-label="Terminal Telemetry and Controls">
+      <footer class="terminal-bar" aria-label="Terminal Telemetry">
         <div class="status-readout" aria-label="Simulation Status">
           <span class="stat-pair"><span class="stat-k">beats</span><span id="statBeats" class="stat-v warm">01</span></span>
           <span class="stat-pair"><span class="stat-k">layers</span><span id="statLayers" class="stat-v">9</span></span>
@@ -818,21 +733,11 @@
           <span class="stat-pair"><span class="stat-k">pixels</span><span id="statPixels" class="stat-v warm">38,400</span></span>
           <span class="stat-pair"><span id="statRun" class="stat-v">running 60 fps</span></span>
         </div>
-
-        <div class="stage-actions">
-          <button id="btnGust" class="micro-btn" type="button" title="Trigger breeze / illumination pulse + code zip (Space / Double-tap)">GUST</button>
-          <button id="btnBeat" class="micro-btn" type="button" title="Trigger next 5-second atmospheric shift now (C)">NEXT</button>
-          <button id="btnLoop" class="micro-btn" type="button" title="Pixel-scatter dissolve & horizon seed reform (L)">LOOP</button>
-          <button id="btnPause" class="micro-btn" type="button" title="Pause / Resume (P)">PAUSE</button>
-          <button id="btnSplit" class="micro-btn" type="button" title="Toggle 2:1 Split / Full Art (E)">2:1</button>
-        </div>
       </footer>
     </section>
 
-    <!-- Draggable Hairline Split Divider -->
-    <div id="splitDivider" class="split-divider" role="separator" aria-orientation="horizontal" title="Drag to resize · Double-click to reset 2:1">
-      <span class="split-grip" aria-hidden="true"></span>
-    </div>
+    <!-- Fixed 2:1 Hairline Split Seam -->
+    <div id="splitDivider" class="split-divider" aria-hidden="true"></div>
 
     <!-- Bottom One-Third: Brisk Auto-Scrolling Dark Python Editor with Kinetic Zip Bursts -->
     <section id="editorPane" class="editor-pane" aria-label="Scrolling Python Source Code Editor">
@@ -848,8 +753,8 @@
         </div>
         <div class="editor-meta">
           <span class="editor-meta-hide-sm">Python 3.12 · True-Color Half-Block</span>
-          <span id="editorLineInfo" class="editor-ln">LN 1 / 520</span>
-          <button id="btnScrollToggle" class="scroll-toggle" type="button" title="Toggle fast auto-scroll (S)">AUTO</button>
+          <span id="editorLineInfo" class="editor-ln">LN 1 / 825</span>
+          <button id="btnScrollToggle" class="scroll-toggle" type="button" title="Toggle fast auto-scroll">AUTO</button>
         </div>
       </div>
 
@@ -1351,9 +1256,6 @@ class DualScenePixelSimulation:
         self.sparks: list[PixelSpark] = []
         self.spark_acc = 0.0
 
-    def trigger_gust(self) -> None:
-        self.wind_gust = min(1.8, self.wind_gust + 1.2)
-
     def step(self, dt: float) -> None:
         dt = min(dt, 0.05)
         self.sim_time += dt
@@ -1362,7 +1264,7 @@ class DualScenePixelSimulation:
         self.contrail_drift = (self.contrail_drift + dt * 0.0025) % 0.18
         beat_hit = self.cycle.update(dt)
         if beat_hit:
-            self.wind_gust = min(1.25, self.wind_gust + 0.45)
+            self.wind_gust = min(0.85, self.wind_gust + 0.32)
 
         self.sailboat_x += dt * 0.0040
         if self.sailboat_x > 1.06:
@@ -2252,15 +2154,6 @@ if __name__ == "__main__":
         this.cycle = new MoodWaveCycle();
         this.layerCount = 9;
 
-        this.phase = "SCENIC"; // "SCENIC" | "DISSOLVE" | "SEED" | "REFORM"
-        this.phaseTimer = 0;
-        this.dissolveAmt = 0;
-
-        this.pointerActive = false;
-        this.pointerSX = 0.5;
-        this.pointerSY = 0.5;
-        this.pointerEnergy = 0;
-
         this.sparks = [];
         this.sparkAcc = 0;
 
@@ -2284,75 +2177,10 @@ if __name__ == "__main__":
         if (target === this.scene) return;
         this.scene = target;
         this.sparks = [];
-        this.phase = "SCENIC";
-        this.dissolveAmt = 0;
         // Start Tokyo right on signature Tokyo Twilight (index 5) and Lakeside on Lakeside Noon (index 0)
         this.cycle.jumpToMood(target === "tokyo" ? 5 : 0);
         for (let i = 0; i < 16; i++) {
           this._spawnSpark(target === "tokyo" ? "city_spark" : (i < 10 ? "glint" : "leaf"), true);
-        }
-      }
-
-      triggerGust(sx = 0.24, sy = 0.24) {
-        this.windGust = Math.min(1.9, this.windGust + 1.25);
-        for (let i = 0; i < 12; i++) {
-          if (this.scene === "tokyo") {
-            this.sparks.push({
-              kind: "city_spark",
-              sx: clamp(0.68 + (Math.random() - 0.5) * 0.24, 0.04, 0.96),
-              sy: clamp(0.42 + (Math.random() - 0.5) * 0.45, 0.08, 0.90),
-              vx: (Math.random() - 0.5) * 0.03,
-              vy: -0.025 - Math.random() * 0.045,
-              age: 0,
-              maxAge: 1.2 + Math.random() * 1.6,
-              phase: Math.random() * TAU
-            });
-          } else {
-            this.sparks.push({
-              kind: "leaf",
-              sx: clamp(sx + (Math.random() - 0.5) * 0.26, 0.02, 0.96),
-              sy: clamp(sy + (Math.random() - 0.5) * 0.20, 0.06, 0.46),
-              vx: 0.05 + Math.random() * 0.09,
-              vy: 0.022 + Math.random() * 0.055,
-              age: 0,
-              maxAge: 1.8 + Math.random() * 2.2,
-              phase: Math.random() * TAU
-            });
-          }
-        }
-      }
-
-      triggerLoop() {
-        if (this.phase === "SCENIC") {
-          this.phase = "DISSOLVE";
-          this.phaseTimer = 0;
-          this.windGust = Math.min(2.0, this.windGust + 1.4);
-        }
-      }
-
-      setPointer(sx, sy, active) {
-        this.pointerSX = clamp(sx, 0, 1);
-        this.pointerSY = clamp(sy, 0, 1);
-        this.pointerActive = active;
-        if (active) {
-          this.pointerEnergy = Math.min(1.5, this.pointerEnergy + 0.35);
-          this.windGust = Math.min(1.6, this.windGust + 0.07);
-          if (Math.random() < 0.38 && this.sparks.length < 110) {
-            const mood = MOODS[this.cycle.curIdx];
-            const kind = this.scene === "tokyo"
-              ? "city_spark"
-              : (mood.firefly > 0.3 && sy > 0.56 ? "firefly" : (sy > 0.48 && sy < 0.66 ? "glint" : "leaf"));
-            this.sparks.push({
-              kind,
-              sx: clamp(sx + (Math.random() - 0.5) * 0.03, 0.01, 0.99),
-              sy: clamp(sy + (Math.random() - 0.5) * 0.03, 0.04, 0.96),
-              vx: (Math.random() - 0.35) * 0.05,
-              vy: (Math.random() - 0.55) * 0.04,
-              age: 0,
-              maxAge: 1.2 + Math.random() * 1.4,
-              phase: Math.random() * TAU
-            });
-          }
         }
       }
 
@@ -2415,7 +2243,7 @@ if __name__ == "__main__":
             kind: "leaf",
             sx: 0.02 + Math.random() * 0.34,
             sy: 0.08 + Math.random() * 0.30,
-            vx: (0.024 + Math.random() * 0.058) * (1 + this.windGust * 0.6),
+            vx: (0.024 + Math.random() * 0.058) * (1 + this.windGust * 0.5),
             vy: 0.018 + Math.random() * 0.042,
             age: 0, maxAge: 2.2 + Math.random() * 2.6, phase: Math.random() * TAU
           };
@@ -2439,39 +2267,11 @@ if __name__ == "__main__":
         this.simTime += dt;
         this.windPhase += dt * (1.28 + this.windGust * 0.85);
         this.windGust *= Math.exp(-1.15 * dt);
-        this.pointerEnergy *= Math.exp(-2.4 * dt);
         this.contrailShift = (this.contrailShift + dt * 0.0022) % 0.12;
 
         const beatHit = this.cycle.update(dt);
         if (beatHit) {
-          this.windGust = Math.min(1.25, this.windGust + 0.45);
-        }
-
-        if (this.phase === "DISSOLVE") {
-          this.phaseTimer += dt;
-          this.dissolveAmt = smoothstep(0, 1.45, this.phaseTimer);
-          if (this.phaseTimer >= 1.55) {
-            this.phase = "SEED";
-            this.phaseTimer = 0;
-            this.cycle.triggerBeat();
-          }
-        } else if (this.phase === "SEED") {
-          this.phaseTimer += dt;
-          this.dissolveAmt = 1.0;
-          if (this.phaseTimer >= 0.95) {
-            this.phase = "REFORM";
-            this.phaseTimer = 0;
-          }
-        } else if (this.phase === "REFORM") {
-          this.phaseTimer += dt;
-          this.dissolveAmt = 1.0 - smoothstep(0, 1.35, this.phaseTimer);
-          if (this.phaseTimer >= 1.40) {
-            this.phase = "SCENIC";
-            this.phaseTimer = 0;
-            this.dissolveAmt = 0;
-          }
-        } else {
-          this.dissolveAmt = 0;
+          this.windGust = Math.min(0.85, this.windGust + 0.32);
         }
 
         this.sailboatX += dt * 0.0040;
@@ -2479,8 +2279,8 @@ if __name__ == "__main__":
         this.bargeX = 0.252 + 0.007 * Math.sin(this.simTime * 0.22);
 
         const mood = MOODS[this.cycle.curIdx];
-        const spawnRate = 11 + this.windGust * 11 + mood.firefly * 9;
-        this.sparkAcc += dt * spawnRate + (beatHit ? 5 : 0);
+        const spawnRate = 11 + this.windGust * 6 + mood.firefly * 9;
+        this.sparkAcc += dt * spawnRate + (beatHit ? 4 : 0);
         while (this.sparkAcc >= 1 && this.sparks.length < 90) {
           this.sparkAcc -= 1;
           this._spawnSpark();
@@ -2729,12 +2529,8 @@ if __name__ == "__main__":
         const cloudX = new Float32Array(CLOUD_PUFFS.length);
         for (let i = 0; i < CLOUD_PUFFS.length; i++) cloudX[i] = ((CLOUD_PUFFS[i][0] + t * CLOUD_PUFFS[i][4]) % 1.56) - 0.14;
 
-        const dissolve = sim.dissolveAmt;
-        const isSeedPhase = sim.phase === "SEED";
-        const seedR = Math.round(4 + 2 * Math.sin(t * 7.5));
         const moonX = 0.72 + benchShift * 0.65, moonY = 0.12;
         const pilings = [0.335, 0.436, 0.510, 0.646, 0.832];
-        const BLACK = pack([4, 8, 14]);
 
         for (let y = 0; y < h; y++) {
           const sy = (y + 0.5) / h;
@@ -2763,19 +2559,6 @@ if __name__ == "__main__":
             }
             mMap[idx] = tag;
 
-            if (dissolve > 0.01) {
-              if (isSeedPhase) {
-                const dxS = x - (w >> 1), dyS = y - (h >> 1), d2 = dxS * dxS + dyS * dyS;
-                u32[idx] = d2 <= seedR * seedR ? (d2 <= (seedR * seedR) >> 2 ? m1.wave : m1.lake[4]) : BLACK;
-                continue;
-              } else {
-                const sweep = sx * 0.68 + bayer * 0.36;
-                if (sweep < dissolve * 1.12) {
-                  u32[idx] = (sweep > dissolve * 1.12 - 0.03) ? m1.wave : BLACK;
-                  continue;
-                }
-              }
-            }
             if (tag === 2) { u32[idx] = m1.wave; continue; }
 
             const mood = tag === 0 ? m0 : m1;
@@ -2880,7 +2663,6 @@ if __name__ == "__main__":
           }
         }
 
-        if (dissolve > 0.01 && isSeedPhase) { this._present(); return; }
         this._drawNightSkyDecor(sim, m0, m1, moonX, moonY, uToX, vToY, isPortrait);
 
         // Sandbar islets, sailboat & teal crane barge sprites
@@ -3064,10 +2846,6 @@ if __name__ == "__main__":
         for (let y = 0; y < h; y++) rowV[y] = 0.52 + ((y + 0.5) / h - 0.52) / vCompress;
         for (let x = 0; x < w; x++) colU[x] = uLeft + ((x + 0.5) / w) * uSpan;
 
-        const dissolve = sim.dissolveAmt;
-        const isSeedPhase = sim.phase === "SEED";
-        const seedR = Math.round(4 + 2 * Math.sin(t * 7.5));
-        const BLACK = pack([4, 8, 14]);
         const towerU = 0.753 + towerShift;
         const glassLeftU = 0.552 + towerShift * 0.72;
         const glassRightU = 0.626 + towerShift * 0.72;
@@ -3100,19 +2878,6 @@ if __name__ == "__main__":
             }
             mMap[idx] = tag;
 
-            if (dissolve > 0.01) {
-              if (isSeedPhase) {
-                const dxS = x - (w >> 1), dyS = y - (h >> 1), d2 = dxS * dxS + dyS * dyS;
-                u32[idx] = d2 <= seedR * seedR ? (d2 <= (seedR * seedR) >> 2 ? m1.wave : m1.tower[2]) : BLACK;
-                continue;
-              } else {
-                const sweep = sx * 0.68 + bayer * 0.36;
-                if (sweep < dissolve * 1.12) {
-                  u32[idx] = (sweep > dissolve * 1.12 - 0.03) ? m1.wave : BLACK;
-                  continue;
-                }
-              }
-            }
             if (tag === 2) { u32[idx] = m1.wave; continue; }
 
             const mood = tag === 0 ? m0 : m1;
@@ -3152,7 +2917,6 @@ if __name__ == "__main__":
           }
         }
 
-        if (dissolve > 0.01 && isSeedPhase) { this._present(); return; }
         this._drawNightSkyDecor(sim, m0, m1, moonX, moonY, uToX, vToY, isPortrait);
 
         /* PASS 2: Signature Pink Diagonal Airplane Contrail Upper-Left of Spire */
@@ -3690,9 +3454,8 @@ if __name__ == "__main__":
     }
 
     /* =====================================================================
-       Application Wiring & Responsive Controls
+       Application Wiring
        ===================================================================== */
-    const studioEl = document.getElementById("studio");
     const stagePane = document.getElementById("stagePane");
     const canvas = document.getElementById("sceneCanvas");
     const glowTimerEl = document.getElementById("glowTimer");
@@ -3711,12 +3474,6 @@ if __name__ == "__main__":
     const statSparksEl = document.getElementById("statSparks");
     const statPixelsEl = document.getElementById("statPixels");
     const statRunEl = document.getElementById("statRun");
-    const btnGust = document.getElementById("btnGust");
-    const btnBeat = document.getElementById("btnBeat");
-    const btnLoop = document.getElementById("btnLoop");
-    const btnPause = document.getElementById("btnPause");
-    const btnSplit = document.getElementById("btnSplit");
-    const splitDivider = document.getElementById("splitDivider");
     const codeViewport = document.getElementById("codeViewport");
     const codeTrack = document.getElementById("codeTrack");
     const editorLineInfo = document.getElementById("editorLineInfo");
@@ -3728,10 +3485,6 @@ if __name__ == "__main__":
     const pySource = document.getElementById("pythonSource").textContent;
     const codeEditor = new KineticCodeScroller(codeViewport, codeTrack, editorLineInfo, btnScrollToggle, pySource);
 
-    let paused = false;
-    let fullStage = false;
-    let splitPct = 66.6667;
-
     function switchScene(scene) {
       const isTokyo = scene === "tokyo";
       sim.setScene(isTokyo ? "tokyo" : "lakeside");
@@ -3742,7 +3495,6 @@ if __name__ == "__main__":
       timerSubEl.textContent = isTokyo
         ? "TOKYO.PIXEL // 16-BIT RPG SKYLINE & TOWER · 48 COLORS · 5S CYCLE"
         : "LAKESIDE.PIXEL // 16-BIT RPG CLUSTER GRID · 48 COLORS · 5S CYCLE";
-      btnGust.textContent = isTokyo ? "PULSE" : "GUST";
       editorSceneBadge.textContent = isTokyo ? "TOKYO" : "LAKESIDE";
       codeEditor.jumpToSymbol(isTokyo ? "def _sample_tokyo" : "def _sample_lakeside");
     }
@@ -3760,60 +3512,10 @@ if __name__ == "__main__":
       new ResizeObserver(handleResize).observe(stagePane);
     }
 
-    // Scene mode tabs
+    // Scene mode tabs ([1] LAKESIDE / [2] TOKYO)
     tabLakeside.addEventListener("click", () => switchScene("lakeside"));
     tabTokyo.addEventListener("click", () => switchScene("tokyo"));
 
-    // Stage pointer interaction
-    let pointerDown = false;
-    let lastTapTime = 0;
-    stagePane.addEventListener("pointerdown", (e) => {
-      if (e.target.closest("button")) return;
-      pointerDown = true;
-      const rect = stagePane.getBoundingClientRect();
-      const sx = (e.clientX - rect.left) / rect.width;
-      const sy = (e.clientY - rect.top) / rect.height;
-      sim.setPointer(sx, sy, true);
-      const now = performance.now();
-      if (now - lastTapTime < 320) {
-        sim.triggerGust(sx, sy);
-        codeEditor.triggerZip(0.95);
-      }
-      lastTapTime = now;
-    });
-    window.addEventListener("pointermove", (e) => {
-      if (!pointerDown) return;
-      const rect = stagePane.getBoundingClientRect();
-      sim.setPointer((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height, true);
-    });
-    window.addEventListener("pointerup", () => {
-      pointerDown = false;
-      sim.setPointer(sim.pointerSX, sim.pointerSY, false);
-    });
-
-    // Action buttons
-    btnGust.addEventListener("click", () => {
-      sim.triggerGust(0.24, 0.24);
-      codeEditor.triggerZip(1.0);
-    });
-    btnBeat.addEventListener("click", () => {
-      sim.cycle.triggerBeat();
-      codeEditor.triggerZip(1.05);
-    });
-    btnLoop.addEventListener("click", () => {
-      sim.triggerLoop();
-      codeEditor.triggerZip(1.15);
-    });
-    btnPause.addEventListener("click", () => {
-      paused = !paused;
-      btnPause.textContent = paused ? "PLAY" : "PAUSE";
-    });
-    btnSplit.addEventListener("click", () => {
-      fullStage = !fullStage;
-      studioEl.classList.toggle("full-stage", fullStage);
-      btnSplit.textContent = fullStage ? "FULL" : "2:1";
-      requestAnimationFrame(handleResize);
-    });
     btnScrollToggle.addEventListener("click", () => {
       codeEditor.autoScroll = !codeEditor.autoScroll;
       codeEditor.zipping = false;
@@ -3843,45 +3545,11 @@ if __name__ == "__main__":
     codeViewport.addEventListener("pointerup", () => { codeDragY = null; });
     codeViewport.addEventListener("pointercancel", () => { codeDragY = null; });
 
-    // Draggable 2:1 split divider
-    let dividerDragging = false;
-    splitDivider.addEventListener("pointerdown", (e) => {
-      dividerDragging = true;
-      splitDivider.classList.add("dragging");
-      splitDivider.setPointerCapture(e.pointerId);
-    });
-    splitDivider.addEventListener("pointermove", (e) => {
-      if (!dividerDragging) return;
-      splitPct = clamp((e.clientY / window.innerHeight) * 100, 42, 86);
-      document.documentElement.style.setProperty("--split-top", `${splitPct.toFixed(2)}%`);
-      handleResize();
-    });
-    splitDivider.addEventListener("pointerup", () => {
-      dividerDragging = false;
-      splitDivider.classList.remove("dragging");
-    });
-    splitDivider.addEventListener("dblclick", () => {
-      splitPct = 66.6667;
-      document.documentElement.style.setProperty("--split-top", `${splitPct}%`);
-      handleResize();
-    });
-
-    // Keyboard shortcuts (all English)
+    // Scene switcher keyboard keys (1 / 2)
     window.addEventListener("keydown", (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const k = e.key.toLowerCase();
-      if (k === "1") switchScene("lakeside");
-      else if (k === "2") switchScene("tokyo");
-      else if (k === " ") { e.preventDefault(); sim.triggerGust(0.24, 0.24); codeEditor.triggerZip(1.0); }
-      else if (k === "c") { sim.cycle.triggerBeat(); codeEditor.triggerZip(1.05); }
-      else if (k === "l") { sim.triggerLoop(); codeEditor.triggerZip(1.15); }
-      else if (k === "p") { paused = !paused; btnPause.textContent = paused ? "PLAY" : "PAUSE"; }
-      else if (k === "s") btnScrollToggle.click();
-      else if (k === "e") btnSplit.click();
-      else if (k === "f") {
-        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
-        else document.exitFullscreen?.();
-      }
+      if (e.key === "1") switchScene("lakeside");
+      else if (e.key === "2") switchScene("tokyo");
     });
 
     // Main animation loop
@@ -3899,11 +3567,9 @@ if __name__ == "__main__":
         fpsSmooth = fpsSmooth * 0.90 + (1 / rawDt) * 0.10;
       }
 
-      if (!paused) {
-        const beatHit = sim.step(dt);
-        if (beatHit) codeEditor.triggerZip(0.92);
-        codeEditor.update(dt);
-      }
+      const beatHit = sim.step(dt);
+      if (beatHit) codeEditor.triggerZip(0.92);
+      codeEditor.update(dt);
 
       renderer.render(sim);
 
@@ -3920,15 +3586,13 @@ if __name__ == "__main__":
 
         colorSwatchEl.style.background = `linear-gradient(90deg, ${mood.swatch[0]} 0%, ${mood.swatch[1]} 100%)`;
         paletteNameTopEl.textContent = mood.name;
-        phaseBadgeEl.textContent = sim.phase !== "SCENIC"
-          ? sim.phase
-          : (sim.cycle.waveActive ? "SHIFT" : (sim.windGust > 0.75 ? (sim.scene === "tokyo" ? "PULSE" : "GUST") : ""));
+        phaseBadgeEl.textContent = sim.cycle.waveActive ? "SHIFT" : "";
 
         statBeatsEl.textContent = String(sim.cycle.beatCount).padStart(2, "0");
         statLayersEl.textContent = String(sim.layerCount);
         statMoodsEl.textContent = `${sim.cycle.curIdx + 1}/${MOODS.length}`;
         statSparksEl.textContent = String(sim.sparks.length);
-        statRunEl.textContent = paused ? "paused" : `running ${Math.round(fpsSmooth)} fps`;
+        statRunEl.textContent = `running ${Math.round(fpsSmooth)} fps`;
 
         document.documentElement.style.setProperty("--accent-primary", mood.swatch[0]);
         document.documentElement.style.setProperty("--accent-secondary", mood.swatch[1]);

@@ -486,9 +486,6 @@ class DualScenePixelSimulation:
         self.sparks: list[PixelSpark] = []
         self.spark_acc = 0.0
 
-    def trigger_gust(self) -> None:
-        self.wind_gust = min(1.8, self.wind_gust + 1.2)
-
     def step(self, dt: float) -> None:
         dt = min(dt, 0.05)
         self.sim_time += dt
@@ -497,7 +494,7 @@ class DualScenePixelSimulation:
         self.contrail_drift = (self.contrail_drift + dt * 0.0025) % 0.18
         beat_hit = self.cycle.update(dt)
         if beat_hit:
-            self.wind_gust = min(1.25, self.wind_gust + 0.45)
+            self.wind_gust = min(0.85, self.wind_gust + 0.32)
 
         self.sailboat_x += dt * 0.0040
         if self.sailboat_x > 1.06:
