@@ -725,7 +725,7 @@
         <div class="top-right-meta">
           <span id="colorSwatch" class="swatch" aria-hidden="true"></span>
           <span id="paletteNameTop" class="palette-name-top">Day</span>
-          <span id="gridPill" class="grid-pill">320×120</span>
+          <span id="gridPill" class="grid-pill">640×240</span>
         </div>
       </header>
 
@@ -734,7 +734,7 @@
           <span class="stat-pair"><span class="stat-k">layers</span><span id="statLayers" class="stat-v">9</span></span>
           <span class="stat-pair"><span class="stat-k">time</span><span id="statTime" class="stat-v warm">Day</span></span>
           <span class="stat-pair"><span class="stat-k">sparks</span><span id="statSparks" class="stat-v">0</span></span>
-          <span class="stat-pair"><span class="stat-k">pixels</span><span id="statPixels" class="stat-v warm">38,400</span></span>
+          <span class="stat-pair"><span class="stat-k">pixels</span><span id="statPixels" class="stat-v warm">153,600</span></span>
           <span class="stat-pair"><span id="statRun" class="stat-v">running 60 fps</span></span>
         </div>
       </footer>
@@ -1408,7 +1408,7 @@ if __name__ == "__main__":
 
     const pack = (c) => ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0;
 
-    // 4x4 Ordered Bayer threshold matrix (applied ONLY to selective sky/water dithering & 5s wave)
+    // 4x4 Ordered Bayer threshold matrix (applied ONLY to selective sky/water dithering & time-of-day wave)
     const BAYER4 = [
       0 / 16,  8 / 16,  2 / 16, 10 / 16,
      12 / 16,  4 / 16, 14 / 16,  6 / 16,
@@ -1544,69 +1544,91 @@ if __name__ == "__main__":
     }));
 
     /* =====================================================================
-       Hand-Crafted Pixel Cluster Stamps & Midground Sprites
+       Hand-Crafted High-Detail Pixel Cluster Stamps & Midground Sprites
        ===================================================================== */
     const CLUSTER_MASKS = [
-      [".##.", "####", ".##."],
       [".###.", "#####", "#####", ".###."],
+      ["..####.", ".######", "#######", ".#####.", "..###.."],
+      ["..####..", ".######.", "########", "########", ".######.", "..####.."],
+      ["...###...", ".#######.", "#########", "#########", ".#######.", "..#####.."],
       [".####.", "######", "######", "..###."],
-      ["..###..", ".#####.", "#######", ".#####.", "..###.."],
-      [".###.", "#####", "..##."],
-      [".#.", "###"]
+      [".##.", "####", ".##."]
     ];
 
+    // High-detail 21x25 Sailboat sprite (matches Lakeside reference silhouette & shading)
     const SAILBOAT_SPRITE = [
-      ".....i.....",
-      "....0i.....",
-      "....0i1....",
-      "...00i1....",
-      "...00i11...",
-      "..000i11...",
-      "..000i111..",
-      ".0000i111..",
-      ".0000i1111.",
-      "00000i1111.",
-      ".....i.....",
-      ".iiiiiiiii.",
-      "..ddddddd.."
+      "..........i..........",
+      ".........0i..........",
+      ".........0i1.........",
+      "........00i1.........",
+      "........00i11........",
+      ".......000i11........",
+      ".......000i111.......",
+      "......0000i111.......",
+      "......0000i1111......",
+      ".....00000i1111......",
+      ".....00000i11111.....",
+      "....000000i11111.....",
+      "....000000i111111....",
+      "...0000000i111111....",
+      "...0000000i1111111...",
+      "..00000000i1111111...",
+      "..00000000i11111111..",
+      ".000000000i11111111..",
+      "0000000000i111111111.",
+      "..........i..........",
+      "..00000000000000000..",
+      ".iiiiiiiiiiiiiiiiiii.",
+      "..iiiiiiiiiiiiiiiii..",
+      "...ddddddddddddddd..."
     ];
 
+    // High-detail 42x22 Teal Crane Barge sprite (matches Lakeside reference crane & cab)
     const BARGE_SPRITE = [
-      ".......55...............",
-      "......5445..............",
-      ".....54..45.............",
-      "....54....45............",
-      "....44.....45...........",
-      "....4.......45...3333...",
-      "...44........45.33dd33..",
-      "...4..........45333333..",
-      "..............45333333..",
-      "..............44333333..",
-      ".2222222222222222222222.",
-      "222222222222222222222222",
-      ".dddddddddddddddddddddd."
+      ".............555..........................",
+      "............55445.........................",
+      "...........554..45........................",
+      "..........554....45.......................",
+      ".........554......45......................",
+      "........554........45.....................",
+      ".......554..........45....................",
+      "......554............45...................",
+      "......54..............45......3333333.....",
+      ".....544...............45....333333333....",
+      ".....54.................45...33ddddd33....",
+      ".....44..................45..33ddddd33....",
+      ".....4....................45.333333333....",
+      "...........................45333333333....",
+      "............................4533333333....",
+      ".............................443333333....",
+      "..22222222222222222222222222222222222222..",
+      ".2222222222222222222222222222222222222222.",
+      "222222222222222222222222222222222222222222",
+      ".dddddddddddddddddddddddddddddddddddddddd.",
+      "..dddddddddddddddddddddddddddddddddddddd.."
     ];
 
-    // Cohesive, tightly clustered Lakeside hero tree canopy (zero orphan floating pixels)
+    // Lush, full Lakeside hero tree canopy (~920 overlapping cohesive organic foliage clusters)
     const TREE_CLUSTERS = [];
     (function buildTreeClusters() {
       const boughs = [
-        [-0.02, 0.04, 0.080, 0.055, 16, 1],
-        [ 0.08, 0.03, 0.095, 0.055, 22, 2],
-        [ 0.20, 0.02, 0.105, 0.058, 24, 2],
-        [ 0.31, 0.03, 0.085, 0.048, 18, 3],
-        [ 0.01, 0.12, 0.090, 0.055, 18, 1],
-        [ 0.12, 0.11, 0.095, 0.058, 22, 1],
-        [ 0.23, 0.11, 0.095, 0.054, 20, 2],
-        [ 0.33, 0.11, 0.068, 0.042, 14, 3],
-        [ 0.02, 0.20, 0.072, 0.044, 14, 1],
-        [ 0.11, 0.20, 0.070, 0.044, 14, 0],
-        [ 0.23, 0.19, 0.078, 0.044, 16, 1],
-        [ 0.31, 0.19, 0.056, 0.036, 12, 2],
-        [ 0.06, 0.26, 0.052, 0.030, 10, 2],
-        [ 0.26, 0.26, 0.052, 0.034, 12, 1],
-        [ 0.27, 0.32, 0.036, 0.028,  9, 2],
-        [ 0.29, 0.36, 0.024, 0.022,  6, 3]
+        [-0.03, 0.03, 0.095, 0.062, 62, 1],
+        [ 0.08, 0.02, 0.110, 0.064, 78, 2],
+        [ 0.20, 0.01, 0.122, 0.066, 86, 2],
+        [ 0.32, 0.02, 0.100, 0.056, 66, 3],
+        [ 0.41, 0.02, 0.066, 0.038, 36, 3],
+        [ 0.00, 0.11, 0.102, 0.062, 68, 1],
+        [ 0.11, 0.10, 0.110, 0.064, 78, 1],
+        [ 0.23, 0.10, 0.110, 0.060, 74, 2],
+        [ 0.34, 0.10, 0.082, 0.048, 52, 3],
+        [ 0.01, 0.19, 0.086, 0.050, 54, 1],
+        [ 0.11, 0.19, 0.086, 0.050, 56, 0],
+        [ 0.23, 0.18, 0.092, 0.050, 60, 1],
+        [ 0.33, 0.18, 0.068, 0.040, 42, 2],
+        [ 0.05, 0.26, 0.064, 0.036, 38, 2],
+        [ 0.26, 0.25, 0.064, 0.038, 42, 1],
+        [ 0.27, 0.32, 0.044, 0.032, 30, 2],
+        [ 0.29, 0.37, 0.030, 0.024, 20, 3]
       ];
       let id = 0;
       for (let b = 0; b < boughs.length; b++) {
@@ -1617,10 +1639,10 @@ if __name__ == "__main__":
           const rad = Math.sqrt(hash2(id * 23, b * 7)) * 0.90;
           const u = cx + Math.cos(ang) * rx * rad;
           const v = cy + Math.sin(ang) * ry * rad;
-          const maskIdx = (i % 4 === 0) ? 3 : ((i % 3 === 0) ? 2 : ((i % 2 === 0) ? 1 : 0));
+          const maskIdx = (i % 5 === 0) ? 3 : ((i % 4 === 0) ? 2 : ((i % 3 === 0) ? 1 : ((i % 2 === 0) ? 0 : 4)));
           let tone = baseTone;
-          if (Math.sin(ang) < -0.35 || u > 0.29 || (u < 0.08 && v > 0.19)) tone += 1;
-          if (Math.sin(ang) > 0.42 && v > 0.10 && u > 0.08 && u < 0.28) tone -= 1;
+          if (Math.sin(ang) < -0.35 || u > 0.31 || (u < 0.07 && v > 0.18)) tone += 1;
+          if (Math.sin(ang) > 0.40 && v > 0.08 && u > 0.07 && u < 0.29) tone -= 1;
           if (rad > 0.68 && Math.sin(ang) < -0.15) tone += 1;
           tone = clamp(Math.round(tone), 0, 4);
           TREE_CLUSTERS.push([u, v, maskIdx, tone, hash2(id * 7, 31) * TAU]);
@@ -1629,32 +1651,43 @@ if __name__ == "__main__":
       TREE_CLUSTERS.sort((a, b) => a[3] - b[3]);
     })();
 
+    // Articulated main limbs and slender canopy twigs matching the Lakeside reference tree
     const TREE_BRANCHES = [
-      [0.180, 0.320, 0.062, 0.220, 2],
-      [0.184, 0.306, 0.290, 0.206, 2],
-      [0.178, 0.278, 0.122, 0.168, 2],
-      [0.186, 0.262, 0.244, 0.156, 2],
-      [0.122, 0.268, 0.036, 0.262, 1],
-      [0.242, 0.252, 0.278, 0.332, 1]
+      [0.180, 0.335, 0.058, 0.218, 3],
+      [0.184, 0.312, 0.295, 0.204, 3],
+      [0.178, 0.282, 0.118, 0.162, 3],
+      [0.186, 0.264, 0.248, 0.152, 3],
+      [0.120, 0.266, 0.028, 0.264, 2],
+      [0.242, 0.252, 0.282, 0.336, 2],
+      [0.095, 0.242, 0.044, 0.165, 2],
+      [0.145, 0.205, 0.096, 0.112, 2],
+      [0.220, 0.215, 0.278, 0.130, 2],
+      [0.260, 0.228, 0.338, 0.178, 2],
+      [0.176, 0.245, 0.172, 0.118, 2],
+      [0.075, 0.260, 0.012, 0.210, 1],
+      [0.268, 0.290, 0.304, 0.362, 1],
+      [0.195, 0.190, 0.242, 0.088, 1]
     ];
 
     // Stacked multi-puff organic cumulus cloud formations (zero isolated ovals)
     const CLOUD_PUFFS = [
       // Left-mid cumulus group
-      [0.52, 0.075, 0.064, 0.032, 0.0036, 2],
-      [0.57, 0.052, 0.056, 0.034, 0.0036, 3],
-      [0.63, 0.076, 0.058, 0.028, 0.0036, 2],
+      [0.50, 0.078, 0.064, 0.032, 0.0036, 2],
+      [0.56, 0.052, 0.058, 0.035, 0.0036, 3],
+      [0.62, 0.078, 0.056, 0.028, 0.0036, 2],
+      [0.67, 0.062, 0.044, 0.024, 0.0036, 3],
       // Iconic upper-right towering cumulus cloud bank
-      [0.80, 0.125, 0.076, 0.044, 0.0048, 2],
-      [0.86, 0.088, 0.086, 0.056, 0.0048, 3],
-      [0.94, 0.066, 0.094, 0.064, 0.0048, 3],
-      [1.01, 0.118, 0.084, 0.048, 0.0048, 2],
-      [1.10, 0.090, 0.078, 0.050, 0.0048, 3],
-      [1.18, 0.124, 0.074, 0.042, 0.0048, 2],
+      [0.79, 0.130, 0.076, 0.046, 0.0048, 2],
+      [0.85, 0.088, 0.088, 0.058, 0.0048, 3],
+      [0.93, 0.062, 0.096, 0.066, 0.0048, 3],
+      [1.01, 0.118, 0.086, 0.048, 0.0048, 2],
+      [1.10, 0.086, 0.080, 0.052, 0.0048, 3],
+      [1.19, 0.122, 0.076, 0.044, 0.0048, 2],
+      [1.26, 0.095, 0.068, 0.042, 0.0048, 3],
       // Horizon cloud bank
-      [0.44, 0.365, 0.088, 0.034, 0.0026, 2],
-      [0.52, 0.348, 0.078, 0.032, 0.0026, 3],
-      [0.74, 0.346, 0.082, 0.036, 0.0030, 2],
+      [0.44, 0.368, 0.090, 0.034, 0.0026, 2],
+      [0.53, 0.348, 0.078, 0.032, 0.0026, 3],
+      [0.74, 0.348, 0.082, 0.036, 0.0030, 2],
       [0.83, 0.312, 0.094, 0.046, 0.0030, 3],
       [0.93, 0.332, 0.088, 0.040, 0.0030, 3],
       [1.04, 0.348, 0.084, 0.038, 0.0030, 2],
@@ -1669,49 +1702,52 @@ if __name__ == "__main__":
        [uLeft, uRight, topV, depthTier (0=far, 1=mid, 2=near), style, hasBeacon]
        ===================================================================== */
     const TOKYO_FAR_TOWERS = [
-      [-0.08, -0.02, 0.62, 0, 0, false],
-      [ 0.02,  0.055, 0.58, 0, 0, false],
-      [ 0.06,  0.095, 0.60, 0, 0, false],
-      [ 0.10,  0.145, 0.59, 0, 0, false],
-      [ 0.16,  0.195, 0.63, 0, 0, false],
-      [ 0.20,  0.228, 0.545, 0, 1, true],
-      [ 0.25,  0.285, 0.61, 0, 0, false],
-      [ 0.29,  0.320, 0.59, 0, 0, false],
-      [ 0.322, 0.358, 0.555, 0, 1, true],
-      [ 0.37,  0.415, 0.62, 0, 0, false],
-      [ 0.428, 0.478, 0.548, 1, 2, true], // Mid-left dark twin tower
-      [ 0.484, 0.514, 0.60, 0, 0, false],
-      [ 0.518, 0.548, 0.64, 0, 0, false],
-      [ 0.632, 0.678, 0.63, 0, 0, false],
-      [ 0.682, 0.720, 0.66, 0, 0, false],
-      [ 0.785, 0.822, 0.63, 0, 1, false],
-      [ 0.835, 0.878, 0.59, 0, 0, false],
-      [ 0.888, 0.938, 0.61, 0, 0, false],
-      [ 0.942, 0.985, 0.565, 0, 1, true],
-      [ 1.00,  1.05,  0.60, 0, 0, false],
-      [ 1.06,  1.12,  0.57, 0, 1, true],
-      [ 1.13,  1.20,  0.62, 0, 0, false],
-      [ 1.22,  1.29,  0.58, 0, 0, false],
-      [ 1.30,  1.39,  0.61, 0, 1, false]
+      [-0.08, -0.03, 0.62, 0, 0, false],
+      [-0.02,  0.015, 0.59, 0, 1, false],
+      [ 0.02,  0.052, 0.575, 0, 0, false],
+      [ 0.058, 0.092, 0.60, 0, 0, false],
+      [ 0.098, 0.140, 0.585, 0, 1, false],
+      [ 0.145, 0.175, 0.625, 0, 0, false],
+      [ 0.180, 0.200, 0.61, 0, 0, false],
+      [ 0.202, 0.228, 0.542, 0, 1, true],
+      [ 0.236, 0.278, 0.615, 0, 0, false],
+      [ 0.284, 0.318, 0.588, 0, 0, false],
+      [ 0.322, 0.358, 0.552, 0, 1, true],
+      [ 0.365, 0.418, 0.618, 0, 0, false],
+      [ 0.428, 0.478, 0.546, 1, 2, true], // Mid-left dark twin tower
+      [ 0.484, 0.514, 0.598, 0, 0, false],
+      [ 0.518, 0.548, 0.638, 0, 0, false],
+      [ 0.632, 0.674, 0.628, 0, 0, false],
+      [ 0.678, 0.718, 0.655, 0, 0, false],
+      [ 0.785, 0.822, 0.628, 0, 1, false],
+      [ 0.830, 0.875, 0.588, 0, 0, false],
+      [ 0.882, 0.935, 0.612, 0, 0, false],
+      [ 0.940, 0.985, 0.562, 0, 1, true],
+      [ 0.992, 1.045, 0.598, 0, 0, false],
+      [ 1.052, 1.115, 0.568, 0, 1, true],
+      [ 1.124, 1.195, 0.616, 0, 0, false],
+      [ 1.205, 1.280, 0.578, 0, 0, false],
+      [ 1.290, 1.385, 0.605, 0, 1, false]
     ];
 
     const TOKYO_MID_BLOCKS = [
-      [ 0.14,  0.205, 0.74, 1, 0],
-      [ 0.21,  0.268, 0.72, 1, 1],
-      [ 0.27,  0.335, 0.76, 1, 0],
-      [ 0.335, 0.382, 0.79, 1, 1],
-      [ 0.382, 0.436, 0.695, 2, 2], // Iconic tall warm-stone center-left slab
-      [ 0.422, 0.488, 0.825, 2, 1],
-      [ 0.488, 0.542, 0.775, 1, 0],
-      [ 0.542, 0.615, 0.785, 1, 1],
-      [ 0.618, 0.672, 0.81, 1, 0],
-      [ 0.792, 0.848, 0.745, 1, 1],
-      [ 0.852, 0.922, 0.775, 2, 0],
-      [ 0.926, 0.992, 0.705, 2, 1],
-      [ 0.998, 1.08,  0.75, 1, 0],
-      [ 1.085, 1.17,  0.72, 2, 1],
-      [ 1.175, 1.27,  0.77, 1, 0],
-      [ 1.275, 1.38,  0.71, 2, 1]
+      [ 0.135, 0.195, 0.742, 1, 0],
+      [ 0.198, 0.258, 0.718, 1, 1],
+      [ 0.262, 0.325, 0.758, 1, 0],
+      [ 0.328, 0.378, 0.788, 1, 1],
+      [ 0.382, 0.436, 0.692, 2, 2], // Iconic tall warm-stone center-left slab
+      [ 0.438, 0.492, 0.818, 2, 1],
+      [ 0.494, 0.546, 0.772, 1, 0],
+      [ 0.548, 0.615, 0.782, 1, 1],
+      [ 0.618, 0.672, 0.808, 1, 0],
+      [ 0.676, 0.728, 0.835, 1, 1],
+      [ 0.790, 0.846, 0.742, 1, 1],
+      [ 0.850, 0.920, 0.772, 2, 0],
+      [ 0.924, 0.990, 0.702, 2, 1],
+      [ 0.995, 1.075, 0.748, 1, 0],
+      [ 1.080, 1.168, 0.718, 2, 1],
+      [ 1.174, 1.268, 0.768, 1, 0],
+      [ 1.274, 1.380, 0.708, 2, 1]
     ];
 
     /* =====================================================================
@@ -1774,7 +1810,7 @@ if __name__ == "__main__":
         this.sparkAcc = 0;
 
         this.stars = [];
-        for (let i = 0; i < 88; i++) {
+        for (let i = 0; i < 120; i++) {
           this.stars.push({
             sx: hash2(i * 13 + 7, 3),
             sy: hash2(i * 29 + 11, 19) * 0.44,
@@ -1937,7 +1973,7 @@ if __name__ == "__main__":
 
     /* =====================================================================
        Hand-Crafted 16-bit / 32-bit Japanese Retro RPG Dual-Scene Pixel Renderer
-       - Strict uniform square pixel grid (320x120 desktop / ~195x281 mobile)
+       - Strict uniform square pixel grid (640x240 desktop / ~260-390px mobile)
        - Zero anti-aliasing, zero blur, zero photographic texture overlays
        - 48 quantized hue-shifted colors per time of day (Morning/Day/Evening/Night)
        ===================================================================== */
@@ -1948,9 +1984,9 @@ if __name__ == "__main__":
         this.bufCanvas = document.createElement("canvas");
         this.bufCtx = this.bufCanvas.getContext("2d", { alpha: false });
 
-        this.logW = 320;
-        this.logH = 120;
-        this.pixelScale = 4;
+        this.logW = 640;
+        this.logH = 240;
+        this.pixelScale = 2;
         this.cssW = 1280;
         this.cssH = 480;
 
@@ -1961,20 +1997,39 @@ if __name__ == "__main__":
         this.colMFar = new Float32Array(0);
         this.colMNear = new Float32Array(0);
         this.colGrass = new Float32Array(0);
+        this.colSunCol = new Float32Array(0);
+        this.colFarH = new Float32Array(0);
         this.rowV = new Float32Array(0);
+        const nClouds = CLOUD_PUFFS.length;
+        this.cX = new Float32Array(nClouds);
+        this.cU0 = new Float32Array(nClouds);
+        this.cU1 = new Float32Array(nClouds);
+        this.cY = new Float32Array(nClouds);
+        this.cV0 = new Float32Array(nClouds);
+        this.cV1 = new Float32Array(nClouds);
+        this.cInvRx = new Float32Array(nClouds);
+        this.cInvRy = new Float32Array(nClouds);
+        this.cTopTier = new Uint8Array(nClouds);
+        this.rowClouds = new Uint8Array(nClouds);
       }
 
       resize(cssW, cssH) {
         this.cssW = Math.max(200, Math.round(cssW));
         this.cssH = Math.max(140, Math.round(cssH));
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        const physW = Math.max(200, Math.round(this.cssW * dpr));
+        const physH = Math.max(140, Math.round(this.cssH * dpr));
         const isMobile = this.cssW <= 820;
 
+        // Exact integer physical square-pixel scale matched to reference pixel density:
+        // Desktop: ~240 logical px tall (640x240 on 1280x480 / 1920x720)
+        // Mobile : ~260-390 logical px wide (260x374 on 2x, 292x421 on 3x, 390x562 on 1x)
         this.pixelScale = isMobile
-          ? Math.max(2, Math.round(this.cssW / 200))
-          : Math.max(2, Math.round(this.cssW / 320));
+          ? Math.max(1, Math.round(physW / 290))
+          : Math.max(1, Math.round(physH / 240));
 
-        this.logW = Math.max(120, Math.floor(this.cssW / this.pixelScale));
-        this.logH = Math.max(84, Math.floor(this.cssH / this.pixelScale));
+        this.logW = Math.max(200, Math.floor(physW / this.pixelScale));
+        this.logH = Math.max(140, Math.floor(physH / this.pixelScale));
 
         this.bufCanvas.width = this.logW;
         this.bufCanvas.height = this.logH;
@@ -1989,6 +2044,8 @@ if __name__ == "__main__":
         this.colMFar = new Float32Array(this.logW);
         this.colMNear = new Float32Array(this.logW);
         this.colGrass = new Float32Array(this.logW);
+        this.colSunCol = new Float32Array(this.logW);
+        this.colFarH = new Float32Array(this.logW);
         this.rowV = new Float32Array(this.logH);
       }
 
@@ -2061,7 +2118,7 @@ if __name__ == "__main__":
           const st = sim.stars[i];
           const sxPx = Math.floor(st.sx * w);
           const syPx = Math.floor(st.sy * h);
-          if (sxPx < 1 || sxPx >= w - 1 || syPx < 1 || syPx >= h - 1) continue;
+          if (sxPx < 2 || sxPx >= w - 2 || syPx < 2 || syPx >= h - 2) continue;
           const mood = this._getMoodFor(sxPx, syPx, m0, m1);
           if (mood.star <= 0.12) continue;
           const tw = 0.5 + 0.5 * Math.sin(t * 2.5 + st.phase);
@@ -2076,7 +2133,11 @@ if __name__ == "__main__":
         }
         const mxPx = uToX(moonX);
         const myPx = vToY(moonY);
-        const moonR = isPortrait ? 6 : 5;
+        const moonR = Math.max(6, Math.round(Math.min(w, h) * (isPortrait ? 0.032 : 0.038)));
+        const r2 = moonR * moonR;
+        const cutOffX = Math.max(2, Math.round(moonR * 0.42));
+        const cutOffY = Math.max(1, Math.round(moonR * 0.22));
+        const cutR2 = (moonR - 1) * (moonR - 1);
         for (let dy = -moonR; dy <= moonR; dy++) {
           for (let dx = -moonR; dx <= moonR; dx++) {
             const px = mxPx + dx, py = myPx + dy;
@@ -2084,8 +2145,8 @@ if __name__ == "__main__":
             const mood = this._getMoodFor(px, py, m0, m1);
             if (mood.star < 0.55) continue;
             const d1 = dx * dx + dy * dy;
-            const d2 = (dx - 2) * (dx - 2) + (dy + 1) * (dy + 1);
-            if (d1 <= moonR * moonR && d2 >= (moonR - 1) * (moonR - 1)) {
+            const d2 = (dx - cutOffX) * (dx - cutOffX) + (dy + cutOffY) * (dy + cutOffY);
+            if (d1 <= r2 && d2 >= cutR2) {
               this._setPx(px, py, mood.starCol);
             }
           }
@@ -2099,7 +2160,7 @@ if __name__ == "__main__":
       }
 
       /* ===================================================================
-         SCENE [1]: LAKESIDE PARK (16-bit / 32-bit Retro RPG Pixel Art)
+         SCENE [1]: LAKESIDE PARK (High-Craft 16-bit / 32-bit Retro RPG Pixel Art)
          =================================================================== */
       _renderLakeside(sim) {
         const w = this.logW, h = this.logH;
@@ -2109,7 +2170,7 @@ if __name__ == "__main__":
         const waveActive = sim.cycle.waveActive;
         const wavePos = sim.cycle.wavePos;
         const t = sim.simTime;
-        const wind = Math.sin(sim.windPhase) * (0.0045 + 0.011 * sim.windGust);
+        const wind = Math.sin(sim.windPhase) * 0.0045;
 
         const stageAspect = this.cssW / this.cssH;
         const isPortrait = stageAspect < 1.15;
@@ -2131,8 +2192,10 @@ if __name__ == "__main__":
         const bushEdge = uRight - 0.105;
         const uToX = (u) => Math.round(((u - uLeft) / uSpan) * w);
         const vToY = (v) => Math.round((0.52 + (v - 0.52) * vCompress) * h);
+        const moonX = 0.72 + benchShift * 0.65, moonY = 0.12;
+        const sunCenterU = 0.64 + benchShift * 0.55;
 
-        const colU = this.colU, colMFar = this.colMFar, colMNear = this.colMNear, colGrass = this.colGrass, rowV = this.rowV;
+        const colU = this.colU, colMFar = this.colMFar, colMNear = this.colMNear, colGrass = this.colGrass, colSunCol = this.colSunCol, rowV = this.rowV;
         for (let y = 0; y < h; y++) rowV[y] = 0.52 + ((y + 0.5) / h - 0.52) / vCompress;
         for (let x = 0; x < w; x++) {
           const u = uLeft + ((x + 0.5) / w) * uSpan;
@@ -2145,13 +2208,33 @@ if __name__ == "__main__":
             - 0.008 * Math.exp(-Math.pow((u - 0.68) / 0.24, 2)) - 0.004 * Math.sin(u * 16.5);
           colGrass[x] = 0.618 + 0.036 * smoothstep(0.24, 0.88 + benchShift * 0.4, u)
             - 0.014 * Math.exp(-Math.pow((u - (0.62 + benchShift * 0.5)) / 0.16, 2)) + 0.004 * Math.sin(u * 22.0 + 0.8);
+          colSunCol[x] = 0.34 + 0.66 * Math.exp(-Math.pow((u - sunCenterU) / 0.34, 2));
         }
 
-        const cloudX = new Float32Array(CLOUD_PUFFS.length);
-        for (let i = 0; i < CLOUD_PUFFS.length; i++) cloudX[i] = ((CLOUD_PUFFS[i][0] + t * CLOUD_PUFFS[i][4]) % 1.56) - 0.14;
+        // Precompute active cloud bounds once per frame using preallocated scratch buffers
+        const nClouds = CLOUD_PUFFS.length;
+        const cX = this.cX, cU0 = this.cU0, cU1 = this.cU1;
+        const cY = this.cY, cV0 = this.cV0, cV1 = this.cV1;
+        const cInvRx = this.cInvRx, cInvRy = this.cInvRy, cTopTier = this.cTopTier;
+        const rowClouds = this.rowClouds;
+        for (let i = 0; i < nClouds; i++) {
+          const cp = CLOUD_PUFFS[i];
+          const cx = ((cp[0] + t * cp[4]) % 1.56) - 0.14;
+          cX[i] = cx; cU0[i] = cx - cp[2] * 1.15; cU1[i] = cx + cp[2] * 1.15;
+          cY[i] = cp[1]; cV0[i] = cp[1] - cp[3] * 1.15; cV1[i] = cp[1] + cp[3] * 0.66;
+          cInvRx[i] = 1.0 / cp[2]; cInvRy[i] = 1.0 / cp[3];
+          cTopTier[i] = cp[5];
+        }
 
-        const moonX = 0.72 + benchShift * 0.65, moonY = 0.12;
         const pilings = [0.335, 0.436, 0.510, 0.646, 0.832];
+        const pilingHalfU = (uSpan / w) * 0.85;
+        const benchShCx = 0.565 + benchShift;
+        const treeShBaseX = 0.165 + wind * 0.8;
+        const tRip = t * 1.65;
+        const tMoon = t * 2.8;
+        const tCity = t * 2.6;
+        const tSway = t * 1.9;
+        const bargeTick = (t * 3) | 0;
 
         for (let y = 0; y < h; y++) {
           const sy = (y + 0.5) / h;
@@ -2162,16 +2245,28 @@ if __name__ == "__main__":
           const skyIdx = skyF | 0;
           const skyFrac = skyF - skyIdx;
           const cyCluster = y >> 1;
+          let rowCloudCount = 0;
+          if (v < 0.45) {
+            for (let i = 0; i < nClouds; i++) {
+              if (v >= cV0[i] && v <= cV1[i]) rowClouds[rowCloudCount++] = i;
+            }
+          }
+          const rowInHorizonCity = v >= 0.495 && v <= 0.506;
+          const rowWaveY = Math.sin(y * 0.34 + t * 1.1) * 1.35;
+          const shRowOff = (v - 0.75) * 0.96;
+          const shDy = (v - 0.802) / 0.132;
+          const shDy2 = shDy * shDy;
+          const bShDy = (v - 0.842) / 0.076;
+          const bShDy2 = bShDy * bShDy;
 
           for (let x = 0; x < w; x++) {
             const idx = rowOff + x;
-            const sx = (x + 0.5) / w;
             const u = colU[x];
             const bayer = BAYER4[bayerRow | (x & 3)];
 
             let tag = 1;
             if (waveActive) {
-              const diag = sx * 0.72 + sy * 0.44;
+              const diag = ((x + 0.5) / w) * 0.72 + sy * 0.44;
               const diff = wavePos - diag;
               if (diff <= -0.09) tag = 0;
               else if (diff >= 0.09) tag = 1;
@@ -2179,27 +2274,37 @@ if __name__ == "__main__":
               else tag = ((diff + 0.09) / 0.18) > bayer ? 1 : 0;
             }
             mMap[idx] = tag;
-
             if (tag === 2) { u32[idx] = m1.wave; continue; }
 
             const mood = tag === 0 ? m0 : m1;
             const skyDither = (skyFrac > 0.28 && skyFrac < 0.72) ? (skyFrac > bayer ? 1 : 0) : (skyFrac >= 0.5 ? 1 : 0);
             let col = mood.sky[Math.min(4, skyIdx + skyDither)];
 
-            // Stacked flat-stepped cumulus cloud clusters (ZERO dithering)
-            if (v < 0.44) {
+            // Scalloped hand-pixelled cumulus clouds with soft flat shelf bases (ZERO dithering)
+            if (rowCloudCount > 0) {
               let cTier = -1;
-              for (let i = 0; i < CLOUD_PUFFS.length; i++) {
-                const cp = CLOUD_PUFFS[i];
-                const dx = (u - cloudX[i]) / cp[2];
-                if (dx > 1.0 || dx < -1.0) continue;
-                const dy = (v - cp[1]) / cp[3];
-                if (dy > 1.0 || dy < -1.0) continue;
-                if (dx * dx + dy * dy < 1.0) {
+              const blkX = x >> 2;
+              for (let k = 0; k < rowCloudCount; k++) {
+                const i = rowClouds[k];
+                if (u < cU0[i] || u > cU1[i]) continue;
+                const dx = (u - cX[i]) * cInvRx[i];
+                const dy = (v - cY[i]) * cInvRy[i];
+                if (dy > 0.64) continue;
+                const cdx = dx < -1 ? -1 : (dx > 1 ? 1 : dx);
+                const cdx2 = cdx * cdx;
+                const t4Raw = 8 * cdx2 * cdx2 - 8 * cdx2 + 1;
+                const t4 = (i & 2) ? t4Raw : -t4Raw * 0.72;
+                const t3 = ((i & 1) ? 1 : -1) * cdx * (4 * cdx2 - 3);
+                const blk = ((blkX * 29 + cyCluster * 19 + i * 11) & 7) * 0.022 - 0.077;
+                const topWeight = dy < 0.24 ? 1.0 : Math.max(0, (0.64 - dy) * 2.5);
+                const rLim = 0.94 + topWeight * (0.11 * t4 + 0.06 * t3 + blk);
+                const effDy = dy > 0.30 ? (0.30 + (dy - 0.30) * 1.48) : dy;
+                if (dx * dx + effDy * effDy < rLim) {
+                  const shDy = dy + 0.08 * t4 + blk * 0.70;
                   let tier = 2;
-                  if (dy < -0.22 && cp[5] >= 3) tier = 3;
-                  else if (dy > 0.50) tier = 0;
-                  else if (dy > 0.22) tier = 1;
+                  if (shDy < -0.20 && cTopTier[i] >= 3) tier = 3;
+                  else if (shDy > 0.38) tier = 0;
+                  else if (shDy > 0.14) tier = 1;
                   if (tier > cTier) cTier = tier;
                 }
               }
@@ -2212,29 +2317,32 @@ if __name__ == "__main__":
             if (v >= mNearY && v < 0.506) col = (v < mNearY + 0.036) ? mood.mtn[1] : mood.mtn[2];
 
             // Simplified 1-2px horizontal horizon city dot lines
-            if (v >= 0.495 && v <= 0.506 && u > 0.34) {
+            if (rowInHorizonCity && u > 0.34) {
               const bxCity = x >> 1, bh = hash2(bxCity, 13);
               if (bh > 0.54) {
                 if (mood.cityLit > 0.22) {
-                  if (Math.sin(t * 2.6 + bxCity * 1.9) > -0.35) col = (bh > 0.74) ? mood.city[0] : mood.city[1];
+                  if (Math.sin(tCity + bxCity * 1.9) > -0.35) col = (bh > 0.74) ? mood.city[0] : mood.city[1];
                 } else {
                   col = (v < 0.501) ? mood.city[0] : mood.city[1];
                 }
               }
             }
 
-            // Lake water with selective fine Bayer dithering on reflections
+            // Lake water with crisp fine Bayer-dithered horizontal reflections
             const grassY = colGrass[x];
             if (v >= 0.506 && v < grassY) {
               const wt = clamp((v - 0.506) / Math.max(0.01, grassY - 0.506), 0, 1);
-              const stripX = (x + Math.round(t * 6.0 * (0.4 + wt))) >> 2;
-              const rip = 0.5 + 0.5 * Math.sin(stripX * 0.62 - t * 1.65 + Math.sin(y * 0.55 + t * 1.1) * 1.35);
-              const sunCol = 0.34 + 0.66 * Math.exp(-Math.pow((u - (0.64 + benchShift * 0.55)) / 0.34, 2));
-              let waterF = (1.0 - wt) * 2.15 + rip * sunCol * 1.65;
+              const stripX = (x + ((t * 8.0 * (0.4 + wt)) | 0)) >> 2;
+              const rip = 0.5 + 0.5 * Math.sin(stripX * 0.55 - tRip + rowWaveY);
+              let waterF = (1.0 - wt) * 2.15 + rip * colSunCol[x] * 1.65;
               if (mood.star > 0.30) {
-                const mPath = Math.exp(-Math.pow((u - moonX) / (0.042 + wt * 0.068), 2));
-                const mRip = 0.5 + 0.5 * Math.sin(y * 0.9 - t * 2.8 + stripX * 0.5);
-                waterF += mPath * mRip * mood.star * 2.45;
+                const mSpan = 0.042 + wt * 0.068;
+                const mdx = (u - moonX) / mSpan;
+                if (mdx > -2.5 && mdx < 2.5) {
+                  const mPath = Math.exp(-mdx * mdx);
+                  const mRip = 0.5 + 0.5 * Math.sin(y * 0.55 - tMoon + stripX * 0.45);
+                  waterF += mPath * mRip * mood.star * 2.45;
+                }
               }
               waterF = clamp(waterF, 0, 3.99);
               const wi = waterF | 0;
@@ -2244,40 +2352,45 @@ if __name__ == "__main__":
               if (Math.abs(v - 0.546) <= sbThick * 0.5) col = v <= 0.546 ? mood.sand[1] : mood.sand[0];
               if (v >= 0.546 && v <= 0.571) {
                 for (let p = 0; p < pilings.length; p++) {
-                  if (Math.abs(u - pilings[p]) < (uSpan / w) * 0.72) { col = mood.sand[2]; break; }
+                  if (Math.abs(u - pilings[p]) < pilingHalfU) { col = mood.sand[2]; break; }
                 }
               }
-              if (v >= 0.544 && v <= 0.580 && Math.abs(u - sim.bargeX) < 0.032) {
-                if (((y + ((t * 3) | 0)) & 1) === 0 && (0.45 > bayer)) col = mood.vessel[4];
+              if (v >= 0.544 && v <= 0.584 && Math.abs(u - sim.bargeX) < 0.036) {
+                if (((y + bargeTick) & 1) === 0 && (0.45 > bayer)) col = mood.vessel[4];
               }
             }
 
-            // Clustered foreground meadow + deepened cool blue-green shadows
+            // Fine textured foreground meadow + deepened cool blue-green shadows
             if (v >= grassY) {
               const gt = clamp((v - grassY) / Math.max(0.01, 1.02 - grassY), 0, 1);
-              const gxClust = (x + ((cyCluster & 1) * 2)) >> 2;
+              const gxClust = (x + (cyCluster & 1)) >> 1;
               const patch = hash2(gxClust, cyCluster);
-              const waveSway = Math.sin(gxClust * 0.45 - t * 1.9 + cyCluster * 0.25);
+              const blade = hash2(x, cyCluster * 3 + 7);
+              const waveSway = Math.sin(gxClust * 0.24 - tSway + cyCluster * 0.14);
 
-              const shDx = (u - (0.165 + wind * 0.8) - (v - 0.75) * 0.96) / 0.36;
-              const shDy = (v - 0.802) / 0.132;
-              const shDist = Math.hypot(shDx, shDy);
+              const shDx = (u - treeShBaseX - shRowOff) / 0.36;
+              const shDist2 = shDx * shDx + shDy2;
               const dapple = Math.sin((u + wind * 0.8) * 24.0 + v * 20.0) * Math.cos(u * 14.0 - v * 16.0);
-              const inTreeSh = shDist < (0.94 + dapple * 0.14);
-              const inDappleHole = shDist > 0.42 && dapple > 0.48 && patch > 0.52;
-              const inBenchSh = Math.hypot((u - (0.565 + benchShift)) / 0.215, (v - 0.842) / 0.076) < 0.96;
+              const shLim = 0.94 + dapple * 0.14;
+              const inTreeSh = shDist2 < (shLim * shLim);
+              const inDappleHole = shDist2 > 0.18 && dapple > 0.46 && patch > 0.50;
+              const bShDx = (u - benchShCx) / 0.215;
+              const inBenchSh = (bShDx * bShDx + bShDy2) < 0.92;
 
               if (inBenchSh || (inTreeSh && !inDappleHole)) {
-                const deepCore = inBenchSh || shDist < 0.56;
-                col = mood.grass[deepCore ? (patch > 0.78 ? 1 : 0) : (patch > 0.46 ? 1 : 0)];
+                const deepCore = inBenchSh || shDist2 < 0.32;
+                col = mood.grass[deepCore ? (patch > 0.76 ? 1 : 0) : (patch > 0.44 ? 1 : 0)];
+                if (!inBenchSh && blade > 0.90) col = mood.grass[2];
               } else {
-                if (gt < 0.26) col = mood.grass[(patch > 0.74 || waveSway > 0.72) ? 5 : 4];
-                else if (gt < 0.62) col = mood.grass[patch > 0.54 ? 4 : (patch > 0.16 ? 3 : 2)];
-                else col = mood.grass[patch > 0.68 ? 4 : (patch > 0.24 ? 3 : 2)];
+                if (gt < 0.24) col = mood.grass[(patch > 0.72 || waveSway > 0.72) ? 5 : 4];
+                else if (gt < 0.62) col = mood.grass[patch > 0.56 ? 4 : (patch > 0.18 ? 3 : 2)];
+                else col = mood.grass[patch > 0.66 ? 4 : (patch > 0.24 ? 3 : 2)];
+                if (blade > 0.88 && gt > 0.15) col = mood.grass[Math.min(5, (gt < 0.5 ? 5 : 4))];
               }
-              if (v > 0.73) {
+              // Delicate 1-2px pink & cream meadow wildflowers
+              if (v > 0.72) {
                 const fh = hash2((x >> 1) * 3, (y >> 1) * 5);
-                if (fh > 0.986 && (x & 1) === 0 && (y & 1) === 0) col = fh > 0.993 ? mood.flower[0] : mood.flower[1];
+                if (fh > 0.989 && (x & 1) === 0 && (y & 1) === 0) col = fh > 0.9945 ? mood.flower[0] : mood.flower[1];
               }
             }
             u32[idx] = col;
@@ -2286,15 +2399,16 @@ if __name__ == "__main__":
 
         this._drawNightSkyDecor(sim, m0, m1, moonX, moonY, uToX, vToY, isPortrait);
 
-        // Sandbar islets, sailboat & teal crane barge sprites
+        // Sandbar islets, high-detail sailboat & teal crane barge sprites
         this._stampCluster(uToX(0.068), vToY(0.540), 1, 1, m0, m1);
         this._stampCluster(uToX(0.067), vToY(0.535), 4, 3, m0, m1);
         this._stampCluster(uToX(0.114), vToY(0.539), 2, 1, m0, m1);
         this._stampCluster(uToX(0.112), vToY(0.533), 1, 3, m0, m1);
         this._stampCluster(uToX(0.116), vToY(0.532), 5, 4, m0, m1);
 
-        const sbPxX = uToX(sim.sailboatX) - 5;
-        const sbPxY = vToY(0.536) - SAILBOAT_SPRITE.length + Math.round(Math.sin(t * 2.0 + 0.5) * 0.6);
+        const sbHalf = SAILBOAT_SPRITE[0].length >> 1;
+        const sbPxX = uToX(sim.sailboatX) - sbHalf;
+        const sbPxY = vToY(0.537) - SAILBOAT_SPRITE.length + Math.round(Math.sin(t * 2.0 + 0.5) * 0.6);
         for (let r = 0; r < SAILBOAT_SPRITE.length; r++) {
           const line = SAILBOAT_SPRITE[r];
           for (let c = 0; c < line.length; c++) {
@@ -2306,8 +2420,9 @@ if __name__ == "__main__":
           }
         }
 
-        const bgPxX = uToX(sim.bargeX) - 12;
-        const bgPxY = vToY(0.542) - BARGE_SPRITE.length + Math.round(Math.sin(t * 1.7) * 0.6);
+        const bgHalf = BARGE_SPRITE[0].length >> 1;
+        const bgPxX = uToX(sim.bargeX) - bgHalf;
+        const bgPxY = vToY(0.543) - BARGE_SPRITE.length + Math.round(Math.sin(t * 1.7) * 0.6);
         for (let r = 0; r < BARGE_SPRITE.length; r++) {
           const line = BARGE_SPRITE[r];
           for (let c = 0; c < line.length; c++) {
@@ -2320,96 +2435,135 @@ if __name__ == "__main__":
           }
         }
 
-        // Tight continuous clustered left hedge & right rounded bush
-        for (let uH = uLeft; uH < 0.285; uH += 0.0085) {
-          const hx = uToX(uH);
-          const topY = vToY(0.606 - 0.032 * smoothstep(0.285, 0.20, uH) - 0.007 * Math.sin(uH * 42));
-          const botY = vToY(0.688);
-          for (let py = botY; py >= topY; py -= 2) {
-            const frac = clamp((botY - py) / Math.max(1, botY - topY), 0, 1);
-            const tier = frac > 0.78 ? 4 : (frac > 0.54 ? 3 : (frac > 0.28 ? 2 : 0));
-            this._stampCluster(hx, py, frac > 0.7 ? 4 : 1, tier, m0, m1);
+        // Dense solid clustered left hedge & right rounded bush (zero vertical slits)
+        const hedgeX0 = Math.max(0, uToX(uLeft));
+        const hedgeX1 = Math.min(w - 1, uToX(0.288));
+        for (let px = hedgeX0; px <= hedgeX1; px++) {
+          const uH = colU[px];
+          const rightDrop = 0.056 * smoothstep(0.264, 0.288, uH);
+          const topV = 0.604 - 0.032 * smoothstep(0.285, 0.195, uH)
+            - 0.009 * Math.sin(uH * 38.0)
+            - 0.005 * Math.cos(uH * 88.0 + 1.1)
+            - 0.003 * Math.sin(uH * 142.0) + rightDrop;
+          const botV = 0.688 + 0.004 * Math.sin(uH * 54.0);
+          const topY = clamp(vToY(topV), 0, h - 1);
+          const botY = clamp(vToY(botV), 0, h - 1);
+          if (topY > botY) continue;
+          const spanY = Math.max(1, botY - topY);
+          const cx4 = px >> 2;
+          for (let py = topY; py <= botY; py++) {
+            const frac = (botY - py) / spanY;
+            const cx2 = (px + ((py >> 1) & 1)) >> 1;
+            const cy2 = py >> 1;
+            const cl2 = hash2(cx2 * 3 + 7, cy2 * 5 + 11);
+            const cl4 = hash2(cx4 * 5 + 13, (py >> 2) * 7 + 19);
+            const shade = frac * 0.72 + cl4 * 0.20 + cl2 * 0.16;
+            let tier = shade > 0.86 ? 4 : (shade > 0.68 ? 3 : (shade > 0.46 ? 2 : (shade > 0.25 ? 1 : 0)));
+            if (py <= topY + 1 && cl2 > 0.34) tier = Math.min(4, tier + 1);
+            const mood = this._getMoodFor(px, py, m0, m1);
+            this._setPx(px, py, mood.leaf[tier]);
           }
         }
-        for (let uB = bushEdge; uB <= uRight + 0.01; uB += 0.009) {
-          const bx = uToX(uB);
-          const topY = vToY(0.716 - 0.072 * smoothstep(bushEdge, bushEdge + 0.065, uB));
-          const botY = vToY(0.784);
-          for (let py = botY; py >= topY; py -= 2) {
-            const frac = clamp((botY - py) / Math.max(1, botY - topY), 0, 1);
-            this._stampCluster(bx, py, 1, frac > 0.72 ? 3 : (frac > 0.36 ? 2 : 0), m0, m1);
+        const bushX0 = Math.max(0, uToX(bushEdge));
+        for (let px = bushX0; px < w; px++) {
+          const uB = colU[px];
+          const edgeT = smoothstep(bushEdge, bushEdge + 0.068, uB);
+          const topV = 0.722 - 0.076 * edgeT
+            - 0.008 * Math.sin(uB * 46.0)
+            - 0.004 * Math.cos(uB * 102.0);
+          const botV = 0.786 - 0.015 * (1.0 - edgeT) + 0.004 * Math.sin(uB * 60.0);
+          const topY = clamp(vToY(topV), 0, h - 1);
+          const botY = clamp(vToY(botV), 0, h - 1);
+          if (topY > botY) continue;
+          const spanY = Math.max(1, botY - topY);
+          const cx4 = px >> 2;
+          for (let py = topY; py <= botY; py++) {
+            const frac = (botY - py) / spanY;
+            const cx2 = (px + ((py >> 1) & 1)) >> 1;
+            const cy2 = py >> 1;
+            const cl2 = hash2(cx2 * 3 + 23, cy2 * 5 + 31);
+            const cl4 = hash2(cx4 * 5 + 29, (py >> 2) * 7 + 37);
+            const shade = frac * 0.70 + cl4 * 0.19 + cl2 * 0.16;
+            let tier = shade > 0.85 ? 4 : (shade > 0.66 ? 3 : (shade > 0.42 ? 2 : (shade > 0.22 ? 1 : 0)));
+            if (py <= topY + 1 && cl2 > 0.40) tier = Math.min(4, tier + 1);
+            const mood = this._getMoodFor(px, py, m0, m1);
+            this._setPx(px, py, mood.leaf[tier]);
           }
         }
 
-        // Hero flat-shaded 3/4 cedar park bench + iron frame + 3-tone concrete footings
+        // Hero flat-shaded 3/4 5-slat cedar park bench + iron frame + 3-tone concrete footings
         const bxL = uToX(0.376 + benchShift), bxR = uToX(0.692 + benchShift), bxLip = uToX(0.718 + benchShift);
-        const bSpanX = Math.max(12, bxR - bxL);
+        const bSpanX = Math.max(20, bxR - bxL);
         const blocks = [
           [uToX(0.402 + benchShift), uToX(0.454 + benchShift), vToY(0.768), vToY(0.848)],
           [uToX(0.640 + benchShift), uToX(0.692 + benchShift), vToY(0.796), vToY(0.892)]
         ];
         for (let b = 0; b < 2; b++) {
           const [x0, x1, y0, y1] = blocks[b];
-          const bw = Math.max(4, x1 - x0);
+          const bw = Math.max(6, x1 - x0);
           const splitX = x0 + Math.round(bw * 0.36), hiX = x0 + Math.round(bw * 0.78);
           for (let py = y0; py <= y1; py++) {
             for (let px = x0; px <= x1; px++) {
               if (px < 0 || px >= w || py < 0 || py >= h) continue;
               const mood = this._getMoodFor(px, py, m0, m1);
+              if (py === y1 && hash2(px, py) > 0.65) continue; // subtle grass tuck at base
               this._setPx(px, py, py <= y0 + 1 ? mood.concrete[2] : (px < splitX ? mood.concrete[0] : (px >= hiX ? mood.concrete[2] : mood.concrete[1])));
             }
           }
         }
+        const railThick = Math.max(2, Math.round(h * 0.012));
         for (let px = bxL; px <= bxLip; px++) {
           if (px < 0 || px >= w) continue;
           const bu = clamp((px - bxL) / bSpanX, 0, 1);
           const topY = Math.round(vToY(0.667 + 0.029 * bu));
           const botY = Math.round(vToY(0.766 + 0.030 * bu));
-          const backH = Math.max(8, botY - topY);
+          const backH = Math.max(12, botY - topY);
           if (px <= bxR) {
             for (let py = topY; py <= botY; py++) {
               if (py < 0 || py >= h) continue;
               const mood = this._getMoodFor(px, py, m0, m1);
               const bv = (py - topY) / backH, lean = bv * 0.032;
-              const onStrap = Math.abs(bu - (0.10 + lean)) < 0.017 || Math.abs(bu - (0.47 + lean)) < 0.017 || Math.abs(bu - (0.89 + lean)) < 0.017;
+              const onStrap = Math.abs(bu - (0.10 + lean)) < 0.016 || Math.abs(bu - (0.47 + lean)) < 0.016 || Math.abs(bu - (0.89 + lean)) < 0.016;
               if (onStrap) {
-                const isEdge = Math.abs(bu - (0.10 + lean - 0.010)) < 0.007 || Math.abs(bu - (0.47 + lean - 0.010)) < 0.007 || Math.abs(bu - (0.89 + lean - 0.010)) < 0.007;
+                const isEdge = Math.abs(bu - (0.10 + lean - 0.010)) < 0.006 || Math.abs(bu - (0.47 + lean - 0.010)) < 0.006 || Math.abs(bu - (0.89 + lean - 0.010)) < 0.006;
                 this._setPx(px, py, isEdge ? mood.iron[1] : mood.iron[0]);
               } else {
-                const slatPos = (bv * 4.0) % 1.0, slatIdx = (bv * 4.0) | 0;
-                const wCol = slatPos > 0.84 ? mood.wood[0] : (slatPos < 0.22 ? mood.wood[3] : (hash2(px >> 3, slatIdx + 5) > 0.72 ? mood.wood[1] : mood.wood[2]));
+                // 5 crisp cedar wood planks with top sunlit bevel, grain streaks, and dark seams
+                const slatPos = (bv * 5.0) % 1.0, slatIdx = (bv * 5.0) | 0;
+                const grain = hash2(px >> 3, slatIdx * 7 + (py & 1));
+                const wCol = slatPos > 0.82 ? mood.wood[0] : (slatPos < 0.22 ? mood.wood[3] : (grain > 0.72 ? mood.wood[1] : mood.wood[2]));
                 this._setPx(px, py, wCol);
               }
             }
-            if (px >= bxL + 3) {
-              for (let dy = 1; dy <= 2; dy++) {
+            if (px >= bxL + 4) {
+              for (let dy = 1; dy <= railThick; dy++) {
                 const py = botY + dy;
                 if (py >= 0 && py < h) this._setPx(px, py, dy === 1 ? this._getMoodFor(px, py, m0, m1).iron[1] : this._getMoodFor(px, py, m0, m1).iron[0]);
               }
             }
           }
-          if (px >= bxR - 2 && px <= bxLip) {
+          if (px >= bxR - 3 && px <= bxLip) {
             const seatTop = vToY(0.774), seatBot = vToY(0.802);
             for (let py = seatTop; py <= seatBot; py++) {
               if (py < 0 || py >= h) continue;
               const mood = this._getMoodFor(px, py, m0, m1);
-              this._setPx(px, py, py <= seatTop + 1 ? mood.wood[3] : (py >= seatBot ? mood.wood[0] : mood.wood[2]));
+              this._setPx(px, py, py <= seatTop + 1 ? mood.wood[3] : (py >= seatBot - 1 ? mood.wood[0] : mood.wood[2]));
             }
           }
         }
 
-        // Tree trunk, crooked branches & cohesive 3-8px leaf clusters
+        // Hero tree trunk, articulated branches & ~920 cohesive leaf clusters
         const trTopY = vToY(0.245), trBotY = vToY(0.728);
         for (let py = trTopY; py <= trBotY; py++) {
           if (py < 0 || py >= h) continue;
           const v = rowV[py];
           const tCx = uToX(0.182 + 0.004 * Math.sin(v * 7.5) + wind * Math.max(0, 0.72 - v) * 0.44);
-          const halfW = Math.max(2, Math.round((0.0105 + 0.0075 * smoothstep(0.60, 0.73, v)) / uSpan * w));
+          const halfW = Math.max(3, Math.round((0.0108 + 0.0080 * smoothstep(0.60, 0.73, v)) / uSpan * w));
           for (let px = tCx - halfW; px <= tCx + halfW; px++) {
             if (px < 0 || px >= w) continue;
             const mood = this._getMoodFor(px, py, m0, m1);
             const side = (px - (tCx - halfW)) / Math.max(1, halfW * 2);
-            const barkAccent = hash2(px, py >> 2) > 0.80;
+            const barkAccent = hash2(px, py >> 2) > 0.78;
             this._setPx(px, py, side < 0.34 ? mood.bark[0] : (side > 0.72 || (side > 0.52 && barkAccent) ? mood.bark[2] : (barkAccent ? mood.bark[0] : mood.bark[1])));
           }
         }
@@ -2429,7 +2583,7 @@ if __name__ == "__main__":
       }
 
       /* ===================================================================
-         SCENE [2]: TOKYO TOWER TWILIGHT (16-bit / 32-bit Retro RPG Pixel Art)
+         SCENE [2]: TOKYO TOWER (High-Craft 16-bit / 32-bit Retro RPG Pixel Art)
          Faithfully preserves the Tokyo Tower photo's exact composition:
          periwinkle-to-rose twilight sky, pink diagonal contrail, Atago blue
          glass skyscraper, layered Tokyo skyline with twinkling windows,
@@ -2454,7 +2608,7 @@ if __name__ == "__main__":
           towerShift = (uSpan - 1.0) * 0.42;
         } else if (isPortrait) {
           uSpan = 0.84;
-          uLeft = 0.14; // Keeps both Atago glass tower AND full Tokyo Tower centered cleanly on phone portrait
+          uLeft = 0.14;
           vCompress = clamp(stageAspect / 0.98, 0.74, 0.96);
           towerShift = 0.0;
         } else {
@@ -2463,14 +2617,20 @@ if __name__ == "__main__":
         const uToX = (u) => Math.round(((u - uLeft) / uSpan) * w);
         const vToY = (v) => Math.round((0.52 + (v - 0.52) * vCompress) * h);
 
-        const colU = this.colU, rowV = this.rowV;
+        const colU = this.colU, colFarH = this.colFarH, rowV = this.rowV;
         for (let y = 0; y < h; y++) rowV[y] = 0.52 + ((y + 0.5) / h - 0.52) / vCompress;
-        for (let x = 0; x < w; x++) colU[x] = uLeft + ((x + 0.5) / w) * uSpan;
+        for (let x = 0; x < w; x++) {
+          const u = uLeft + ((x + 0.5) / w) * uSpan;
+          colU[x] = u;
+          colFarH[x] = 0.565 - 0.012 * Math.sin(u * 5.2) - 0.008 * Math.cos(u * 11.4);
+        }
 
         const towerU = 0.753 + towerShift;
         const glassLeftU = 0.552 + towerShift * 0.72;
         const glassRightU = 0.626 + towerShift * 0.72;
         const moonX = 0.44 + towerShift * 0.35, moonY = 0.14;
+        const drift = t * 0.004;
+        const invW = 1.0 / w;
 
         /* PASS 1: Twilight Sky Gradient (Selective Bayer Dither) + Coral Sunset Cloud Ribbon + Far Horizon */
         for (let y = 0; y < h; y++) {
@@ -2479,12 +2639,11 @@ if __name__ == "__main__":
           const rowOff = y * w;
           const bayerRow = (y & 3) << 2;
           const skyF = clamp((v + 0.06) / 0.66, 0, 0.999) * 4.0;
-          const skyIdx = skyF | 0;
-          const skyFrac = skyF - skyIdx;
+          const inCloudRibbon = v >= 0.31 && v <= 0.54;
 
           for (let x = 0; x < w; x++) {
             const idx = rowOff + x;
-            const sx = (x + 0.5) / w;
+            const sx = (x + 0.5) * invW;
             const u = colU[x];
             const bayer = BAYER4[bayerRow | (x & 3)];
 
@@ -2498,12 +2657,10 @@ if __name__ == "__main__":
               else tag = ((diff + 0.09) / 0.18) > bayer ? 1 : 0;
             }
             mMap[idx] = tag;
-
             if (tag === 2) { u32[idx] = m1.wave; continue; }
 
             const mood = tag === 0 ? m0 : m1;
 
-            // Left-to-right gentle twilight sky luminosity shift (brighter periwinkle on left, deeper cobalt right)
             const lrShift = (sx - 0.32) * 0.38;
             const sfAdj = clamp(skyF - lrShift, 0, 3.999);
             const si = sfAdj | 0;
@@ -2512,23 +2669,22 @@ if __name__ == "__main__":
             let col = mood.sky[Math.min(4, si + ditherStep)];
 
             // Iconic horizontal coral-rose twilight cloud bands streaming across y = 0.34..0.52
-            if (v >= 0.31 && v <= 0.54) {
-              const drift = t * 0.004;
-              const waveY1 = 0.445 + 0.016 * Math.sin((u + drift) * 4.4) + 0.008 * Math.cos((u - drift) * 9.5);
+            if (inCloudRibbon) {
+              const uD = u + drift;
+              const waveY1 = 0.445 + 0.016 * Math.sin(uD * 4.4) + 0.008 * Math.cos((u - drift) * 9.5);
               const waveY2 = 0.398 + 0.014 * Math.cos((u + drift * 1.2) * 5.6);
-              const d1 = Math.abs(v - waveY1) / 0.038;
-              const d2 = Math.abs(v - waveY2) / 0.022;
-              const puff1 = Math.max(0, 1.0 - d1 * d1) * (0.72 + 0.28 * Math.sin((u + drift) * 7.2));
-              const puff2 = Math.max(0, 1.0 - d2 * d2) * (0.65 + 0.35 * Math.cos((u + drift) * 8.4));
+              const d1 = (v - waveY1) / 0.038;
+              const d2 = (v - waveY2) / 0.022;
+              const puff1 = Math.max(0, 1.0 - d1 * d1) * (0.72 + 0.28 * Math.sin(uD * 7.2));
+              const puff2 = Math.max(0, 1.0 - d2 * d2) * (0.65 + 0.35 * Math.cos(uD * 8.4));
               const band = Math.max(puff1, puff2 * 0.85);
               if (band > 0.22) {
                 col = band > 0.70 ? mood.cloud[3] : (band > 0.42 ? mood.cloud[2] : (band > bayer * 0.45 ? mood.cloud[1] : col));
               }
             }
 
-            // Distant misty Mt. Fuji / Kanto horizon ridge (flat 2-tone, zero dithering)
-            const farH = 0.565 - 0.012 * Math.sin(u * 5.2) - 0.008 * Math.cos(u * 11.4);
-            if (v >= farH && v < 0.65) {
+            // Distant misty Kanto horizon ridge (flat 2-tone, zero dithering)
+            if (v >= colFarH[x] && v < 0.65) {
               col = mood.mtn[0];
             } else if (v >= 0.65) {
               col = mood.bldg[0];
@@ -2554,7 +2710,7 @@ if __name__ == "__main__":
           const [bu0, bu1, topV, tier, style, hasBeacon] = TOKYO_FAR_TOWERS[i];
           const x0 = uToX(bu0 + towerShift * 0.35), x1 = uToX(bu1 + towerShift * 0.35);
           const y0 = vToY(topV), y1 = vToY(0.84);
-          const splitX = x0 + Math.max(1, Math.round((x1 - x0) * 0.68));
+          const splitX = x0 + Math.max(2, Math.round((x1 - x0) * 0.68));
           for (let py = y0; py <= y1; py++) {
             if (py < 0 || py >= h) continue;
             for (let px = x0; px <= x1; px++) {
@@ -2562,18 +2718,18 @@ if __name__ == "__main__":
               const mood = this._getMoodFor(px, py, m0, m1);
               let col = px >= splitX ? mood.bldg[tier + 1] : mood.bldg[tier];
               if (py === y0) col = mood.bldg[Math.min(3, tier + 2)];
-              // Subtle 1-2px horizontal office window dots on far towers
-              if (mood.cityLit > 0.18 && py > y0 + 2 && ((py - y0) & 1) === 0 && ((px - x0) % 2 === 1)) {
+              if (mood.cityLit > 0.18 && py > y0 + 2 && ((py - y0) % 3) === 0 && ((px - x0) % 3 === 1)) {
                 const wh = hash2(px + i * 7, py);
-                if (wh > 0.72) col = wh > 0.86 ? mood.city[0] : mood.city[1];
+                if (wh > 0.68) col = wh > 0.84 ? mood.city[0] : mood.city[1];
               }
               this._setPx(px, py, col);
             }
           }
           if (hasBeacon) {
             const mx = (x0 + x1) >> 1;
-            this._setPx(mx, y0 - 1, this._getMoodFor(mx, Math.max(0, y0 - 1), m0, m1).iron[1]);
-            this._setPx(mx, y0 - 2, blinkOn ? m1.beaconRed : this._getMoodFor(mx, Math.max(0, y0 - 2), m0, m1).iron[1]);
+            const mastH = Math.max(3, Math.round(h * 0.015));
+            for (let m = 1; m < mastH; m++) this._setPx(mx, y0 - m, this._getMoodFor(mx, Math.max(0, y0 - m), m0, m1).iron[1]);
+            this._setPx(mx, y0 - mastH, blinkOn ? m1.beaconRed : this._getMoodFor(mx, Math.max(0, y0 - mastH), m0, m1).iron[1]);
           }
         }
 
@@ -2581,41 +2737,37 @@ if __name__ == "__main__":
         const gx0 = uToX(glassLeftU), gx1 = uToX(glassRightU);
         const gy0 = vToY(0.436), gy1 = vToY(0.85);
         const gMid = (gx0 + gx1) >> 1;
-        const gNotchHalf = Math.max(2, Math.round((gx1 - gx0) * 0.17));
+        const gNotchDepth = Math.max(5, Math.round((gy1 - gy0) * 0.075));
+        const gNotchHalf = Math.max(3, Math.round((gx1 - gx0) * 0.20));
         const gSplit = gx0 + Math.round((gx1 - gx0) * 0.30);
-        const gEdge = gx1 - Math.max(2, Math.round((gx1 - gx0) * 0.16));
+        const gEdge = gx1 - Math.max(3, Math.round((gx1 - gx0) * 0.16));
         for (let py = gy0; py <= gy1; py++) {
           if (py < 0 || py >= h) continue;
+          const notchSpan = py < gy0 + gNotchDepth ? Math.round(gNotchHalf * (1.0 - (py - gy0) / gNotchDepth)) : -1;
           for (let px = gx0; px <= gx1; px++) {
             if (px < 0 || px >= w) continue;
-            // Iconic twin-peak notch at the crown
-            if (py < gy0 + 4 && Math.abs(px - gMid) <= gNotchHalf - (py - gy0)) continue;
+            if (notchSpan >= 0 && Math.abs(px - gMid) <= notchSpan) continue;
             const mood = this._getMoodFor(px, py, m0, m1);
             let col = px < gSplit ? mood.glass[0] : (px >= gEdge ? mood.glass[2] : mood.glass[1]);
-            // Crisp dark horizontal curtain-wall floor bands
-            if (((py - gy0) % 3) === 0) col = mood.glass[0];
-            // Illuminated office window strips inside the glass tower
-            if (mood.cityLit > 0.16 && py > gy0 + 3 && ((py - gy0) % 3) === 1 && px > gx0 && px < gx1) {
+            if (((py - gy0) % 4) === 0) col = mood.glass[0];
+            if (mood.cityLit > 0.16 && py > gy0 + 4 && ((py - gy0) % 4) === 1 && px > gx0 + 1 && px < gx1 - 1) {
               const wh = hash2(px >> 1, py);
-              if (wh > 0.66) {
-                col = wh > 0.86 ? mood.city[0] : mood.city[1];
-              }
+              if (wh > 0.62) col = wh > 0.84 ? mood.city[0] : mood.city[1];
             }
             this._setPx(px, py, col);
           }
         }
-        // Subtle twin red rooftop beacons on glass skyscraper
         if (blinkOn) {
           this._setPx(gx0 + 1, gy0 - 1, m1.beaconRed);
           this._setPx(gx1 - 1, gy0 - 1, m1.beaconRed);
         }
 
-        /* PASS 5: Midground Dense Tokyo Urban Blocks (Flat Facets + Glowing Window Grids) */
+        /* PASS 5: Midground Dense Tokyo Urban Blocks (Flat Facets + Crisp Glowing Window Grids) */
         for (let i = 0; i < TOKYO_MID_BLOCKS.length; i++) {
           const [bu0, bu1, topV, tier, style] = TOKYO_MID_BLOCKS[i];
           const x0 = uToX(bu0 + towerShift * 0.45), x1 = uToX(bu1 + towerShift * 0.45);
           const y0 = vToY(topV), y1 = vToY(0.99);
-          const splitX = x0 + Math.max(2, Math.round((x1 - x0) * 0.62));
+          const splitX = x0 + Math.max(3, Math.round((x1 - x0) * 0.62));
           for (let py = y0; py <= y1; py++) {
             if (py < 0 || py >= h) continue;
             for (let px = x0; px <= x1; px++) {
@@ -2623,17 +2775,15 @@ if __name__ == "__main__":
               const mood = this._getMoodFor(px, py, m0, m1);
               let col;
               if (style === 2) {
-                // Warm cream-stone tall residential tower center-left
                 col = px < splitX ? mood.bldg[2] : mood.bldg[3];
-                if (py === y0) col = mood.bldg[3];
+                if (py <= y0 + 1) col = mood.bldg[3];
               } else {
                 col = px < splitX ? mood.bldg[tier] : mood.bldg[Math.min(3, tier + 1)];
-                if (py === y0) col = mood.bldg[Math.min(3, tier + 2)];
+                if (py <= y0 + 1) col = mood.bldg[Math.min(3, tier + 2)];
               }
-              // Clean 1-2px horizontal office/apartment window rows
-              if (py > y0 + 2 && ((py - y0) % 2) === 0 && px > x0 && px < x1) {
+              if (py > y0 + 3 && ((py - y0) % 3) === 0 && px > x0 + 1 && px < x1 - 1) {
                 const wh = hash2((px >> 1) + i * 11, py);
-                if (mood.cityLit > 0.16 && wh > 0.64) {
+                if (mood.cityLit > 0.16 && wh > 0.62) {
                   col = wh > 0.80 ? mood.city[0] : mood.city[1];
                 } else if (wh < 0.28) {
                   col = mood.iron[0];
@@ -2655,17 +2805,16 @@ if __name__ == "__main__":
             const mood = this._getMoodFor(px, py, m0, m1);
             const onLitFace = px < fSplit;
             let col = onLitFace ? mood.bldg[3] : mood.bldg[1];
-            if (py <= fy0 + 1) col = mood.bldg[3];
-            // Clean architectural horizontal window strips on right office face
-            if (!onLitFace && py > fy0 + 2 && ((py - fy0) % 3) === 0 && px > fSplit + 1 && px < fx1 - 1) {
-              const wh = hash2(px >> 2, py);
+            if (py <= fy0 + 2) col = mood.bldg[3];
+            if (!onLitFace && py > fy0 + 4 && ((py - fy0) % 4) <= 1 && px > fSplit + 2 && px < fx1 - 2) {
+              const wh = hash2(px >> 2, py >> 1);
               col = (mood.cityLit > 0.18 && wh > 0.56) ? mood.city[0] : mood.iron[0];
             }
             this._setPx(px, py, col);
           }
         }
 
-        /* PASS 7: THE HERO — TOKYO TOWER (Hyperbolic Lattice, Main Deck, Top Deck, Beacon) */
+        /* PASS 7: THE HERO — TOKYO TOWER (High-Res Hyperbolic Lattice, Main Deck, Top Deck, Beacon) */
         const tCx = uToX(towerU);
         const yTip = vToY(0.018);
         const yTopDeck0 = vToY(0.246), yTopDeck1 = vToY(0.284);
@@ -2680,13 +2829,13 @@ if __name__ == "__main__":
           // 1. Antenna Spire & Blinking Aviation Beacon
           if (py < yTopDeck0) {
             const st = (py - yTip) / Math.max(1, yTopDeck0 - yTip);
-            const hw = st < 0.42 ? 0 : (st < 0.78 ? 1 : 2);
+            const hw = st < 0.40 ? 0 : (st < 0.76 ? 1 : 2);
             for (let dx = -hw; dx <= hw; dx++) {
               const px = tCx + dx;
               if (px < 0 || px >= w) continue;
               const mood = this._getMoodFor(px, py, m0, m1);
               let col;
-              if (py <= yTip + 2) {
+              if (py <= yTip + 3) {
                 col = blinkOn ? mood.beaconRed : mood.tower[2];
               } else if (st < 0.45) {
                 col = mood.bldg[2];
@@ -2701,22 +2850,22 @@ if __name__ == "__main__":
 
           // 2. Top Deck Observatory (Special Observatory Box)
           if (py <= yTopDeck1) {
-            const hw = Math.max(2, Math.round(0.015 / uSpan * w));
+            const hw = Math.max(3, Math.round(0.015 / uSpan * w));
             for (let dx = -hw; dx <= hw; dx++) {
               const px = tCx + dx;
               if (px < 0 || px >= w) continue;
               const mood = this._getMoodFor(px, py, m0, m1);
-              const isMid = py > yTopDeck0 && py < yTopDeck1;
-              let col = isMid ? (mood.cityLit > 0.35 && ((dx + 8) & 1) === 0 ? mood.tower[3] : mood.tower[0]) : mood.iron[0];
+              const isMid = py > yTopDeck0 + 1 && py < yTopDeck1 - 1;
+              let col = isMid ? (mood.cityLit > 0.35 && ((dx + 16) & 1) === 0 ? mood.tower[3] : mood.tower[0]) : mood.iron[0];
               this._setPx(px, py, col);
             }
             continue;
           }
 
-          // 3. Upper Steel Lattice Shaft (Tapered X-Truss + Red/White or Floodlit Bands)
+          // 3. Upper Steel Lattice Shaft (Fine Tapered X-Truss + Red/White or Floodlit Bands)
           if (py < yMainDeck0) {
             const st = (py - yTopDeck1) / Math.max(1, yMainDeck0 - yTopDeck1);
-            const hw = Math.max(2, Math.round((0.009 + 0.018 * Math.pow(st, 1.38)) / uSpan * w));
+            const hw = Math.max(3, Math.round((0.009 + 0.018 * Math.pow(st, 1.38)) / uSpan * w));
             const band = (Math.floor(st * 5.0) & 1) === 0;
             for (let dx = -hw; dx <= hw; dx++) {
               const px = tCx + dx;
@@ -2724,9 +2873,9 @@ if __name__ == "__main__":
               const mood = this._getMoodFor(px, py, m0, m1);
               const adx = Math.abs(dx);
               const isOuterLeg = adx >= hw - 1;
-              const isHorizBeam = ((py - yTopDeck1) % 6) === 0;
-              const isDiagTruss = (((dx + py) % 5) === 0) || (((dx - py + 500) % 5) === 0);
-              if (!isOuterLeg && !isHorizBeam && !isDiagTruss) continue; // hollow sky cutouts!
+              const isHorizBeam = ((py - yTopDeck1) % 7) === 0;
+              const isDiagTruss = (((dx + py) % 6) === 0) || (((dx - py + 800) % 6) === 0);
+              if (!isOuterLeg && !isHorizBeam && !isDiagTruss) continue;
               let col;
               if (mood.cityLit > 0.35) {
                 col = isOuterLeg ? mood.tower[0] : (adx < hw * 0.45 ? mood.tower[3] : mood.tower[1]);
@@ -2742,17 +2891,16 @@ if __name__ == "__main__":
           // 4. Main Deck Observatory (Wide Glowing Fiery Red/Orange Double-Tier Deck)
           if (py <= yMainDeck1) {
             const dtM = (py - yMainDeck0) / Math.max(1, yMainDeck1 - yMainDeck0);
-            const hw = Math.max(5, Math.round((0.028 - 0.002 * Math.abs(dtM - 0.5)) / uSpan * w));
+            const hw = Math.max(7, Math.round((0.028 - 0.002 * Math.abs(dtM - 0.5)) / uSpan * w));
             for (let dx = -hw; dx <= hw; dx++) {
               const px = tCx + dx;
               if (px < 0 || px >= w) continue;
               const mood = this._getMoodFor(px, py, m0, m1);
               let col;
-              if (py === yMainDeck0) col = mood.iron[0];
-              else if (py >= yMainDeck1 - 1) col = mood.tower[1]; // fiery glowing underside rim
-              else if (dtM > 0.25 && dtM < 0.68) {
-                // Glowing observatory window strip
-                col = (mood.cityLit > 0.30 && ((dx + 20) % 2 === 0)) ? mood.tower[3] : mood.tower[0];
+              if (py <= yMainDeck0 + 1) col = mood.iron[0];
+              else if (py >= yMainDeck1 - 2) col = mood.tower[1];
+              else if ((dtM > 0.22 && dtM < 0.44) || (dtM > 0.54 && dtM < 0.74)) {
+                col = (mood.cityLit > 0.30 && ((dx + 40) % 2 === 0)) ? mood.tower[3] : mood.tower[0];
               } else {
                 col = mood.tower[0];
               }
@@ -2763,33 +2911,31 @@ if __name__ == "__main__":
 
           // 5. Lower Sweeping Eiffel-Curved Legs, Hollow Central Arch & Landmark Floodlights
           const lt = (py - yMainDeck1) / Math.max(1, yBase - yMainDeck1);
-          const hw = Math.max(6, Math.round((0.025 + 0.088 * Math.pow(lt, 1.72)) / uSpan * w));
+          const hw = Math.max(9, Math.round((0.025 + 0.088 * Math.pow(lt, 1.72)) / uSpan * w));
           const archT = Math.max(0, (v - 0.758) / 0.227);
           const archHw = Math.round((0.062 * Math.pow(archT, 1.12)) / uSpan * w);
 
           for (let dx = -hw; dx <= hw; dx++) {
             const adx = Math.abs(dx);
-            if (adx < archHw) continue; // open parabolic archway at the bottom
+            if (adx < archHw) continue;
             const px = tCx + dx;
             if (px < 0 || px >= w) continue;
             const mood = this._getMoodFor(px, py, m0, m1);
             const isOuterLeg = adx >= hw - 2;
-            const isArchRim = archHw > 0 && adx <= archHw + 1;
-            const isHorizBeam = ((py - yMainDeck1) % 7) === 0;
-            const isDiagTruss = (((dx + py) % 5) === 0) || (((dx - py + 500) % 5) === 0);
-            const isInnerFill = adx < hw - 2 && adx > archHw + 1;
+            const isArchRim = archHw > 0 && adx <= archHw + 2;
+            const isHorizBeam = ((py - yMainDeck1) % 8) === 0;
+            const isDiagTruss = (((dx + py) % 6) === 0) || (((dx - py + 800) % 6) === 0);
+            const isInnerFill = adx < hw - 2 && adx > archHw + 2;
 
-            // Keep hollow steel truss holes readable even while illuminated!
-            if (isInnerFill && !isHorizBeam && !isDiagTruss && (lt < 0.35 || ((dx + py * 2) & 3) === 0)) continue;
+            if (isInnerFill && !isHorizBeam && !isDiagTruss && (lt < 0.38 || ((dx + py * 2) & 3) === 0)) continue;
 
             let col;
             if (mood.cityLit > 0.35) {
-              // Blazing Landmark Orange-Gold Illumination brightest near lower legs & inner arch
               const heat = clamp(lt * 0.92 + (1.0 - adx / Math.max(1, hw)) * 0.55 + pulse * 0.08, 0, 1);
               if (isOuterLeg && lt < 0.45) col = mood.tower[0];
-              else if (heat > 0.86 || isArchRim) col = mood.tower[3]; // incandescent cream-gold core
-              else if (heat > 0.54) col = mood.tower[2]; // blazing amber-orange
-              else col = mood.tower[1]; // vibrant international orange-red
+              else if (heat > 0.86 || isArchRim) col = mood.tower[3];
+              else if (heat > 0.54) col = mood.tower[2];
+              else col = mood.tower[1];
             } else {
               const band = (Math.floor(lt * 3.5) & 1) === 0;
               col = isOuterLeg ? (band ? mood.tower[0] : mood.tower[2]) : (band ? mood.tower[1] : mood.tower[2]);
@@ -2798,14 +2944,28 @@ if __name__ == "__main__":
           }
         }
 
-        /* PASS 8: Bottom Foreground Shiba Park Clustered Autumn / Twilight Treetops */
-        for (let uT = uLeft + 0.28; uT < uLeft + uSpan; uT += 0.016) {
-          const tx = uToX(uT);
-          const topY = vToY(0.942 - 0.022 * Math.sin(uT * 26.0) - 0.012 * Math.cos(uT * 52.0));
-          for (let py = h - 1; py >= topY; py -= 2) {
-            const frac = clamp((h - py) / Math.max(1, h - topY), 0, 1);
-            const tier = frac > 0.72 ? 3 : (frac > 0.42 ? 2 : 0);
-            this._stampCluster(tx, py, 1, tier, m0, m1);
+        /* PASS 8: Bottom Foreground Shiba Park Solid Clustered Treetops */
+        const shibaX0 = Math.max(0, uToX(uLeft + 0.23));
+        for (let px = shibaX0; px < w; px++) {
+          const uT = colU[px];
+          const edgeFade = smoothstep(uLeft + 0.23, uLeft + 0.30, uT);
+          const crown = 0.022 * Math.abs(Math.sin(uT * 21.0 + 0.4))
+            + 0.013 * Math.sin(uT * 47.0)
+            + 0.006 * Math.cos(uT * 96.0 + 0.8);
+          const topY = clamp(vToY(0.992 - edgeFade * (0.044 + crown)), 0, h - 1);
+          const spanY = Math.max(1, h - topY);
+          const cx4 = px >> 2;
+          for (let py = topY; py < h; py++) {
+            const frac = (h - py) / spanY;
+            const cx2 = (px + ((py >> 1) & 1)) >> 1;
+            const cy2 = py >> 1;
+            const cl2 = hash2(cx2 * 3 + 17, cy2 * 5 + 29);
+            const cl4 = hash2(cx4 * 7 + 3, (py >> 2) * 11 + 5);
+            const shade = frac * 0.70 + cl4 * 0.18 + cl2 * 0.16;
+            let tier = shade > 0.78 ? 3 : (shade > 0.54 ? 2 : (shade > 0.30 ? 1 : 0));
+            if (py <= topY + 1 && cl2 > 0.38) tier = Math.min(3, tier + 1);
+            const mood = this._getMoodFor(px, py, m0, m1);
+            this._setPx(px, py, mood.leaf[tier]);
           }
         }
 
@@ -2819,7 +2979,7 @@ if __name__ == "__main__":
           const sp = sim.sparks[i];
           const px = Math.floor(sp.sx * w);
           const py = Math.floor(sp.sy * h);
-          if (px < 1 || px >= w - 1 || py < 1 || py >= h - 1) continue;
+          if (px < 2 || px >= w - 2 || py < 2 || py >= h - 2) continue;
           const mood = this._getMoodFor(px, py, m0, m1);
           const tw = 0.5 + 0.5 * Math.sin(t * 6.5 + sp.phase);
 
@@ -2837,7 +2997,7 @@ if __name__ == "__main__":
           } else if (sp.kind === "glint") {
             if (tw > 0.35) {
               this._setPx(px, py, mood.lake[4]);
-              if (tw > 0.72) this._setPx(px + 1, py, mood.lake[4]);
+              if (tw > 0.70) { this._setPx(px + 1, py, mood.lake[4]); this._setPx(px + 2, py, mood.lake[3]); }
             }
           } else if (sp.kind === "leaf") {
             this._setPx(px, py, mood.leaf[4]);
@@ -2848,6 +3008,8 @@ if __name__ == "__main__":
             this._setPx(px, py, mood.iron[0]);
             this._setPx(px - 1, py + flap, mood.iron[0]);
             this._setPx(px + 1, py + flap, mood.iron[0]);
+            this._setPx(px - 2, py + flap, mood.iron[1]);
+            this._setPx(px + 2, py + flap, mood.iron[1]);
           }
         }
       }

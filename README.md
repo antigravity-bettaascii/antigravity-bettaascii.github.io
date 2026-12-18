@@ -71,7 +71,7 @@ A hand-crafted 16-bit / 32-bit Japanese retro RPG pixel-art studio featuring two
 - **Dual 16-bit RPG Scene Switcher (`[1] LAKESIDE` / `[2] TOKYO`)**:
   - **`[1] LAKESIDE` (Key `1`)**: Sunlit lakeside park with swaying 3–8px clustered tree canopy, 3/4 slatted cedar park bench on concrete footings, sparkling lake reflections, gliding sailboat, teal crane barge, and flat 2–3 tone distant hills.
   - **`[2] TOKYO` (Key `2`)**: Illuminated Tokyo Tower rising above a multi-layered Tokyo skyline, twin-notched dark-blue glass skyscraper, coral-lavender twilight sky band, diagonal pink contrail, twinkling office windows, blinking rooftop beacons, and foreground Shiba Park treetops.
-- **Strict Uniform Square Pixel Grid**: Logical `320×120` square-pixel desktop canvas (`195×281` on portrait mobile) upscaled strictly via nearest-neighbor (`image-rendering: pixelated`), zero anti-aliasing, and zero blur.
+- **Strict Uniform Square Pixel Grid**: Logical `640×240` (`153,600` pixels) square-pixel desktop canvas and DPR-matched `~260–390px` wide portrait mobile grid upscaled strictly via integer nearest-neighbor (`image-rendering: pixelated`), zero anti-aliasing, and zero blur.
 - **48-Color Quantized Hue-Shifted Time-of-Day Controls (`MORNING` / `DAY` / `EVENING` / `NIGHT`)**: Holds steady with zero automatic cut-changes, letting you switch cleanly on demand between **Morning**, **Day**, **Evening**, and **Night** via dedicated buttons (defaulting to **Day** for Lakeside Park and **Evening** for Tokyo Tower).
 - **Kinetic Zip-Scrolling Code Editor**: Brisk live-coding auto-scroll (`78 px/s`) with periodic snap-zip burst scrolls (`ZIP >>`) and a horizontal phosphor focus-band sweep strictly inside the bottom code editor.
 
