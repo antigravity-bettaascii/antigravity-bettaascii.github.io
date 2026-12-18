@@ -6,7 +6,7 @@ Real-time 3D ASCII art animation against a pitch-black void (`#000000`) built as
 
 - **Betta & Clione ASCII**: https://antigravity-bettaascii.github.io/
 - **Betta & Clione ASCII (subpath)**: https://antigravity-bettaascii.github.io/antigravity/betta_ascii/
-- **Lakeside Park ASCII (2.5D Atmospheric Landscape)**: https://antigravity-bettaascii.github.io/lakeside/
+- **Lakeside & Tokyo Pixel (16-bit Retro RPG Studio)**: https://antigravity-bettaascii.github.io/lakeside/
 
 ## Highlights
 
@@ -63,19 +63,23 @@ Options:
 python3 betta_ascii.py --creature clione --fps 30 --bg void --palette cobalt-bronze
 ```
 
-## Lakeside Park ASCII (`/lakeside/`)
+## Lakeside & Tokyo Pixel (`/lakeside/`)
 
-A sibling real-time 2.5D atmospheric ASCII landscape inspired by serene lakeside pixel art, built in the same vertical 2:1 split-screen dark studio with a scrolling pure-Python terminal engine ([`lakeside/lakeside_ascii.py`](lakeside/lakeside_ascii.py)):
+A hand-crafted 16-bit / 32-bit Japanese retro RPG pixel-art studio featuring two instant scene modes inside the vertical 2:1 split-screen dark studio, paired with a brisk kinetic zip-scrolling pure-Python True-Color half-block (`▀`) terminal engine ([`lakeside/lakeside_ascii.py`](lakeside/lakeside_ascii.py)):
 
 - **Live Page**: https://antigravity-bettaascii.github.io/lakeside/
-- **Dual Render Modes (`[1] LAKESIDE` / `[2] VOID`)**: Switch instantly via top-left tabs or keys `1` / `2` between atmospheric cell-tinted high-contrast ASCII and pure `#000000` pitch-black glowing phosphor terminal ASCII.
-- **Living Multi-Layer Landscape**: Swaying left-foreground tree trunk, forked branches, and overhanging canopy casting shifting dappled shadows across a wildflower meadow; 3/4-perspective slatted cedar park bench on concrete footings; sparkling lake water ripples with sandbar pier, pilings, gliding sailboat, and bobbing teal crane barge; drifting cumulus clouds; distant misty mountains with shore lights that illuminate at dusk; stars, crescent moon reflection, and hovering fireflies at night.
-- **Beat-Synced 12-Mood Time-of-Day Light Wave**: Diagonal atmospheric light waves sweep sequentially across **Lakeside Noon → Sunlit Breeze → Warm Afternoon → Golden Hour → Amber Sunset → Rose Twilight → Blue Hour → Starlit Night → Moonlit Mist → First Light → Morning Mist → Spring Clear**.
+- **Dual 16-bit RPG Scene Switcher (`[1] LAKESIDE` / `[2] TOKYO`)**:
+  - **`[1] LAKESIDE` (Key `1`)**: Sunlit lakeside park with swaying 3–8px clustered tree canopy, 3/4 slatted cedar park bench on concrete footings, sparkling lake reflections, gliding sailboat, teal crane barge, and flat 2–3 tone distant hills.
+  - **`[2] TOKYO` (Key `2`)**: Illuminated Tokyo Tower rising above a multi-layered Tokyo skyline, twin-notched dark-blue glass skyscraper, coral-lavender twilight sky band, diagonal pink contrail, twinkling office windows, blinking rooftop beacons, and foreground Shiba Park treetops.
+- **Strict Uniform Square Pixel Grid**: Logical `320×120` square-pixel desktop canvas (`195×281` on portrait mobile) upscaled strictly via nearest-neighbor (`image-rendering: pixelated`), zero anti-aliasing, and zero blur.
+- **48-Color Quantized Hue-Shifted Palettes & 5-Second Auto Cycle**: Cycles automatically every **5.0 seconds** via a crisp 4×4 Bayer-dithered light wave across 12 curated moods (**Lakeside Noon → Sunlit Breeze → Warm Afternoon → Golden Hour → Amber Sunset → Tokyo Twilight → Blue Hour → Starlit Night → Moonlit Mist → First Light → Morning Mist → Spring Clear**).
+- **Kinetic Zip-Scrolling Code Editor**: Brisk live-coding auto-scroll (`52 px/s`) with periodic snap-zip burst scrolls (`ZIP >>`) and a horizontal phosphor focus-band sweep strictly inside the bottom code editor.
 
 Terminal version:
 
 ```bash
-python3 lakeside/lakeside_ascii.py
-python3 lakeside/lakeside_ascii.py --mode void --mood starlit-night --fps 30
+python3 lakeside/lakeside_ascii.py                 # Lakeside Park (default)
+python3 lakeside/lakeside_ascii.py --scene tokyo   # Tokyo Tower Twilight
+python3 lakeside/lakeside_ascii.py --scene tokyo --beat 5.0 --fps 30
 ```
 
